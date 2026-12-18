@@ -875,7 +875,7 @@
 "blocks": [
 {
 "type": "code",
-"code": "const [term, setTerm] = useState(\"\");\nconst query = useDebouncedValue(term, 300);\n\nconst { data, isPending, isError, error, isFetching } = useQuery({\n  queryKey: [\"users\", { query, role, page }],\n  queryFn: ({ signal }) =>\n    fetch(`/api/users?${params}`, { signal }).then((r) => r.json()),\n  placeholderData: keepPreviousData, // the previous page stays on screen\n});\n\n// isPending is the first load, isFetching is every background refetch.\n// Cancel, retries and the cache for an old term come with it."
+"code": "const [term, setTerm] = useState(\"\");\nconst query = useDebouncedValue(term, 300);\nconst params = new URLSearchParams({ q: query, role, page: String(page) });\n\nconst { data, isPending, isError, error, isFetching } = useQuery({\n  queryKey: [\"users\", { query, role, page }],\n  queryFn: ({ signal }) =>\n    fetch(`/api/users?${params}`, { signal }).then((r) => r.json()),\n  placeholderData: keepPreviousData, // the previous page stays on screen\n});\n\n// isPending is the first load, isFetching is every background refetch.\n// Cancel, retries and the cache for an old term come with it."
 }
 ]
 }
