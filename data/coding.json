@@ -1,0 +1,804 @@
+{
+"items": [
+{
+"n": 1,
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"title": "Check if a string is a palindrome, ignoring case, spaces and punctuation.",
+"blocks": [
+{
+"type": "code",
+"code": "const isPalindrome = (str) => {\n  const s = str.toLowerCase().replace(/[^a-z0-9]/g, \"\");\n  return s === [...s].reverse().join(\"\");\n};"
+}
+],
+"followups": [
+{
+"text": "Do it with two pointers, no reverse and no extra string.",
+"blocks": [
+{
+"type": "code",
+"code": "const isPalindrome = (str) => {\n  const s = str.toLowerCase().replace(/[^a-z0-9]/g, \"\");\n  for (let i = 0, j = s.length - 1; i < j; i++, j--) {\n    if (s[i] !== s[j]) return false;\n  }\n  return true;\n};"
+}
+]
+}
+]
+},
+{
+"n": 2,
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"title": "Count how many times each word appears in a sentence, case-insensitive.",
+"blocks": [
+{
+"type": "code",
+"code": "T3;\n\nconst wordCount = (text) =>\n  text\n    .toLowerCase()\n    .split(/\\s+/)\n    .filter(Boolean)\n    .reduce((acc, w) => {\n      acc[w] = (acc[w] ?? 0) + 1;\n      return acc;\n    }, {});"
+}
+],
+"followups": [
+{
+"text": "Return the top 3 words.",
+"blocks": [
+{
+"type": "code",
+"code": "const topWords = (text, n = 3) =>\n  Object.entries(wordCount(text))\n    .sort((a, b) => b[1] - a[1])\n    .slice(0, n)\n    .map(([word]) => word);"
+}
+]
+}
+]
+},
+{
+"n": 3,
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"title": "Remove duplicates from an array and keep the first occurrence order.",
+"blocks": [
+{
+"type": "code",
+"code": "const unique = (arr) => [...new Set(arr)];"
+}
+],
+"followups": [
+{
+"text": "Remove duplicate objects by a key (for example id).",
+"blocks": [
+{
+"type": "code",
+"code": "const uniqueBy = (arr, key) => {\n  const seen = new Set();\n  return arr.filter((item) => {\n    if (seen.has(item[key])) return false;\n    seen.add(item[key]);\n    return true;\n  });\n};"
+}
+]
+}
+]
+},
+{
+"n": 4,
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"title": "Find two numbers in an array that add up to a target and return their indexes.",
+"blocks": [
+{
+"type": "code",
+"code": "const twoSum = (nums, target) => {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);\n  }\n  return null;\n};"
+}
+],
+"followups": [
+{
+"text": "Complexity?",
+"blocks": [
+{
+"type": "code",
+"code": "// O(n) time, O(n) space: one pass, one Map lookup per item.\n// The brute force with two loops is O(n^2)."
+}
+]
+}
+]
+},
+{
+"n": 5,
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"title": "Group an array of objects by a key. groupBy(users, \"role\") returns { admin: [...], user: [...] }.",
+"blocks": [
+{
+"type": "code",
+"code": "const groupBy = (arr, key) =>\n  arr.reduce((acc, item) => {\n    (acc[item[key]] ||= []).push(item);\n    return acc;\n  }, {});"
+}
+],
+"followups": [
+{
+"text": "Accept a function instead of a key.",
+"blocks": [
+{
+"type": "code",
+"code": "const groupBy = (arr, getKey) =>\n  arr.reduce((acc, item) => {\n    const k = typeof getKey === \"function\" ? getKey(item) : item[getKey];\n    (acc[k] ||= []).push(item);\n    return acc;\n  }, {});"
+}
+]
+}
+]
+},
+{
+"n": 6,
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"title": "Fix the bug: this prints 3, 3, 3 instead of 0, 1, 2.",
+"blocks": [
+{
+"type": "code",
+"code": "for (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}\n\nfor (let i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}\n// let creates a new binding per iteration, so each callback keeps its own i."
+}
+],
+"followups": []
+},
+{
+"n": 7,
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"title": "Flatten a nested array of any depth without using Array.flat.",
+"blocks": [
+{
+"type": "code",
+"code": "const flatten = (arr) =>\n  arr.reduce(\n    (acc, item) => acc.concat(Array.isArray(item) ? flatten(item) : item),\n    [],\n  );"
+}
+],
+"followups": [
+{
+"text": "Flatten only up to a given depth.",
+"blocks": [
+{
+"type": "code",
+"code": "const flatten = (arr, depth = Infinity) =>\n  depth < 1\n    ? arr.slice()\n    : arr.reduce(\n        (acc, item) =>\n          acc.concat(Array.isArray(item) ? flatten(item, depth - 1) : item),\n        [],\n      );"
+}
+]
+}
+]
+},
+{
+"n": 8,
+"difficulty": "e",
+"codes": [
+"T4"
+],
+"title": "Fix the bug: clicking Add does nothing visible.",
+"blocks": [
+{
+"type": "code",
+"code": "const [items, setItems] = useState([]);\nconst add = () => {\n  items.push(\"new\");\n  setItems(items);\n};\n\nconst add = () => setItems((prev) => [...prev, \"new\"]);\n// push mutates the same array, so the reference is unchanged and React skips the re-render."
+}
+],
+"followups": []
+},
+{
+"n": 9,
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"title": "Fix the bug: the counter stops at 1 instead of counting up every second.",
+"blocks": [
+{
+"type": "code",
+"code": "useEffect(() => {\n  const id = setInterval(() => setCount(count + 1), 1000);\n  return () => clearInterval(id);\n}, []);\n\nuseEffect(() => {\n  const id = setInterval(() => setCount((c) => c + 1), 1000);\n  return () => clearInterval(id);\n}, []);\n// The old callback captured count = 0 forever (stale closure).\n// The functional update reads the latest value."
+}
+],
+"followups": []
+},
+{
+"n": 10,
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"title": "Fix the bug: this effect runs on every render and loops forever.",
+"blocks": [
+{
+"type": "code",
+"code": "const options = { page, limit: 10 };\nuseEffect(() => {\n  load(options).then(setData);\n}, [options]);\n\nuseEffect(() => {\n  load({ page, limit: 10 }).then(setData);\n}, [page]);\n// options is a new object every render, so the dependency always changes.\n// Depend on the primitives instead."
+}
+],
+"followups": []
+},
+{
+"n": 11,
+"difficulty": "e",
+"codes": [
+"T4"
+],
+"title": "Write a useToggle hook that returns [value, toggle].",
+"blocks": [
+{
+"type": "code",
+"code": "import { useCallback, useState } from \"react\";\n\nexport function useToggle(initial = false) {\n  const [value, setValue] = useState(initial);\n  const toggle = useCallback(() => setValue((v) => !v), []);\n  return [value, toggle];\n}"
+}
+],
+"followups": [
+{
+"text": "Also return a way to set it explicitly.",
+"blocks": [
+{
+"type": "code",
+"code": "export function useToggle(initial = false) {\n  const [value, setValue] = useState(initial);\n\n  const toggle = useCallback(() => setValue((v) => !v), []);\n  return [value, toggle, setValue];\n}"
+}
+]
+}
+]
+},
+{
+"n": 12,
+"difficulty": "e",
+"codes": [
+"T4"
+],
+"title": "Write a Counter component with increment, decrement and reset.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useState } from \"react\";\n\nexport function Counter({ initial = 0 }) {\n  const [count, setCount] = useState(initial);\n  return (\n    <div>\n      <button onClick={() => setCount((c) => c - 1)}>-</button>\n      <span>{count}</span>\n      <button onClick={() => setCount((c) => c + 1)}>+</button>\n      <button onClick={() => setCount(initial)}>Reset</button>\n    </div>\n  );\n}"
+}
+],
+"followups": []
+},
+{
+"n": 13,
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"title": "Write a debounce function.",
+"blocks": [
+{
+"type": "code",
+"code": "const debounce = (fn, delay) => {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), delay);\n  };\n};"
+}
+],
+"followups": [
+{
+"text": "Add a cancel method.",
+"blocks": [
+{
+"type": "code",
+"code": "const debounce = (fn, delay) => {\n  let timer;\n  const debounced = (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), delay);\n  };\n  debounced.cancel = () => clearTimeout(timer);\n  return debounced;\n};"
+}
+]
+}
+]
+},
+{
+"n": 14,
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"title": "Write a throttle function: run at most once every `limit` ms.",
+"blocks": [
+{
+"type": "code",
+"code": "const throttle = (fn, limit) => {\n  let last = 0;\n  return (...args) => {\n    const now = Date.now();\n    if (now - last >= limit) {\n      last = now;\n      fn(...args);\n    }\n  };\n};"
+}
+],
+"followups": []
+},
+{
+"n": 15,
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"title": "Write a useDebounce hook for a search box value.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useEffect, useState } from \"react\";\n\nexport function useDebounce(value, delay = 300) {\n  const [debounced, setDebounced] = useState(value);\n  useEffect(() => {\n    const id = setTimeout(() => setDebounced(value), delay);\n    return () => clearTimeout(id);\n  }, [value, delay]);\n  return debounced;\n}"
+}
+],
+"followups": []
+},
+{
+"n": 16,
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"title": "Write a useLocalStorage hook that works like useState and survives a refresh.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useEffect, useState } from \"react\";\n\nexport function useLocalStorage(key, initial) {\n  const [value, setValue] = useState(() => {\n    try {\n      const saved = localStorage.getItem(key);\n      return saved !== null ? JSON.parse(saved) : initial;\n    } catch {\n      return initial;\n    }\n  });\n\n  useEffect(() => {\n    localStorage.setItem(key, JSON.stringify(value));\n  }, [key, value]);\n\n  return [value, setValue];\n}"
+}
+],
+"followups": [
+{
+"text": "What breaks in Next.js?",
+"blocks": [
+{
+"type": "code",
+"code": "// localStorage does not exist on the server, so reading it in the initial render\n// causes a hydration mismatch. Start with `initial`, then read storage inside useEffect."
+}
+]
+}
+]
+},
+{
+"n": 17,
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"title": "Memoize a function: same arguments return the cached result.",
+"blocks": [
+{
+"type": "code",
+"code": "const memoize = (fn) => {\n  const cache = new Map();\n  return (...args) => {\n    const key = JSON.stringify(args);\n    if (cache.has(key)) return cache.get(key);\n    const result = fn(...args);\n    cache.set(key, result);\n    return result;\n  };\n};"
+}
+],
+"followups": []
+},
+{
+"n": 18,
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"title": "Build a todo list: add, toggle done, delete.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useState } from \"react\";\n\nexport function Todos() {\n  const [todos, setTodos] = useState([]);\n  const [text, setText] = useState(\"\");\n\n  const add = (e) => {\n    e.preventDefault();\n    if (!text.trim()) return;\n\n    setTodos((prev) => [\n      ...prev,\n      { id: crypto.randomUUID(), text, done: false },\n    ]);\n    setText(\"\");\n  };\n\n  const toggle = (id) =>\n    setTodos((prev) =>\n      prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)),\n    );\n\n  const remove = (id) => setTodos((prev) => prev.filter((t) => t.id !== id));\n\n  return (\n    <>\n      <form onSubmit={add}>\n        <input value={text} onChange={(e) => setText(e.target.value)} />\n        <button>Add</button>\n      </form>\n      <ul>\n        {todos.map((t) => (\n          <li key={t.id}>\n            <label\n              style={{ textDecoration: t.done ? \"line-through\" : \"none\" }}\n            >\n              <input\n                type=\"checkbox\"\n                checked={t.done}\n                onChange={() => toggle(t.id)}\n              />\n              {t.text}\n            </label>\n            <button onClick={() => remove(t.id)}>Delete</button>\n          </li>\n        ))}\n      </ul>\n    </>\n  );\n}"
+}
+],
+"followups": [
+{
+"text": "Add All / Active / Done filters.",
+"blocks": [
+{
+"type": "code",
+"code": "const [filter, setFilter] = useState(\"all\");\nconst visible = todos.filter((t) =>\n  filter === \"all\" ? true : filter === \"done\" ? t.done : !t.done,\n);\n// Derived value: compute it during render, do not store it in state."
+}
+]
+}
+]
+},
+{
+"n": 19,
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"title": "Build an accordion where only one section is open at a time.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useState } from \"react\";\n\nexport function Accordion({ items }) {\n  const [openId, setOpenId] = useState(null);\n  return (\n    <div>\n      {items.map(({ id, title, content }) => {\n        const open = openId === id;\n        return (\n          <div key={id}>\n            <button\n              aria-expanded={open}\n              aria-controls={`panel-${id}`}\n              onClick={() => setOpenId(open ? null : id)}\n            >\n              {title}\n            </button>\n            {open && <div id={`panel-${id}`}>{content}</div>}\n          </div>\n        );\n      })}\n    </div>\n  );\n}"
+}
+],
+"followups": []
+},
+{
+"n": 20,
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"title": "Build a controlled signup form: email and password, validate on submit, show the errors under the fields.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useState } from \"react\";\n\nconst validate = ({ email, password }) => {\n  const errors = {};\n  if (!/^\\S+@\\S+\\.\\S+$/.test(email)) errors.email = \"Enter a valid email\";\n  if (password.length < 8) errors.password = \"At least 8 characters\";\n  return errors;\n};\n\nexport function SignupForm({ onSubmit }) {\n  const [values, setValues] = useState({ email: \"\", password: \"\" });\n  const [errors, setErrors] = useState({});\n\n  const change = (e) =>\n    setValues((v) => ({ ...v, [e.target.name]: e.target.value }));\n\n  const submit = (e) => {\n    e.preventDefault();\n    const found = validate(values);\n    setErrors(found);\n    if (Object.keys(found).length === 0) onSubmit(values);\n  };\n\n  return (\n    <form onSubmit={submit} noValidate>\n      <label>\n        Email\n        <input\n          name=\"email\"\n          value={values.email}\n          onChange={change}\n          aria-invalid={!!errors.email}\n        />\n      </label>\n      {errors.email && <p role=\"alert\">{errors.email}</p>}\n      <label>\n        Password\n        <input\n          name=\"password\"\n          type=\"password\"\n          value={values.password}\n          onChange={change}\n          aria-\n          invalid={!!errors.password}\n        />\n      </label>\n      {errors.password && <p role=\"alert\">{errors.password}</p>}\n      <button>Sign up</button>\n    </form>\n  );\n}"
+}
+],
+"followups": []
+},
+{
+"n": 21,
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"title": "Write a useFetch hook with data, loading and error states. It must cancel the request when the URL changes or the component unmounts.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useEffect, useState } from \"react\";\n\nexport function useFetch(url) {\n  const [state, setState] = useState({\n    data: null,\n    loading: true,\n    error: null,\n  });\n\n  useEffect(() => {\n    const controller = new AbortController();\n    setState({ data: null, loading: true, error: null });\n\n    fetch(url, { signal: controller.signal })\n      .then((res) => {\n        if (!res.ok) throw new Error(`HTTP ${res.status}`);\n        return res.json();\n      })\n      .then((data) => setState({ data, loading: false, error: null }))\n      .catch((error) => {\n        if (error.name === \"AbortError\") return;\n        setState({ data: null, loading: false, error });\n      });\n\n    return () => controller.abort();\n  }, [url]);\n\n  return state;\n}"
+}
+],
+"followups": [
+{
+"text": "What race condition does the abort fix?",
+"blocks": [
+{
+"type": "code",
+"code": "// Request A (slow) and request B (fast) are sent for two different URLs.\n// Without cancel, A can finish last and overwrite B's result with stale data.\n// Abort in the cleanup makes sure only the latest request can set state."
+}
+]
+}
+]
+},
+{
+"n": 22,
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"title": "Build a search box that calls an API as the user types. Debounce the input, cancel old requests, show loading and empty states.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useEffect, useState } from \"react\";\nimport { useDebounce } from \"./useDebounce\";\n\nexport function Search() {\n  const [query, setQuery] = useState(\"\");\n  const debounced = useDebounce(query, 300);\n  const [results, setResults] = useState([]);\n  const [loading, setLoading] = useState(false);\n\n  useEffect(() => {\n    if (!debounced.trim()) {\n      setResults([]);\n      return;\n    }\n    const controller = new AbortController();\n    setLoading(true);\n    fetch(`/api/search?q=${encodeURIComponent(debounced)}`, {\n      signal: controller.signal,\n    })\n      .then((r) => r.json())\n      .then((data) => {\n        setResults(data);\n        setLoading(false);\n      })\n      .catch((e) => {\n        if (e.name !== \"AbortError\") setLoading(false);\n      });\n    return () => controller.abort();\n  }, [debounced]);\n\n  return (\n    <div>\n      <input\n        value={query}\n        onChange={(e) => setQuery(e.target.value)}\n        placeholder=\"Search\"\n      />\n      {loading && <p>Loading...</p>}\n      {!loading && debounced && results.length === 0 && <p>No results</p>}\n      <ul>\n        {results.map((r) => (\n          <li key={r.id}>{r.title}</li>\n        ))}\n      </ul>\n    </div>\n  );\n}"
+}
+],
+"followups": [
+{
+"text": "Do the same with TanStack Query.",
+"blocks": [
+{
+"type": "code",
+"code": "const debounced = useDebounce(query, 300);\nconst { data = [], isFetching } = useQuery({\n  queryKey: [\"search\", debounced],\n  queryFn: ({ signal }) =>\n    fetch(`/api/search?q=${encodeURIComponent(debounced)}`, { signal }).then(\n      (r) => r.json(),\n    ),\n  enabled: debounced.trim().length > 0,\n});\n// Query cancels with the signal and caches each term, so going back to an old term is instant."
+}
+]
+}
+]
+},
+{
+"n": 23,
+"difficulty": "h",
+"codes": [
+"T3"
+],
+"title": "Implement Promise.all.",
+"blocks": [
+{
+"type": "code",
+"code": "const promiseAll = (promises) =>\n  new Promise((resolve, reject) => {\n    const results = [];\n    let done = 0;\n    if (promises.length === 0) return resolve(results);\n    promises.forEach((p, i) => {\n      Promise.resolve(p)\n        .then((value) => {\n          results[i] = value;\n          if (++done === promises.length) resolve(results);\n        })\n        .catch(reject);\n    });\n  });"
+}
+],
+"followups": [
+{
+"text": "Write retry(fn, times, delay) with exponential backoff.",
+"blocks": [
+{
+"type": "code",
+"code": "const retry = async (fn, times = 3, delay = 500) => {\n  try {\n    return await fn();\n  } catch (err) {\n    if (times <= 1) throw err;\n    await new Promise((r) => setTimeout(r, delay));\n    return retry(fn, times - 1, delay * 2);\n  }\n};"
+}
+]
+}
+]
+},
+{
+"n": 24,
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"title": "Write a tiny event emitter with on, off and emit.",
+"blocks": [
+{
+"type": "code",
+"code": "class Emitter {\n  #handlers = new Map();\n\n  on(event, fn) {\n    if (!this.#handlers.has(event)) this.#handlers.set(event, new Set());\n    this.#handlers.get(event).add(fn);\n    return () => this.off(event, fn);\n  }\n\n  off(event, fn) {\n    this.#handlers.get(event)?.delete(fn);\n  }\n\n  emit(event, ...args) {\n    this.#handlers.get(event)?.forEach((fn) => fn(...args));\n  }\n}"
+}
+],
+"followups": []
+},
+{
+"n": 25,
+"difficulty": "m",
+"codes": [
+"T7"
+],
+"title": "Build a modal that closes on Escape and on a click outside, and locks body scroll while open.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useEffect, useRef } from \"react\";\n\nexport function Modal({ open, onClose, children }) {\n  const ref = useRef(null);\n\n  useEffect(() => {\n    if (!open) return;\n    const onKey = (e) => e.key === \"Escape\" && onClose();\n    document.addEventListener(\"keydown\", onKey);\n    document.body.style.overflow = \"hidden\";\n    ref.current?.focus();\n    return () => {\n      document.removeEventListener(\"keydown\", onKey);\n      document.body.style.overflow = \"\";\n    };\n  }, [open, onClose]);\n\n  if (!open) return null;\n\n  return (\n    <div className=\"backdrop\" onMouseDown={onClose}>\n      <div\n        ref={ref}\n        role=\"dialog\"\n        aria-modal=\"true\"\n        tabIndex={-1}\n        onMouseDown={(e) => e.stopPropagation()}\n      >\n        {children}\n      </div>\n    </div>\n  );\n}"
+}
+],
+"followups": [
+{
+"text": "Trap focus inside the modal and return focus to the button that opened it.",
+"blocks": [
+{
+"type": "code",
+"code": "// Save document.activeElement before opening, and call .focus() on it in cleanup.\n// For the trap: on Tab keydown, if focus leaves the last focusable element,\n// move it to the first (Shift+Tab does the reverse).\n// In production use the native <dialog> element or a library such as Radix,\n// which already does this."
+}
+]
+}
+]
+},
+{
+"n": 26,
+"difficulty": "h",
+"codes": [
+"T4"
+],
+"title": "Optimistic like button: update the UI immediately, call the API, roll back if it fails.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useState } from \"react\";\n\nexport function LikeButton({ id, initialLiked, initialCount }) {\n  const [state, setState] = useState({\n    liked: initialLiked,\n    count: initialCount,\n  });\n\n  const toggle = async () => {\n    const previous = state;\n    setState({\n      liked: !previous.liked,\n\n      count: previous.count + (previous.liked ? -1 : 1),\n    });\n    try {\n      const res = await fetch(`/api/posts/${id}/like`, { method: \"POST\" });\n      if (!res.ok) throw new Error();\n    } catch {\n      setState(previous);\n    }\n  };\n\n  return (\n    <button onClick={toggle} aria-pressed={state.liked}>\n      {state.liked ? \"Unlike\" : \"Like\"} ({state.count})\n    </button>\n  );\n}"
+}
+],
+"followups": [
+{
+"text": "Same with useMutation.",
+"blocks": [
+{
+"type": "code",
+"code": "const queryClient = useQueryClient();\nconst like = useMutation({\n  mutationFn: () => fetch(`/api/posts/${id}/like`, { method: \"POST\" }),\n  onMutate: async () => {\n    await queryClient.cancelQueries({ queryKey: [\"post\", id] });\n    const previous = queryClient.getQueryData([\"post\", id]);\n    queryClient.setQueryData([\"post\", id], (p) => ({\n      ...p,\n      liked: !p.liked,\n      count: p.count + (p.liked ? -1 : 1),\n    }));\n    return { previous };\n  },\n  onError: (_err, _vars, ctx) =>\n    queryClient.setQueryData([\"post\", id], ctx.previous),\n  onSettled: () => queryClient.invalidateQueries({ queryKey: [\"post\", id] }),\n});"
+}
+]
+}
+]
+},
+{
+"n": 27,
+"difficulty": "h",
+"codes": [
+"T4"
+],
+"title": "Build a paginated list with a Load more button. Keep the pages already loaded, disable the button while loading, hide it when there is no next page.",
+"blocks": [
+{
+"type": "code",
+"code": "T4;\n\nimport { useState } from \"react\";\n\nexport function PostList() {\n  const [items, setItems] = useState([]);\n  const [page, setPage] = useState(1);\n  const [hasMore, setHasMore] = useState(true);\n  const [loading, setLoading] = useState(false);\n\n  const loadMore = async () => {\n    setLoading(true);\n    const res = await fetch(`/api/posts?page=${page}&limit=10`);\n    const data = await res.json();\n    setItems((prev) => [...prev, ...data.items]);\n    setHasMore(data.hasMore);\n    setPage((p) => p + 1);\n    setLoading(false);\n  };\n\n  return (\n    <div>\n      <ul>\n        {items.map((p) => (\n          <li key={p.id}>{p.title}</li>\n        ))}\n      </ul>\n      {hasMore && (\n        <button onClick={loadMore} disabled={loading}>\n          {loading ? \"Loading...\" : \"Load more\"}\n        </button>\n      )}\n    </div>\n  );\n}"
+}
+],
+"followups": [
+{
+"text": "Same with useInfiniteQuery.",
+"blocks": [
+{
+"type": "code",
+"code": "const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =\n  useInfiniteQuery({\n    queryKey: [\"posts\"],\n    queryFn: ({ pageParam }) =>\n      fetch(`/api/posts?page=${pageParam}&limit=10`).then((r) => r.json()),\n    initialPageParam: 1,\n    getNextPageParam: (last, pages) =>\n      last.hasMore ? pages.length + 1 : undefined,\n  });\nconst items = data?.pages.flatMap((p) => p.items) ?? [];"
+}
+]
+}
+]
+},
+{
+"n": 28,
+"difficulty": "h",
+"codes": [
+"T4"
+],
+"title": "Infinite scroll: load the next page when the user reaches the bottom of the list.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useEffect, useRef } from \"react\";\n\nexport function useInView(onVisible) {\n  const ref = useRef(null);\n  useEffect(() => {\n    const el = ref.current;\n    if (!el) return;\n    const observer = new IntersectionObserver(([entry]) => {\n      if (entry.isIntersecting) onVisible();\n    });\n    observer.observe(el);\n    return () => observer.disconnect();\n  }, [onVisible]);\n  return ref;\n}\n\n// usage: an empty sentinel div after the list\n// const sentinel = useInView(loadMore);\n// <div ref={sentinel} />"
+}
+],
+"followups": [
+{
+"text": "Why a sentinel and not a scroll listener?",
+"blocks": [
+{
+"type": "code",
+"code": "// IntersectionObserver runs off the main thread and only fires when visibility changes.\n// A scroll listener fires dozens of times per second and needs throttling."
+}
+]
+}
+]
+},
+{
+"n": 29,
+"difficulty": "h",
+"codes": [
+"T3"
+],
+"title": "Implement an LRU cache with get and put in O(1).",
+"blocks": [
+{
+"type": "code",
+"code": "class LRUCache {\n  constructor(capacity) {\n    this.capacity = capacity;\n    this.map = new Map();\n  }\n\n  get(key) {\n    if (!this.map.has(key)) return -1;\n\n    const value = this.map.get(key);\n    this.map.delete(key);\n    this.map.set(key, value);\n    return value;\n  }\n\n  put(key, value) {\n    this.map.delete(key);\n    this.map.set(key, value);\n    if (this.map.size > this.capacity) {\n      this.map.delete(this.map.keys().next().value);\n    }\n  }\n}\n// A Map keeps insertion order, so the first key is always the least recently used."
+}
+],
+"followups": []
+},
+{
+"n": 30,
+"difficulty": "h",
+"codes": [
+"T3"
+],
+"title": "Write a deep equal function for plain objects and arrays.",
+"blocks": [
+{
+"type": "code",
+"code": "const deepEqual = (a, b) => {\n  if (a === b) return true;\n  if (typeof a !== \"object\" || typeof b !== \"object\" || !a || !b)\n    return false;\n  if (Array.isArray(a) !== Array.isArray(b)) return false;\n  const keysA = Object.keys(a);\n  const keysB = Object.keys(b);\n  if (keysA.length !== keysB.length) return false;\n  return keysA.every((k) => Object.hasOwn(b, k) && deepEqual(a[k], b[k]));\n};"
+}
+],
+"followups": []
+},
+{
+"n": 31,
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"title": "TypeScript: type an API response that is either a success with data or a failure with an error, and write a function that handles both without casts.",
+"blocks": [
+{
+"type": "code",
+"code": "type ApiResponse<T> =\n  { status: \"success\"; data: T } | { status: \"error\"; error: string };\n\ntype User = { id: string; name: string };\n\nfunction handle(res: ApiResponse<User>) {\n  if (res.status === \"success\") {\n    return res.data.name;\n  }\n  return res.error;\n}"
+}
+],
+"followups": [
+{
+"text": "Write a generic typed fetch wrapper.",
+"blocks": [
+{
+"type": "code",
+"code": "async function request<T>(url: string): Promise<ApiResponse<T>> {\n  try {\n    const res = await fetch(url);\n    if (!res.ok) return { status: \"error\", error: `HTTP ${res.status}` };\n    return { status: \"success\", data: (await res.json()) as T };\n  } catch (e) {\n    return {\n      status: \"error\",\n      error: e instanceof Error ? e.message : \"Unknown error\",\n    };\n  }\n}"
+}
+]
+}
+]
+},
+{
+"n": 32,
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"title": "Typed reusable component: a generic List<T> that takes items and a renderItem function.",
+"blocks": [
+{
+"type": "code",
+"code": "type ListProps<T> = {\n  items: T[];\n  getKey: (item: T) => string | number;\n  renderItem: (item: T) => React.ReactNode;\n};\n\nexport function List<T>({ items, getKey, renderItem }: ListProps<T>) {\n  return (\n    <ul>\n      {items.map((item) => (\n        <li key={getKey(item)}>{renderItem(item)}</li>\n      ))}\n    </ul>\n  );\n}\n\n// <List items={users} getKey={(u) => u.id} renderItem={(u) => u.name} />"
+}
+],
+"followups": []
+},
+{
+"n": 33,
+"difficulty": "h",
+"codes": [
+"T4"
+],
+"title": "Shopping cart with useReducer: add, remove, change quantity, and compute the total.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useReducer } from \"react\";\n\nfunction reducer(state, action) {\n  switch (action.type) {\n    case \"add\": {\n      const found = state.find((i) => i.id === action.item.id);\n      return found\n        ? state.map((i) => (i.id === found.id ? { ...i, qty: i.qty + 1 } : i))\n        : [...state, { ...action.item, qty: 1 }];\n    }\n    case \"remove\":\n      return state.filter((i) => i.id !== action.id);\n    case \"qty\":\n      return state.map((i) =>\n        i.id === action.id ? { ...i, qty: Math.max(1, action.qty) } : i,\n      );\n    default:\n      return state;\n  }\n}\n\nexport function useCart() {\n  const [items, dispatch] = useReducer(reducer, []);\n  const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);\n  return { items, total, dispatch };\n}"
+}
+],
+"followups": [
+{
+"text": "Where does this move if three distant components need the cart?",
+"blocks": [
+{
+"type": "code",
+"code": "// Into a store (Redux Toolkit slice or Zustand) or a context provider around the cart reducer.\n// The total stays a derived value computed in a selector, never stored."
+}
+]
+}
+]
+},
+{
+"n": 34,
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"title": "Write a custom hook usePrevious and a useOnClickOutside hook.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useEffect, useRef } from \"react\";\n\nexport function usePrevious(value) {\n  const ref = useRef();\n  useEffect(() => {\n    ref.current = value;\n  });\n  return ref.current;\n}\n\nexport function useOnClickOutside(ref, handler) {\n  useEffect(() => {\n    const listener = (e) => {\n      if (!ref.current || ref.current.contains(e.target)) return;\n      handler(e);\n    };\n    document.addEventListener(\"mousedown\", listener);\n    return () => document.removeEventListener(\"mousedown\", listener);\n  }, [ref, handler]);\n}"
+}
+],
+"followups": []
+},
+{
+"n": 35,
+"difficulty": "h",
+"codes": [
+"T5"
+],
+"title": "Fix the performance problem: typing in the input re-renders a heavy list on every keystroke.",
+"blocks": [
+{
+"type": "code",
+"code": "function Page({ items }) {\n  const [text, setText] = useState(\"\");\n  return (\n    <>\n      <input value={text} onChange={(e) => setText(e.target.value)} />\n      <HeavyList items={items} />\n    </>\n  );\n}\n\nconst HeavyList = memo(function HeavyList({ items }) {\n  return items.map((i) => <Row key={i.id} item={i} />);\n});\n\n// Better: move the input and its state into its own component,\n// so typing never re-renders Page or HeavyList at all.\nfunction SearchInput() {\n  const [text, setText] = useState(\"\");\n  return <input value={text} onChange={(e) => setText(e.target.value)} />;\n}\n\nfunction Page({ items }) {\n  return (\n    <>\n      <SearchInput />\n      <HeavyList items={items} />\n    </>\n  );\n}"
+}
+],
+"followups": [
+{
+"text": "What if it still renders because a prop changes every time?",
+"blocks": [
+{
+"type": "code",
+"code": "<>\n    // Stabilise the prop: useMemo for objects and arrays, useCallback for\n    functions passed to a memo child. // Confirm with the React Profiler\n    before and after.\n  </>\n);"
+}
+]
+}
+]
+},
+{
+"n": 36,
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"title": "Write a Next.js page that fetches on the server and has one small client component for a like button.",
+"blocks": [
+{
+"type": "code",
+"code": "// app/posts/[id]/page.tsx (Server Component)\nimport LikeButton from \"./LikeButton\";\n\nasync function getPost(id: string) {\n  const res = await fetch(`https://api.example.com/posts/${id}`, {\n    next: { revalidate: 60 },\n  });\n  if (!res.ok) throw new Error(\"Failed to load post\");\n  return res.json();\n}\n\nexport default async function PostPage({\n  params,\n}: {\n  params: Promise<{ id: string }>;\n}) {\n  const { id } = await params;\n  const post = await getPost(id);\n  return (\n    <article>\n      <h1>{post.title}</h1>\n      <p>{post.body}</p>\n      <LikeButton postId={id} initialCount={post.likes} />\n    </article>\n  );\n}\n\n// app/posts/[id]/LikeButton.tsx\n(\"use client\");\nimport { useState } from \"react\";\n\nexport default function LikeButton({\n  postId,\n  initialCount,\n}: {\n  postId: string;\n  initialCount: number;\n}) {\n  const [count, setCount] = useState(initialCount);\n  return (\n    <button onClick={() => setCount((c) => c + 1)}>Like ({count})</button>\n  );\n}"
+}
+],
+"followups": [
+{
+"text": "How do you make the like persist?",
+"blocks": [
+{
+"type": "code",
+"code": "// A Server Action or a POST route handler that writes to the database,\n// then revalidatePath(`/posts/${id}`) so the server component fetches fresh data."
+}
+]
+}
+]
+},
+{
+"n": 37,
+"difficulty": "m",
+"codes": [
+"T6"
+],
+"title": "Write a test for the Counter component with Jest and React Testing Library.",
+"blocks": [
+{
+"type": "code",
+"code": "T6;\n\nimport { render, screen } from \"@testing-library/react\";\nimport userEvent from \"@testing-library/user-event\";\nimport { Counter } from \"./Counter\";\n\ntest(\"increments and resets\", async () => {\n  const user = userEvent.setup();\n  render(<Counter initial={2} />);\n\n  await user.click(screen.getByRole(\"button\", { name: \"+\" }));\n  expect(screen.getByText(\"3\")).toBeInTheDocument();\n\n  await user.click(screen.getByRole(\"button\", { name: /reset/i }));\n  expect(screen.getByText(\"2\")).toBeInTheDocument();\n});"
+}
+],
+"followups": [
+{
+"text": "Test a component that fetches.",
+"blocks": [
+{
+"type": "code",
+"code": "test(\"shows results from the API\", async () => {\n  global.fetch = jest.fn().mockResolvedValue({\n    ok: true,\n    json: async () => [{ id: 1, title: \"React\" }],\n  });\n  render(<Search />);\n  await userEvent.type(screen.getByPlaceholderText(\"Search\"), \"re\");\n  expect(await screen.findByText(\"React\")).toBeInTheDocument();\n});\n// Query by role or text like a user would, and use findBy for anything async."
+}
+]
+}
+]
+},
+{
+"n": 38,
+"difficulty": "h",
+"codes": [
+"T5"
+],
+"title": "Virtualize a long list: render only the visible rows of 10,000 items with a fixed row height.",
+"blocks": [
+{
+"type": "code",
+"code": "import { useState } from \"react\";\n\nconst ROW = 40;\nconst HEIGHT = 400;\nconst OVERSCAN = 5;\n\nexport function VirtualList({ items }) {\n  const [top, setTop] = useState(0);\n  const start = Math.max(0, Math.floor(top / ROW) - OVERSCAN);\n  const end = Math.min(\n    items.length,\n    Math.ceil((top + HEIGHT) / ROW) + OVERSCAN,\n  );\n\n  return (\n    <div\n      style={{ height: HEIGHT, overflow: \"auto\" }}\n      onScroll={(e) => setTop(e.currentTarget.scrollTop)}\n    >\n      <div style={{ height: items.length * ROW, position: \"relative\" }}>\n        {items.slice(start, end).map((item, i) => (\n          <div\n            key={item.id}\n            style={{\n              position: \"absolute\",\n              top: (start + i) * ROW,\n              height: ROW,\n            }}\n          >\n            {item.name}\n          </div>\n        ))}\n      </div>\n    </div>\n  );\n}"
+}
+],
+"followups": [
+{
+"text": "What would you use in production?",
+"blocks": [
+{
+"type": "code",
+"code": "<>\n    // @tanstack/react-virtual or react-window: they handle variable heights,\n    scroll restoration and resize.\n  </>\n);"
+}
+]
+}
+]
+}
+]
+}

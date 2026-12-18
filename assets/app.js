@@ -1,0 +1,523 @@
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+const store = {
+  get(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch {
+      return fallback;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      return;
+    }
+  },
+};
+
+const state = {
+  questions: [],
+  coding: [],
+  guide: [],
+  categories: [],
+  studied: new Set(store.get("ip.studied", [])),
+  open: new Set(),
+  query: "",
+  difficulty: "all",
+  view: "questions",
+  cat: "all",
+};
+
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const plain = (blocks) =>
+  (blocks || [])
+    .map((b) => (b.type === "p" ? b.text : b.type === "qa" ? b.q + " " + b.a : b.type === "code" ? b.code : ""))
+    .join(" ")
+    .toLowerCase();
+
+const DIFF = { e: "Easy", m: "Medium", h: "Hard" };
+
+function toast(message) {
+  const el = $("#toast");
+  el.textContent = message;
+  el.dataset.show = "true";
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => (el.dataset.show = "false"), 1600);
+}
+
+const KEYWORDS =
+  "const|let|var|function|return|if|else|for|while|of|in|new|class|extends|import|export|from|default|async|await|try|catch|finally|throw|typeof|instanceof|switch|case|break|continue|do|void|yield|delete|this";
+const TYPES =
+  "interface|type|enum|implements|readonly|public|private|protected|as|satisfies|namespace|declare";
+
+const TOKEN_RE = new RegExp(
+  "(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)" + // 1 comment
+    "|(\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*'|`(?:[^`\\\\]|\\\\.)*`)" + // 2 string
+    "|\\b(" + KEYWORDS + ")\\b" + // 3 keyword
+    "|\\b(" + TYPES + ")\\b" + // 4 type word
+    "|\\b(\\d+(?:\\.\\d+)?)\\b", // 5 number
+  "g"
+);
+
+function highlight(code) {
+  let out = "";
+  let last = 0;
+  for (const m of code.matchAll(TOKEN_RE)) {
+    out += esc(code.slice(last, m.index));
+    const cls = m[1] ? "tok-com" : m[2] ? "tok-str" : m[3] ? "tok-key" : m[4] ? "tok-type" : "tok-num";
+    out += `<span class="${cls}">${esc(m[0])}</span>`;
+    last = m.index + m[0].length;
+  }
+  out += esc(code.slice(last));
+  return out;
+}
+
+const haystack = new Map();
+
+function buildIndex() {
+  for (const q of state.questions) {
+    haystack.set("q" + q.n, (q.q + " " + plain(q.blocks)).toLowerCase());
+  }
+  for (const c of state.coding) {
+    const follow = (c.followups || []).map((f) => f.text + " " + plain(f.blocks)).join(" ");
+    haystack.set("c" + c.n, (c.title + " " + plain(c.blocks) + " " + follow).toLowerCase());
+  }
+}
+
+function searchResults(query) {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return null;
+  const hits = [];
+  for (const q of state.questions) {
+    const text = haystack.get("q" + q.n) || "";
+    if (terms.every((t) => text.includes(t))) {
+      const score = terms.reduce((s, t) => s + (q.q.toLowerCase().includes(t) ? 6 : 1), 0);
+      hits.push({ kind: "q", item: q, score });
+    }
+  }
+  for (const c of state.coding) {
+    const text = haystack.get("c" + c.n) || "";
+    if (terms.every((t) => text.includes(t))) {
+      const score = terms.reduce((s, t) => s + (c.title.toLowerCase().includes(t) ? 6 : 1), 0);
+      hits.push({ kind: "c", item: c, score });
+    }
+  }
+  return hits.sort((a, b) => b.score - a.score);
+}
+
+function mark(text, query) {
+  const safe = esc(text);
+  const terms = query.trim().split(/\s+/).filter((t) => t.length > 1).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!terms.length) return safe;
+  return safe.replace(new RegExp("(" + terms.join("|") + ")", "gi"), "<mark>$1</mark>");
+}
+
+function codeBlock(code) {
+  return `<div class="code">
+    <div class="code-top">
+      <span class="code-lang">js</span>
+      <button class="copy" type="button" data-copy>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M6 15V6a2 2 0 0 1 2-2h8"/></svg>
+        Copy
+      </button>
+    </div>
+    <pre><code>${highlight(code)}</code></pre>
+  </div>`;
+}
+
+function prose(blocks) {
+  return blocks
+    .map((b) => {
+      if (b.type === "code") return codeBlock(b.code);
+      if (b.type === "p") return `<p>${esc(b.text)}</p>`;
+      if (b.type === "qa") return `<p class="qa-q">${esc(b.q)}</p><p>${esc(b.a)}</p>`;
+      return "";
+    })
+    .join("");
+}
+
+function diffBadge(d) {
+  return `<span class="diff" data-d="${d}"><i></i>${DIFF[d]}</span>`;
+}
+
+function questionRow(q, query) {
+  const open = state.open.has("q" + q.n);
+  const studied = state.studied.has(q.n);
+  return `<article class="item" data-id="q${q.n}" data-open="${open}" data-studied="${studied}">
+    <button class="item-head" type="button" aria-expanded="${open}" data-toggle="q${q.n}">
+      <span class="item-n">${String(q.n).padStart(2, "0")}</span>
+      <span class="item-body">
+        <span class="item-q">${mark(q.q, query)}</span>
+        <span class="item-meta">
+          ${q.codes.map((c) => `<span class="code-chip">${esc(c)}</span>`).join("")}
+          ${diffBadge(q.difficulty)}
+        </span>
+      </span>
+      <span class="item-side">
+        <span class="studied" role="checkbox" aria-checked="${studied}" aria-label="Mark studied" tabindex="0" data-studied-btn="${q.n}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+        </span>
+        <span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+      </span>
+    </button>
+    <div class="answer"><div class="answer-in"><div class="answer-pad"><div class="prose">${prose(q.blocks)}</div></div></div></div>
+  </article>`;
+}
+
+function codingRow(c, query, badge) {
+  const open = state.open.has("c" + c.n);
+  const body = [
+    ...(c.blocks || []),
+    ...(c.followups || []).flatMap((f) => [
+      { type: "p", text: "Follow-up: " + f.text },
+      ...(f.blocks || []),
+    ]),
+  ];
+  return `<article class="item" data-id="c${c.n}" data-open="${open}">
+    <button class="item-head" type="button" aria-expanded="${open}" data-toggle="c${c.n}">
+      <span class="item-n">${String(c.n).padStart(2, "0")}</span>
+      <span class="item-body">
+        <span class="item-q">${mark(c.title, query)}</span>
+        <span class="item-meta">
+          ${badge ? `<span class="code-chip">Coding task</span>` : ""}
+          ${(c.codes || []).map((x) => `<span class="code-chip">${esc(x)}</span>`).join("")}
+          ${diffBadge(c.difficulty)}
+        </span>
+      </span>
+      <span class="item-side">
+        <span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+      </span>
+    </button>
+    <div class="answer"><div class="answer-in"><div class="answer-pad"><div class="prose">${prose(body)}</div></div></div></div>
+  </article>`;
+}
+
+const CAT_DESC = {
+  "js-ts": "The language underneath everything: the event loop, closures, this, promises, and the TypeScript that keeps it honest.",
+  react: "How React renders, what the hooks really do, and the architecture questions that come after them.",
+  state: "Client state, server state, Redux, and TanStack Query — where each kind of data belongs.",
+  next: "The App Router, Server Components, caching, and the boundary between server and client.",
+  css: "Layout, the cascade, responsive strategy, and how to keep a large stylesheet from becoming a fight.",
+  testing: "What to test at each level, the queries to reach for, and how to debug a flaky run.",
+  a11y: "What WCAG AA actually asks for, and how to build a modal or a form that a keyboard can use.",
+  perf: "How to find the real bottleneck, and what to fix first when a page feels slow.",
+  arch: "Folders, boundaries, security, and the decisions that outlive the feature.",
+  craft: "Estimating, reviewing, and working with AI agents without handing over your judgement.",
+  people: "The round that decides the offer: your story, the trade-offs you have made, the questions you ask.",
+  scenario: "Open-ended tasks: build this, fix this, refactor this. The same shape as the live round.",
+};
+
+function head({ eyebrow, title, sub, meta }) {
+  return `<header class="view-head">
+    ${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ""}
+    <h1>${title}</h1>
+    ${sub ? `<p>${sub}</p>` : ""}
+    ${meta ? `<div class="view-meta">${meta}</div>` : ""}
+  </header>`;
+}
+
+function toolbar(count) {
+  const d = state.difficulty;
+  return `<div class="toolbar">
+    <div class="seg" role="group" aria-label="Difficulty">
+      <button type="button" data-diff="all" aria-pressed="${d === "all"}">All</button>
+      <button type="button" data-diff="e" aria-pressed="${d === "e"}">Easy</button>
+      <button type="button" data-diff="m" aria-pressed="${d === "m"}">Medium</button>
+      <button type="button" data-diff="h" aria-pressed="${d === "h"}">Hard</button>
+    </div>
+    <span class="result-count"><b>${count}</b> ${count === 1 ? "item" : "items"}</span>
+    <span class="spacer"></span>
+    <button class="ghost" type="button" data-expand="all">Expand all</button>
+    <button class="ghost" type="button" data-expand="none">Collapse</button>
+  </div>`;
+}
+
+function filteredQuestions() {
+  const q = state.query.trim().toLowerCase();
+  return state.questions.filter((item) => {
+    if (state.cat !== "all" && item.cat !== state.cat) return false;
+    if (state.difficulty !== "all" && item.difficulty !== state.difficulty) return false;
+    if (!q) return true;
+    const terms = q.split(/\s+/);
+    const text = haystack.get("q" + item.n) || "";
+    return terms.every((t) => text.includes(t));
+  });
+}
+
+function renderQuestions() {
+  const cat = state.categories.find((c) => c.id === state.cat);
+  const list = filteredQuestions();
+  const title = cat ? cat.name : "130 questions, answered.";
+  const sub = cat
+    ? CAT_DESC[cat.id] || ""
+    : "Everything a Middle React interview tends to ask, with a plain answer under each question. Open one, read it, mark it studied, move on.";
+
+  const meta = cat
+    ? `<span><i></i>${list.length} questions</span><span><i></i>answers included</span>`
+    : `<span><i></i>130 theory questions</span><span><i></i>38 coding tasks</span><span><i></i>1 guide</span>`;
+
+  const body = list.length
+    ? list.map((q) => questionRow(q, state.query)).join("")
+    : `<div class="empty"><p>No question matches that yet.</p></div>`;
+
+  $("#main").innerHTML =
+    head({ eyebrow: cat ? "Topic" : "Middle React Developer", title, sub, meta }) +
+    toolbar(list.length) +
+    `<div class="list">${body}</div>`;
+}
+
+function renderCoding() {
+  const q = state.query.trim().toLowerCase();
+  const list = state.coding.filter((c) => {
+    if (state.difficulty !== "all" && c.difficulty !== state.difficulty) return false;
+    if (!q) return true;
+    const terms = q.split(/\s+/);
+    const text = haystack.get("c" + c.n) || "";
+    return terms.every((t) => text.includes(t));
+  });
+  const body = list.length
+    ? list.map((c) => codingRow(c, state.query)).join("")
+    : `<div class="empty"><p>No task matches that yet.</p></div>`;
+
+  $("#main").innerHTML =
+    head({
+      eyebrow: "Live round",
+      title: "Coding tasks",
+      sub: "The tasks a technical test or a live coding round could hand you, ordered easy to hard. Try each one first; the solution opens underneath, with the follow-up they usually add.",
+      meta: `<span><i></i>${state.coding.length} tasks</span><span><i></i>solutions and follow-ups</span>`,
+    }) +
+    toolbar(list.length) +
+    `<div class="list">${body}</div>`;
+}
+
+function renderSearch() {
+  const results = searchResults(state.query) || [];
+  const body = results.length
+    ? results
+        .map(({ kind, item }) => (kind === "q" ? questionRow(item, state.query) : codingRow(item, state.query, true)))
+        .join("")
+    : `<div class="empty"><p>Nothing matched “${esc(state.query)}”.</p></div>`;
+
+  $("#main").innerHTML =
+    head({ eyebrow: "Search", title: `“${esc(state.query)}”`, sub: `${results.length} result${results.length === 1 ? "" : "s"} across questions and coding tasks.` }) +
+    `<div class="list">${body}</div>`;
+}
+
+function renderGuide() {
+  const parts = state.guide.map((section) => {
+    const h = section.level === 1 ? `<h2 id="${section.id}">${esc(section.title)}</h2>` : `<h3>${esc(section.title)}</h3>`;
+    const blocks = section.blocks
+      .map((b) => {
+        if (b.type === "p") return `<p>${esc(b.text)}</p>`;
+        if (b.type === "qa") return `<p class="qa-q">${esc(b.q)}</p><p>${esc(b.a)}</p>`;
+        if (b.type === "term") return `<p class="term">${esc(b.text)}</p>`;
+        if (b.type === "code") return codeBlock(b.code);
+        if (b.type === "list")
+          return `<ol class="glist">${b.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ol>`;
+        if (b.type === "link")
+          return `<a class="glink" href="${esc(b.url)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>${esc(b.text)}</a>`;
+        if (b.type === "table")
+          return `<div class="gtable"><table><tbody>${b.rows
+            .map((r) => `<tr>${r.map((cell, i) => `<td${i === r.length - 1 && /^[A-Za-z0-9+ ]+$/.test(cell) && cell.length < 26 ? ' class="mono"' : ""}>${esc(cell)}</td>`).join("")}</tr>`)
+            .join("")}</tbody></table></div>`;
+        return "";
+      })
+      .join("");
+    return h + blocks;
+  });
+
+  $("#main").innerHTML =
+    head({
+      eyebrow: "Guide",
+      title: "Redux & TanStack Query",
+      sub: "Where client state ends and server state begins, the code for each, and the follow-up questions that come with them.",
+      meta: `<span><i></i>two libraries, one model</span>`,
+    }) +
+    `<div class="guide prose" style="margin-top:8px">${parts.join("")}</div>`;
+}
+
+function renderRail() {
+  const total = state.questions.length;
+  const done = [...state.studied].filter((n) => n >= 1 && n <= total).length;
+  $("#done-count").textContent = done;
+  $("#total-count").textContent = "/" + total;
+  $("#done-bar").style.width = total ? (done / total) * 100 + "%" : "0%";
+
+  const topics = [
+    `<a class="topic" href="#/" data-cat="all" aria-current="${state.cat === "all" && state.view === "questions"}"><span class="topic-name">All questions</span><span class="topic-n">${total}</span></a>`,
+    ...state.categories.map(
+      (c) =>
+        `<a class="topic" href="#/c/${c.id}" data-cat="${c.id}" aria-current="${state.cat === c.id}"><span class="topic-name">${esc(c.name)}</span><span class="topic-n">${state.questions.filter((q) => q.cat === c.id).length}</span></a>`
+    ),
+  ];
+  const extra = `<p class="group label">Practice</p>
+    <a class="topic" href="#/coding" aria-current="${state.view === "coding"}"><span class="topic-name">Coding tasks</span><span class="topic-n">${state.coding.length}</span></a>
+    <a class="topic" href="#/guide" aria-current="${state.view === "guide"}"><span class="topic-name">Redux &amp; TanStack</span><span class="topic-n">Guide</span></a>`;
+
+  $("#topics").innerHTML = topics.join("") + extra;
+
+  $$(".topnav a").forEach((a) => a.setAttribute("aria-current", a.dataset.nav === state.view));
+}
+
+function route() {
+  const hash = location.hash.replace(/^#\/?/, "");
+  state.view = "questions";
+  state.cat = "all";
+
+  if (hash.startsWith("c/")) {
+    state.cat = hash.slice(2);
+  } else if (hash === "coding") {
+    state.view = "coding";
+  } else if (hash === "guide") {
+    state.view = "guide";
+  }
+
+  if (state.query.trim().length > 1) {
+    renderSearch();
+  } else if (state.view === "coding") {
+    renderCoding();
+  } else if (state.view === "guide") {
+    renderGuide();
+  } else {
+    renderQuestions();
+  }
+  renderRail();
+  window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+}
+
+function setStudied(n, value) {
+  if (value) state.studied.add(n);
+  else state.studied.delete(n);
+  store.set("ip.studied", [...state.studied]);
+  const row = $(`.item[data-id="q${n}"]`);
+  if (row) {
+    row.dataset.studied = String(value);
+    $(".studied", row)?.setAttribute("aria-checked", String(value));
+  }
+  renderRail();
+}
+
+function bind() {
+  document.addEventListener("click", (e) => {
+    const toggle = e.target.closest("[data-toggle]");
+    if (toggle) {
+      const id = toggle.dataset.toggle;
+      const row = toggle.closest(".item");
+      const open = row.dataset.open !== "true";
+      row.dataset.open = String(open);
+      toggle.setAttribute("aria-expanded", String(open));
+      if (open) state.open.add(id);
+      else state.open.delete(id);
+      return;
+    }
+
+    const studiedBtn = e.target.closest("[data-studied-btn]");
+    if (studiedBtn) {
+      e.stopPropagation();
+      const n = Number(studiedBtn.dataset.studiedBtn);
+      setStudied(n, !state.studied.has(n));
+      return;
+    }
+
+    const copy = e.target.closest("[data-copy]");
+    if (copy) {
+      const code = copy.closest(".code").querySelector("code");
+      navigator.clipboard
+        .writeText(code.innerText)
+        .then(() => toast("Copied to clipboard"))
+        .catch(() => toast("Copy failed"));
+      return;
+    }
+
+    const diff = e.target.closest("[data-diff]");
+    if (diff) {
+      state.difficulty = diff.dataset.diff;
+      route();
+      return;
+    }
+
+    const expand = e.target.closest("[data-expand]");
+    if (expand) {
+      const all = expand.dataset.expand === "all";
+      $$(".item").forEach((row) => {
+        row.dataset.open = String(all);
+        $(".item-head", row)?.setAttribute("aria-expanded", String(all));
+        if (all) state.open.add(row.dataset.id);
+        else state.open.delete(row.dataset.id);
+      });
+      return;
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== $("#q")) {
+      e.preventDefault();
+      $("#q").focus();
+    }
+    if (e.key === "Escape" && document.activeElement === $("#q")) {
+      $("#q").value = "";
+      state.query = "";
+      route();
+      $("#q").blur();
+    }
+    if ((e.key === "Enter" || e.key === " ") && document.activeElement?.matches("[data-studied-btn]")) {
+      e.preventDefault();
+      const n = Number(document.activeElement.dataset.studiedBtn);
+      setStudied(n, !state.studied.has(n));
+    }
+  });
+
+  let searchTimer;
+  $("#q").addEventListener("input", (e) => {
+    clearTimeout(searchTimer);
+    const value = e.target.value;
+    searchTimer = setTimeout(() => {
+      state.query = value;
+      route();
+    }, 140);
+  });
+
+  $("#theme").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    store.set("ip.theme", next);
+  });
+
+  window.addEventListener("hashchange", route);
+}
+
+async function load(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(path);
+  return res.json();
+}
+
+async function init() {
+  const saved = store.get("ip.theme", null);
+  const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
+  document.documentElement.dataset.theme = saved || (prefersLight ? "light" : "dark");
+
+  const [questions, coding, guide] = await Promise.all([
+    load("data/questions.json"),
+    load("data/coding.json"),
+    load("data/guide.json"),
+  ]);
+  state.questions = questions.questions;
+  state.categories = questions.categories;
+  state.coding = coding.items;
+  state.guide = guide.sections;
+
+  buildIndex();
+  bind();
+  route();
+}
+
+init().catch((err) => {
+  $("#main").innerHTML = `<div class="empty"><p>Could not load the content (${esc(err.message)}).</p></div>`;
+});

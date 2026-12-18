@@ -1,0 +1,580 @@
+{
+"sections": [
+{
+"id": "the-idea",
+"title": "The idea",
+"level": 1,
+"blocks": []
+},
+{
+"id": "the-one-idea",
+"title": "The one idea",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "Redux and TanStack Query are not competitors. They solve two different problems that people used to force into one library."
+},
+{
+"type": "p",
+"text": "Redux holds client state: the things your app knows that the server does not own. A wizard step, a draft, a filter you keep between screens, a theme, a selection several distant components read. TanStack Query holds server state: the things the server owns and your app only borrows. A list of stories, a profile, a favourite flag, a page of results."
+},
+{
+"type": "p",
+"text": "The confusion comes from the old pattern of putting fetched data in Redux. That works, and it means you hand-write the cache: when to refetch, how to deduplicate, what to show while it loads, what to do when it fails, how to keep two screens in sync. TanStack Query is that code, written once. So the modern answer is not Redux or Query; it is Query for everything the server owns, and a small store only for the client state that genuinely needs to be shared."
+}
+]
+},
+{
+"id": "the-line-to-remember",
+"title": "The line to remember",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "If it can be refetched from the server, it is not store state. If it cannot be refetched, and more than one part of the app needs it, it is."
+}
+]
+},
+{
+"id": "where-each-kind-of-state-belongs",
+"title": "Where each kind of state belongs",
+"level": 2,
+"blocks": [
+{
+"type": "table",
+"rows": [
+[
+"Filters, sort, page, selected tab",
+"Anything that should survive a refresh or be shared as a link",
+"URL"
+],
+[
+"Lists, details, counts from the API",
+"Anything the server owns, with its own freshness rules",
+"TanStack Query"
+],
+[
+"Draft, wizard step, local selection",
+"Client-only, shared by several components, survives navigation",
+"Redux or Zustand"
+],
+[
+"Input value, open menu, hover",
+"One component owns it and nothing else reads it",
+"Component state"
+],
+[
+"Theme, locale, current user",
+"Rarely changes, read by everything",
+"Context"
+]
+]
+}
+]
+},
+{
+"id": "the-answer-to-give-in-the-interview",
+"title": "The answer to give in the interview",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "When they ask \"Redux or React Query\", the answer they are listening for is that you know what each is for, not which one you like. Say it in about forty seconds:"
+},
+{
+"type": "p",
+"text": "I use React Query for server state, because the hard part of server data is not storing it, it is knowing when it is stale, when to refetch, and how to keep two screens showing the same thing. That is cache logic I do not want to write twice. I use Redux Toolkit for client state that several parts of the app need and that has real update rules: a wizard, a cart draft, an editor. And if the app is small, I use neither for the server part, just Query, and local state for the rest. Picking a store because it is the convention is how you end up with a store that mirrors the API and a cache you maintain by hand."
+}
+]
+},
+{
+"id": "what-each-one-is-in-one-line",
+"title": "What each one is, in one line",
+"level": 2,
+"blocks": [
+{
+"type": "term",
+"text": "Redux Toolkit"
+},
+{
+"type": "p",
+"text": "A predictable container for client state: actions in, reducers produce new state, components read with selectors."
+},
+{
+"type": "term",
+"text": "TanStack Query"
+},
+{
+"type": "p",
+"text": "An async state manager for server data: cache by key, stale and fresh, background refetch, mutations that invalidate."
+},
+{
+"type": "term",
+"text": "Zustand"
+},
+{
+"type": "p",
+"text": "A small store with no boilerplate: one hook, selectors, no provider. The middle ground when Redux is more structure than the app needs."
+},
+{
+"type": "term",
+"text": "Context"
+},
+{
+"type": "p",
+"text": "Dependency passing, not state management. Fine for a theme, wrong for data that changes often."
+}
+]
+},
+{
+"id": "redux-toolkit",
+"title": "Redux Toolkit",
+"level": 1,
+"blocks": []
+},
+{
+"id": "what-it-is-for",
+"title": "What it is for",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "Redux keeps one state tree for the app, changes it only through actions, and notifies the components that read from it. The value is not the pattern itself; it is what the pattern buys you: a log of every change, time travel in DevTools, one place where a complex update rule lives, and a structure a team can follow without asking each other where state lives. Redux Toolkit is how you write Redux today. createSlice generates the action creators and the reducer from one object, Immer lets you write the update as if you were mutating, and configureStore wires the middleware and DevTools with sane defaults."
+},
+{
+"type": "list",
+"items": [
+"A component dispatches an action: a plain object with a type and a payload.",
+"The store passes it to the reducer, which returns the next state.",
+"Immer turns your mutations into a new immutable object, so the old state stays valid.",
+"Subscribed components re-render only if the value their selector returns changed by reference."
+]
+}
+]
+},
+{
+"id": "the-smallest-real-slice",
+"title": "The smallest real slice",
+"level": 2,
+"blocks": [
+{
+"type": "code",
+"code": " // features/favourites/favouritesSlice.ts\n\n import { createSlice, type PayloadAction } from '@reduxjs/toolkit';\n\n type FavouritesState = { ids: string[] };\n\n const initialState: FavouritesState = { ids: [] };\n\n const favouritesSlice = createSlice({\n\n       name: 'favourites',\n\n       initialState,\n\n       reducers: {\n\n           toggled(state, action: PayloadAction<string>) {\n\n               const index = state.ids.indexOf(action.payload);\n\n               if (index === -1) state.ids.push(action.payload);\n\n               else state.ids.splice(index, 1);\n\n           },\n\n           cleared(state) {\n\n               state.ids = [];\n\n           },\n\n       },\n\n });\n\n export const { toggled, cleared } = favouritesSlice.actions;\n\n export default favouritesSlice.reducer;\n\n // app/store.ts\n\n import { configureStore } from '@reduxjs/toolkit';\n\n import favourites from '../features/favourites/favouritesSlice';\n\n export const store = configureStore({\n\n     reducer: { favourites },\n\n });\n\n export type RootState = ReturnType<typeof store.getState>;\n\n export type AppDispatch = typeof store.dispatch;\n\n // features/favourites/FavouriteButton.tsx\n\n import { useDispatch, useSelector } from 'react-redux';\n\n import { toggled } from './favouritesSlice';\n\n import type { RootState } from '../../app/store';\n\n export function FavouriteButton({ storyId }: { storyId: string }) {\n\n     const dispatch = useDispatch();\n\n     const isFavourite = useSelector((state: RootState) =>\n\n state.favourites.ids.includes(storyId));\n\n       return <button aria-pressed={isFavourite} onClick={() => dispatch(toggled(storyId))}>\n\n           {isFavourite ? 'Remove from favourites' : 'Add to favourites'}\n\n       </button>;\n\n }"
+}
+]
+},
+{
+"id": "async-work-three-options-three-jobs",
+"title": "Async work: three options, three jobs",
+"level": 2,
+"blocks": [
+{
+"type": "table",
+"rows": [
+[
+"Thunk",
+"A function that returns a function. For a one-off request whose start and success are two actions.",
+"createAsyncThunk"
+],
+[
+"Listener middleware",
+"React to an action with more work, without the component knowing. Refetch, log, navigate after a save.",
+"listenerMiddleware"
+],
+[
+"RTK Query",
+"The whole server cache, inside Redux. Endpoints, hooks, tags, invalidation. Redux's answer to TanStack Query.",
+"createApi"
+]
+]
+},
+{
+"type": "code",
+"code": " // A thunk, for the case where the request really is a client-state change\n\n export const saveProgress = createAsyncThunk(\n\n     'reading/saveProgress',\n\n     async ({ childId, storyId, page }: { childId: string; storyId: string; page: number }) => {\n\n         const response = await api.saveProgress(childId, storyId, page);\n\n         return response.data;\n\n      },\n\n );"
+}
+]
+},
+{
+"id": "pick-one-for-server-data",
+"title": "Pick one for server data",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "If the app already uses Redux and the team wants one tool, RTK Query is a good answer. If not, TanStack Query is lighter and does the same job. What is not a good answer is a thunk per endpoint plus a slice that stores the results, because that is a hand-written cache with no invalidation."
+}
+]
+},
+{
+"id": "the-mistakes-that-get-caught-in-review",
+"title": "The mistakes that get caught in review",
+"level": 2,
+"blocks": [
+{
+"type": "list",
+"items": [
+"Storing fetched data in a slice and hand-syncing it. Use a data library, or RTK Query if it must live in Redux.",
+"A selector that builds a new array or object on every call, so the component re-renders on every action. Use createSelector.",
+"One giant slice called app. Split by feature, one slice per concern.",
+"Derived values stored in state. Compute them in a selector instead, or they go stale.",
+"Mutating state outside a reducer, or returning a mutated draft from Immer and also mutating the original.",
+"Dispatching from inside a render. Dispatch from an event handler or an effect, never during render."
+]
+}
+]
+},
+{
+"id": "deeper-questions-they-can-ask",
+"title": "Deeper questions they can ask",
+"level": 2,
+"blocks": [
+{
+"type": "qa",
+"q": "Why does my component render twice on one dispatch?",
+"a": "Usually because the selector returns a new reference, or because StrictMode is on in development. Check the selector first: useShallow or createSelector fixes the first case, and the second is expected in dev only."
+},
+{
+"type": "qa",
+"q": "What does Immer actually do?",
+"a": "It gives the reducer a draft proxy. Writes are recorded, and at the end it produces a new object with the changed paths copied and everything else shared. That is why the update can look like a mutation and the result is still immutable."
+},
+{
+"type": "qa",
+"q": "Why is immutability required at all?",
+"a": "Because change detection is by reference: a new object means this slice changed. It also makes time travel and the DevTools diff possible, and it stops a component from reading state that changed underneath it."
+},
+{
+"type": "qa",
+"q": "When would you not use Redux?",
+"a": "When the shared state is a handful of values, when one screen owns everything, or when the only \"global\" state is server data. In those cases Zustand or plain context plus a data library is less code to explain to the next developer."
+}
+]
+},
+{
+"id": "links",
+"title": "Links",
+"level": 2,
+"blocks": [
+{
+"type": "link",
+"url": "https://www.youtube.com/watch?v=14XGPHtoW1Y",
+"text": "Modern Redux with Redux Toolkit, Mark Erikson"
+},
+{
+"type": "link",
+"url": "https://www.youtube.com/watch?v=NqzdVN2tyvQ",
+"text": "React Redux Full Course for Beginners"
+},
+{
+"type": "link",
+"url": "https://www.youtube.com/playlist?list=PLC3y8-rFHvwiaOAuTtVXittwybYIorRB3",
+"text": "Redux Toolkit Tutorial, Codevolution"
+},
+{
+"type": "link",
+"url": "https://redux.js.org/tutorials/essentials/part-1-overview-concepts",
+"text": "Redux Essentials, Part 1"
+},
+{
+"type": "link",
+"url": "https://redux-toolkit.js.org/tutorials/quick-start",
+"text": "Redux Toolkit quick start"
+},
+{
+"type": "link",
+"url": "https://react.dev/reference/react/useSyncExternalStore",
+"text": "useSyncExternalStore"
+}
+]
+},
+{
+"id": "tanstack-query",
+"title": "TanStack Query",
+"level": 1,
+"blocks": []
+},
+{
+"id": "what-it-is-for",
+"title": "What it is for",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "TanStack Query treats server data as a cache. You give it a key and a function that fetches, and it handles the parts you would otherwise write by hand: deduplicating two components asking for the same thing, caching the result, deciding when it is stale, refetching in the background, cancelling requests, retrying failures, and giving you the loading and error states. The key is the identity. Same key, same cache entry. Different key, different entry, which is how a filter or a page becomes its own cached result and how going back is instant."
+}
+]
+},
+{
+"id": "the-defaults-that-surprise-people",
+"title": "The defaults that surprise people",
+"level": 2,
+"blocks": [
+{
+"type": "table",
+"rows": [
+[
+"staleTime",
+"Default is 0, so data is stale the moment it arrives. Set it to how long the data is actually good for."
+],
+[
+"gcTime",
+"Default is 5 minutes after the last component using it unmounts. Raise it for data you want instant when navigating back."
+],
+[
+"refetchOnWindowFocus",
+"On by default, but only while the data is stale. Keep it: it is the cheapest freshness win there is."
+],
+[
+"retry",
+"Three attempts with exponential backoff. Keep for reads, turn off for mutations and for 4xx errors."
+],
+[
+"refetchOnMount",
+"On while stale. Leave it, and control the cost with staleTime rather than by switching it off."
+]
+]
+}
+]
+},
+{
+"id": "a-query-with-a-key-factory",
+"title": "A query with a key factory",
+"level": 2,
+"blocks": [
+{
+"type": "code",
+"code": " // features/stories/api.ts\n\n import { useQuery } from '@tanstack/react-query';\n\n export type Story = { id: string; title: string; category: string; pages: string[] };\n\n async function getStories(params: { category?: string; page: number }) {\n\n     const search = new URLSearchParams({ page: String(params.page) });\n\n     if (params.category) search.set('category', params.category);\n\n     const response = await fetch('/api/stories?' + search.toString());\n\n     if (!response.ok) throw new Error('Could not load stories');\n\n     return response.json() as Promise<{ items: Story[]; total: number }>;\n\n }\n\n export const storyKeys = {\n\n     all: ['stories'] as const,\n\n     list: (params: { category?: string; page: number }) => [...storyKeys.all, 'list', params] as\n\n const,\n\n      detail: (id: string) => [...storyKeys.all, 'detail', id] as const,\n\n };\n\n export function useStories(params: { category?: string; page: number }) {\n\n     return useQuery({\n\n         queryKey: storyKeys.list(params),\n\n         queryFn: () => getStories(params),\n\n         staleTime: 60_000,\n\n     });\n\n }"
+}
+]
+},
+{
+"id": "a-mutation-that-writes-and-rolls-back",
+"title": "A mutation that writes and rolls back",
+"level": 2,
+"blocks": [
+{
+"type": "code",
+"code": " export function useToggleFavourite() {\n\n     const queryClient = useQueryClient();\n\n      return useMutation({\n\n          mutationFn: async (storyId: string) => {\n\n              const response = await fetch('/api/favourites/' + storyId, { method: 'POST' });\n\n              if (!response.ok) throw new Error('Could not save');\n\n              return response.json() as Promise<{ favourite: boolean }>;\n\n          },\n\n          onMutate: async (storyId) => {\n\n              await queryClient.cancelQueries({ queryKey: ['favourites'] });\n\n              const previous = queryClient.getQueryData<string[]>(['favourites']);\n\n              queryClient.setQueryData<string[]>(['favourites'], (old = []) =>\n\n                  old.includes(storyId) ? old.filter((id) => id !== storyId) : [...old, storyId],\n\n              );\n\n              return { previous };\n\n          },\n\n          onError: (_error, _storyId, context) => {\n\n              queryClient.setQueryData(['favourites'], context?.previous);\n\n          },\n\n          onSettled: () => {\n\n              queryClient.invalidateQueries({ queryKey: ['favourites'] });\n\n          },\n\n      });\n\n }"
+},
+{
+"type": "list",
+"items": [
+"onMutate runs before the request: cancel in-flight queries for that key so they cannot overwrite your optimistic value.",
+"Snapshot the current cache, then write the value you expect the server to return.",
+"onError rolls back to the snapshot, so a failure looks like nothing happened.",
+"onSettled invalidates, so the server truth replaces the guess either way."
+]
+}
+]
+},
+{
+"id": "the-mistakes-that-get-caught-in-review",
+"title": "The mistakes that get caught in review",
+"level": 2,
+"blocks": [
+{
+"type": "list",
+"items": [
+"Keys built inline in two places with a different order or shape, so the cache misses and two requests fire. Use a key factory.",
+"staleTime left at zero everywhere, so every mount refetches and the app feels busy on a slow network.",
+"Calling refetch in an effect after a mutation instead of invalidating the key it affected.",
+"Copying query data into local state with useState and useEffect. Render from the query, and use the local state only for what the user is editing.",
+"One giant key like [\"data\"] for unrelated endpoints, which makes invalidation either too broad or impossible.",
+"Retrying a 401 three times with backoff, which delays the login redirect for no reason."
+]
+}
+]
+},
+{
+"id": "deeper-questions-they-can-ask",
+"title": "Deeper questions they can ask",
+"level": 2,
+"blocks": [
+{
+"type": "qa",
+"q": "Why does going back to a page show data instantly?",
+"a": "The key is still in the cache and the entry has not been garbage collected, so the first render reads from the cache and a background refetch only happens if the data is stale. What is the difference between isPending, isFetching and isLoading? isPending means no data yet for this key. isFetching means a request is in flight, including a background refetch while data is already on screen. isLoading is pending and fetching at the same time, the first load only."
+},
+{
+"type": "qa",
+"q": "What happens if two components mount at once with the same key?",
+"a": "One request. The second subscribes to the first, which is the deduplication you would otherwise write by hand. How do you handle a request that depends on another? enabled, not a chain of effects. The second query runs when its key has what it needs, and stays idle until then."
+}
+]
+},
+{
+"id": "links",
+"title": "Links",
+"level": 2,
+"blocks": [
+{
+"type": "link",
+"url": "https://www.youtube.com/watch?v=novnyCaa7To",
+"text": "React Query in 100 Seconds"
+},
+{
+"type": "link",
+"url": "https://www.youtube.com/watch?v=mqV5OvbyXcM",
+"text": "TanStack Query Full Course 2026"
+},
+{
+"type": "link",
+"url": "https://www.youtube.com/watch?v=KkxPtimqaew",
+"text": "TanStack Query: How to Master God-Tier React Query"
+},
+{
+"type": "link",
+"url": "https://www.youtube.com/watch?v=Hu1dtgK_CkU",
+"text": "React Query Tutorial 2026, TanStack v5 with a router"
+},
+{
+"type": "link",
+"url": "https://www.youtube.com/watch?v=H0CuK7MPtnI",
+"text": "TanStack Query in React Native for Beginners"
+},
+{
+"type": "link",
+"url": "https://tanstack.com/query/latest/docs/framework/react/quick-start",
+"text": "TanStack Query quick start"
+},
+{
+"type": "link",
+"url": "https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults",
+"text": "TanStack Query Important Defaults"
+}
+]
+},
+{
+"id": "both-together",
+"title": "Both together",
+"level": 1,
+"blocks": []
+},
+{
+"id": "one-app-both-tools",
+"title": "One app, both tools",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "This is the shape of a real feature when both libraries are in the project. The stories come from the server, so they are a query. The favourite flag is server state too, so it is a query plus a mutation. The reading position is a write to the server, so it is a mutation with an optimistic update. The audio player's current position is local, because nothing else needs it. The theme is context. Nothing here is in the store, and that is the point."
+},
+{
+"type": "table",
+"rows": [
+[
+"Story list and story detail",
+"Server data, keyed by filter and page",
+"useQuery"
+],
+[
+"Favourites",
+"Server data plus a toggle that writes back",
+"useMutation"
+],
+[
+"Reading progress",
+"A write, optimistic, invalidated when it succeeds",
+"useMutation"
+],
+[
+"Child profiles",
+"A list from the server and an active child that is local",
+"useQuery + state"
+],
+[
+"Quiz score",
+"A write; the result screen reads the response, no cache needed",
+"useMutation"
+],
+[
+"Audio position and sleep timer",
+"Local to the player, nothing else reads it",
+"useState"
+],
+[
+"Theme and language",
+"Rarely changes, read by everything",
+"useContext"
+],
+[
+"Nothing yet",
+"No client state is shared widely enough to need a store",
+"No Redux"
+]
+]
+}
+]
+},
+{
+"id": "the-migration-path-if-redux-is-already-there",
+"title": "The migration path, if Redux is already there",
+"level": 2,
+"blocks": [
+{
+"type": "list",
+"items": [
+"List every slice and mark each field as server data, client data or derived.",
+"Move the server-data slices out first, one endpoint at a time, into queries with a key factory. Delete the slice when its last component moves.",
+"Replace the loading and error booleans in those slices with the flags the query already gives you. That is usually half the deleted code.",
+"Replace \"refetch after save\" thunks with invalidateQueries on the affected key.",
+"Keep a store only for what is left: drafts, wizard state, a selection that must survive navigation.",
+"If the team wants one library, use RTK Query instead of TanStack Query for step two; the mental model is the same, the code lives in Redux."
+]
+}
+]
+},
+{
+"id": "the-comparison-for-the-question-they-will-ask",
+"title": "The comparison, for the question they will ask",
+"level": 2,
+"blocks": [
+{
+"type": "table",
+"rows": [
+[
+"Holds",
+"Redux: client state the server does not own. Query: server state the app borrows."
+],
+[
+"Identity",
+"Redux: one store, slices per feature. Query: one cache entry per key."
+],
+[
+"Freshness",
+"Redux: not its problem. Query: staleTime, gcTime, refetch on focus and reconnect."
+],
+[
+"Writes",
+"Redux: actions and reducers, you own the flow. Query: mutations with invalidation and optimistic updates."
+],
+[
+"Debugging",
+"Redux: DevTools with a full action log and time travel. Query: a panel with the cache, every state and the timings."
+],
+[
+"Cost",
+"Redux: more structure, more files, more decisions. Query: one provider and a key convention."
+],
+[
+"Wrong for",
+"Redux: mirroring API responses. Query: client state that must survive a refetch or a remount."
+]
+]
+}
+]
+},
+{
+"id": "what-to-say-if-they-ask-which-is-better",
+"title": "What to say if they ask which is better",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "Neither. Redux is better at being an audit trail and a shared update rule; Query is better at being a cache. The mistake in both directions is the same: using one tool for the other's job. A store full of API responses is a cache you maintain by hand, and a query holding a wizard step is a cache entry that can be garbage collected while the user is still typing."
+}
+]
+}
+]
+}

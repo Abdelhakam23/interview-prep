@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Interview Prep — Middle React Developer</title>
+<meta name="description" content="130 interview questions and 38 coding tasks for a Middle React Developer role, with answers, searchable and organised by topic." />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="preload" href="assets/fonts/newsreader-400.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#/" aria-label="Interview Prep, home">
+      <span class="brand-mark" aria-hidden="true">ip</span>
+      <span class="brand-name">Interview&nbsp;Prep</span>
+    </a>
+
+    <nav class="topnav" aria-label="Sections">
+      <a href="#/" data-nav="questions">Questions</a>
+      <a href="#/coding" data-nav="coding">Coding</a>
+      <a href="#/guide" data-nav="guide">Guide</a>
+    </nav>
+
+    <div class="topbar-tools">
+      <label class="search" for="q">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input id="q" type="search" placeholder="Search questions" autocomplete="off" spellcheck="false" />
+        <kbd>/</kbd>
+      </label>
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch theme" title="Switch theme">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="rail" id="rail" aria-label="Topics">
+    <div class="progress" id="progress">
+      <div class="progress-head">
+        <span class="label">Studied</span>
+        <span class="progress-count"><b id="done-count">0</b><span id="total-count">/130</span></span>
+      </div>
+      <div class="progress-bar"><span id="done-bar"></span></div>
+    </div>
+    <nav id="topics" class="topics"></nav>
+  </aside>
+
+  <main id="main" class="main" tabindex="-1"></main>
+</div>
+
+<footer class="foot">
+  <span>Interview Prep — Middle React Developer</span>
+  <span class="dot" aria-hidden="true">·</span>
+  <a href="https://mahmoudabdelhakam.dev" target="_blank" rel="noopener">Mahmoud Abdelhakam</a>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,2442 @@
+{
+"categories": [
+{
+"id": "js-ts",
+"name": "JavaScript & TypeScript"
+},
+{
+"id": "react",
+"name": "React"
+},
+{
+"id": "state",
+"name": "State & Data"
+},
+{
+"id": "next",
+"name": "Next.js"
+},
+{
+"id": "css",
+"name": "HTML & CSS"
+},
+{
+"id": "testing",
+"name": "Testing"
+},
+{
+"id": "a11y",
+"name": "Accessibility"
+},
+{
+"id": "perf",
+"name": "Performance"
+},
+{
+"id": "arch",
+"name": "Architecture & Security"
+},
+{
+"id": "craft",
+"name": "Craft & AI"
+},
+{
+"id": "people",
+"name": "Behavioural"
+},
+{
+"id": "scenario",
+"name": "Scenarios"
+}
+],
+"questions": [
+{
+"n": 1,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "Walk me through what happens when the browser runs a piece of JavaScript: engine, call stack, event loop, queues.",
+"blocks": [
+{
+"type": "p",
+"text": "JavaScript runs on one call stack. The engine executes your code, and anything asynchronous is handed to the host: timers, network, DOM events. When that work finishes, its callback goes into a queue, and the event loop moves it onto the stack only when the stack is empty."
+},
+{
+"type": "p",
+"text": "There are two queues that matter. Microtasks (promise callbacks, queueMicrotask) are drained completely after the current task, before anything else. Macrotasks (setTimeout, I/O) run one per turn. Rendering happens between turns, which is why a long synchronous loop freezes the page: the browser never gets a turn to paint."
+}
+]
+},
+{
+"n": 2,
+"cat": "js-ts",
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"q": "What is the difference between var, let and const, and what does the temporal dead zone mean?",
+"blocks": [
+{
+"type": "p",
+"text": "var is function-scoped and hoisted with the value undefined, so you can read it before its line and get undefined. let and const are block-scoped and hoisted but not initialised, so reading them before the declaration throws a ReferenceError. That window between the start of the block and the declaration is the temporal dead zone."
+},
+{
+"type": "p",
+"text": "const only stops reassignment of the binding, not mutation of the value: a const object can still have its properties changed."
+},
+{
+"type": "code",
+"code": "console.log(a); // undefined\n// console.log(b); // ReferenceError: Cannot access before initialization\nvar a = 1;\nlet b = 2;\nconst user = { name: \"Mona\" };\nuser.name = \"Ali\"; // fine\n// user = {}; // TypeError"
+}
+]
+},
+{
+"n": 3,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3",
+"T4"
+],
+"q": "Explain a closure. Give one place a closure shows up in code you have written.",
+"blocks": [
+{
+"type": "p",
+"text": "A closure is a function plus the scope it was created in. The inner function keeps a reference to the outer variables, so they stay alive after the outer function returns. Every callback you pass in React is a closure over the render it was created in, which is exactly why a stale value shows up when you capture state in a setTimeout or an interval."
+},
+{
+"type": "code",
+"code": "function createCounter() {\n  let count = 0;\n  return () => ++count;\n}\nconst next = createCounter();\nnext(); // 1\nnext(); // 2"
+}
+]
+},
+{
+"n": 4,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "How does this behave in an arrow function compared with a regular function?",
+"blocks": [
+{
+"type": "p",
+"text": "A regular function gets its own this, decided by how it is called: the object before the dot, or undefined in strict mode when called bare. An arrow function has no this of its own; it closes over the this of the scope where it was written."
+},
+{
+"type": "p",
+"text": "That is why arrow functions are the default inside a component or a class method where you want the surrounding this, and why you should not use an arrow as an object method you expect to be bound to that object."
+},
+{
+"type": "code",
+"code": "const timer = {\n  seconds: 0,\n  start() {\n    setInterval(() => {\n      this.seconds += 1; // works: arrow keeps start's this\n    }, 1000);\n  },\n};"
+}
+]
+},
+{
+"n": 5,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "How does prototypal inheritance work when you read a property off an object?",
+"blocks": [
+{
+"type": "p",
+"text": "Every object has an internal link to another object, its prototype. When you read a property, the engine checks the object, then its prototype, then that prototype's prototype, up the chain until it finds the property or reaches null. Writing a property always writes on the object itself unless you define a setter. Classes are sugar over this: methods live on the prototype, so every instance shares one copy instead of one per instance."
+}
+]
+},
+{
+"n": 6,
+"cat": "js-ts",
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"q": "What is the difference between == and ===, and where does coercion actually bite you?",
+"blocks": [
+{
+"type": "p",
+"text": "=== compares type and value with no conversion. == converts operands to a common type first, so \"0\" == false is true and null == undefined is true. In application code I use === everywhere; the one place == earns its place is the null check, because value == null covers both null and undefined in one test."
+},
+{
+"type": "code",
+"code": "0 == \"\"; // true\n0 === \"\"; // false\nnull == undefined; // true\nNaN === NaN; // false"
+}
+]
+},
+{
+"n": 7,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "Promises and async/await: what really changes between them?",
+"blocks": [
+{
+"type": "p",
+"text": "A promise is the value; async/await is syntax over it. async makes a function return a promise, await pauses that function until the promise settles, without blocking the thread, and a rejected promise becomes a thrown error you can catch with try/catch instead of .catch. The behaviour is the same underneath: await is promise.then in a nicer shape. The practical difference is error handling reads like synchronous code, and a forgotten await is now a real bug class, because the function returns a promise nobody awaited."
+}
+]
+},
+{
+"n": 8,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "Promise.all, allSettled, race and any: when do you reach for each?",
+"blocks": [
+{
+"type": "p",
+"text": "Promise.all fails fast: the first rejection rejects the whole thing, so use it when every result is required. allSettled never rejects; you get status and value or reason per item, which is what you want for independent requests where one failure should not blank the page. race settles with the first promise to settle, either way, which is how you build a timeout. any resolves with the first success and only rejects if all fail."
+},
+{
+"type": "code",
+"code": "const withTimeout = (p, ms) =>\n  Promise.race([\n    p,\n    new Promise((_, reject) =>\n      setTimeout(() => reject(new Error(\"timeout\")), ms),\n    ),\n  ]);"
+}
+]
+},
+{
+"n": 9,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "Predict the output order of a setTimeout, a promise callback and a console.log, and explain why.",
+"blocks": [
+{
+"type": "p",
+"text": "Synchronous code first, then microtasks, then macrotasks. So the logs come out: one, four, three, two in the example below. Inside an async function everything after an await is scheduled as a microtask, so it still runs before the timer."
+},
+{
+"type": "code",
+"code": "console.log(\"one\");\nsetTimeout(() => console.log(\"two\"));\nPromise.resolve().then(() => console.log(\"three\"));\nconsole.log(\"four\");\n// one, four, three, two"
+}
+]
+},
+{
+"n": 10,
+"cat": "js-ts",
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"q": "Shallow copy versus deep copy. How do you copy a nested object safely today?",
+"blocks": [
+{
+"type": "p",
+"text": "A shallow copy takes the top level and shares every nested reference; a deep copy duplicates the whole tree. Spread and Object.assign are shallow, which is why mutating a nested object after a spread copy still changes both. For a real deep copy today I use structuredClone, which handles dates, maps, sets and cycles. JSON.parse(JSON.stringify(x)) drops dates into strings, throws on cycles and loses undefined, so it is not a deep copy in practice."
+},
+{
+"type": "code",
+"code": "const copy = structuredClone(state);"
+}
+]
+},
+{
+"n": 11,
+"cat": "js-ts",
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"q": "map, forEach and reduce: what does each one actually return, and when do you use it?",
+"blocks": [
+{
+"type": "p",
+"text": "map returns a new array of the same length and is for transforming. forEach returns undefined and is for side effects. reduce folds the array into one value: a total, a lookup object, a grouped map. In JSX you use map, because the render needs the array back."
+},
+{
+"type": "p",
+"text": "If I catch myself building an array inside forEach with push, that is a map or a reduce that has not been written yet."
+},
+{
+"type": "code",
+"code": "const byId = stories.reduce(\n  (acc, story) => ({ ...acc, [story.id]: story }),\n  {},\n);"
+}
+]
+},
+{
+"n": 12,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "Write a debounce function. What is the difference between debounce and throttle?",
+"blocks": [
+{
+"type": "p",
+"text": "Debounce waits until calls stop for a delay, then runs once: right for a search input. Throttle runs at most once per interval: right for scroll or resize. Both return a new function that closes over a timer."
+},
+{
+"type": "code",
+"code": "function debounce(fn, delay) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), delay);\n  };\n}"
+}
+]
+},
+{
+"n": 13,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "How does event delegation work, and what are the phases of event propagation?",
+"blocks": [
+{
+"type": "p",
+"text": "Events travel down from the root to the target in the capture phase, then bubble back up. Event delegation puts one listener on a container instead of one per child, and uses event.target to work out which child fired. It survives re-renders and dynamic lists, and it costs one listener instead of hundreds."
+},
+{
+"type": "p",
+"text": "React does this for you: since React 17 listeners are attached at the root container, not document, and the synthetic event still exposes currentTarget and target."
+}
+]
+},
+{
+"n": 14,
+"cat": "js-ts",
+"difficulty": "h",
+"codes": [
+"T3",
+"T5"
+],
+"q": "What causes memory leaks in a single-page app, and how would you find one?",
+"blocks": [
+{
+"type": "p",
+"text": "The usual causes are listeners or timers that are never removed, subscriptions that outlive the component, and closures holding big objects alive. In a SPA the ones I see most are setInterval in an effect without cleanup, a WebSocket that is never closed, and a growing array in a module-level cache."
+},
+{
+"type": "p",
+"text": "To find one I take two heap snapshots in DevTools, do the action a few times, and compare the retained size and the detached DOM nodes. If a component is still in the retainer path after unmount, something is still holding it."
+}
+]
+},
+{
+"n": 15,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3",
+"N3"
+],
+"q": "ES modules and CommonJS: how do they differ, and why does it matter in a bundler?",
+"blocks": [
+{
+"type": "p",
+"text": "ES modules are the language standard: static imports, hoisted, one live binding per export, tree-shakeable because the bundler can see the graph before running. CommonJS is the Node convention: require at runtime, synchronous, exports is a mutable object."
+},
+{
+"type": "p",
+"text": "It matters in a bundler because static ESM lets the tool drop unused code and know what to include up front. In a Vite or Next project I keep ESM everywhere, and when a CommonJS package has to come in, the bundler wraps it and I check the bundle for the interop shim."
+}
+]
+},
+{
+"n": 16,
+"cat": "js-ts",
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"q": "interface or type: how do you choose between them?",
+"blocks": [
+{
+"type": "p",
+"text": "interface describes the shape of an object and can be extended and merged, which is useful for augmenting a library's types. type is an alias for anything: a union, a tuple, a function, a mapped type. It cannot be reopened."
+},
+{
+"type": "p",
+"text": "My rule: interface for public object shapes and props, type for everything a union or a computed type needs. In practice the choice rarely changes the code, so consistency inside a codebase matters more than the rule."
+}
+]
+},
+{
+"n": 17,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "any, unknown and never: what is the difference and when does each appear?",
+"blocks": [
+{
+"type": "p",
+"text": "any switches type checking off and spreads silently. unknown also accepts anything, but you cannot use it until you narrow it, so it is the right type for data you do not trust yet: JSON, an API payload, a catch variable. never means no value is possible: a function that always throws, or the branch left after you have handled every case in a union."
+},
+{
+"type": "code",
+"code": "function assertNever(value: never): never {\n  throw new Error(\"Unhandled case: \" + JSON.stringify(value));\n}"
+}
+]
+},
+{
+"n": 18,
+"cat": "js-ts",
+"difficulty": "h",
+"codes": [
+"T3",
+"S2"
+],
+"q": "Write a generic wrapper type for an API response that can be a success or an error.",
+"blocks": [
+{
+"type": "p",
+"text": "A generic keeps the relationship between input and output instead of widening to any. For an API result I want the caller to get either data or an error, and TypeScript to force the check before touching data, which a discriminated union does better than a wrapper with optional fields."
+},
+{
+"type": "code",
+"code": "type ApiResult<T> =\n  | { ok: true; data: T }\n  | { ok: false; error: { message: string; status: number } };\nasync function getJson<T>(url: string): Promise<ApiResult<T>> {\n  const response = await fetch(url);\n  if (!response.ok)\n    return {\n      ok: false,\n      error: { message: response.statusText, status: response.status },\n    };\n  return { ok: true, data: (await response.json()) as T };\n}"
+}
+]
+},
+{
+"n": 19,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3",
+"T5"
+],
+"q": "Union and intersection types. How do you use a discriminated union to model UI state?",
+"blocks": [
+{
+"type": "p",
+"text": "A union means one of these; an intersection means all of these at once. The useful one in UI code is the discriminated union: every variant carries a literal tag, so a switch on that tag narrows the rest of the fields and the compiler tells you if you missed a case."
+},
+{
+"type": "code",
+"code": "type LoadState<T> =\n  | { status: \"idle\" }\n  | { status: \"loading\" }\n  | { status: \"error\"; message: string }\n  | { status: \"ready\"; data: T };"
+}
+]
+},
+{
+"n": 20,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "Name the utility types you actually use: Partial, Pick, Omit, Record, ReturnType. Show one each.",
+"blocks": [
+{
+"type": "p",
+"text": "Partial<T> makes every field optional, which is what I use for patch payloads and form drafts. Pick and Omit build a narrower shape from an existing one, so a list item type can come from the full entity. Record<K, V> types a lookup object by key. ReturnType extracts what a"
+},
+{
+"type": "p",
+"text": "function returns, which is how I type a helper around a library function without importing its internals."
+},
+{
+"type": "code",
+"code": "type StoryPatch = Partial<Pick<Story, \"title\" | \"cover\">>;\ntype StoriesById = Record<string, Story>;\ntype Fetcher = ReturnType<typeof getStories>;"
+}
+]
+},
+{
+"n": 21,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "How does type narrowing work, and how do you write your own type guard?",
+"blocks": [
+{
+"type": "p",
+"text": "Narrowing is the compiler following a runtime check into a smaller type: typeof for primitives, instanceof for classes, the in operator for optional fields, and equality against a literal to split a union. For reusable checks I write a type guard: a function returning a predicate typed as value is T. Inside the if, the value is T, which is how you validate an unknown API field once and use it everywhere."
+},
+{
+"type": "code",
+"code": "function isStory(value: unknown): value is Story {\n  return (\n    typeof value === \"object\" &&\n    value !== null &&\n    \"id\" in value &&\n    \"title\" in value\n  );\n}"
+}
+]
+},
+{
+"n": 22,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3",
+"T4"
+],
+"q": "How do you type React props, children, event handlers and a generic component?",
+"blocks": [
+{
+"type": "p",
+"text": "Props are an interface with the fields the component needs, children typed as React.ReactNode when the component accepts them, and events typed with the specific React handler type rather than a bare function. For a generic component the type parameter goes on the function, so the caller keeps its own type."
+},
+{
+"type": "code",
+"code": "type ListProps<T> = {\n  items: T[];\n  renderItem: (item: T) => React.ReactNode;\n  onSelect?: (item: T) => void;\n};\nfunction List<T>({ items, renderItem, onSelect }: ListProps<T>) {\n  return (\n    <ul>\n      {items.map((item) => (\n        <li key={item.id} onClick={() => onSelect?.(item)}>\n          {renderItem(item)}\n        </li>\n      ))}\n    </ul>\n  );\n}"
+}
+]
+},
+{
+"n": 23,
+"cat": "js-ts",
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"q": "Enums or a union of string literals? What does as const give you?",
+"blocks": [
+{
+"type": "p",
+"text": "I use a union of string literals instead of an enum in application code: it is a plain string at runtime, it serialises cleanly to JSON, and it tree-shakes. as const freezes an object or array into literal types, which is how you get a lookup table and its union from one declaration."
+},
+{
+"type": "code",
+"code": "const voices = [\"salma\", \"omar\", \"layla\"] as const;\ntype Voice = (typeof voices)[number]; // \"salma\" | \"omar\" | \"layla\""
+}
+]
+},
+{
+"n": 24,
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3",
+"T5"
+],
+"q": "Types disappear at runtime. How do you validate data that comes from the API?",
+"blocks": [
+{
+"type": "p",
+"text": "Types are erased at build time, so a cast is a promise, not a check. Data from outside the app is unknown until something validates it at runtime: a schema validator like Zod, a hand-"
+},
+{
+"type": "p",
+"text": "written guard, or a generated client from the API schema. I parse once at the boundary, in the API layer, and everything inside the app is then genuinely typed."
+},
+{
+"type": "code",
+"code": "const StorySchema = z.object({\n  id: z.string(),\n  title: z.string(),\n  pages: z.array(z.string()),\n});\nconst story = StorySchema.parse(await response.json());"
+}
+]
+},
+{
+"n": 25,
+"cat": "react",
+"difficulty": "e",
+"codes": [
+"T4"
+],
+"q": "What is React, and what problem does it solve that plain DOM code does not?",
+"blocks": [
+{
+"type": "p",
+"text": "React is a library for describing UI as a function of state. You write what the screen should look like for a given state, and React works out the DOM operations. The gain is that you stop keeping the DOM in sync by hand: no manual element updates, no forgotten cleanup, and the same mental model for every screen. The cost is a render model you have to understand, which is what most of this interview is about."
+}
+]
+},
+{
+"n": 26,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"q": "What is the virtual DOM, what does reconciliation do, and why do keys matter?",
+"blocks": [
+{
+"type": "p",
+"text": "React keeps a tree of plain objects describing the UI, and on each render it produces a new tree and compares it with the previous one. Reconciliation decides what actually changed and applies the minimum DOM operations. Keys are how it matches children between renders: with stable keys it can move or reuse an element, and without them it matches by position, which is why an index key attaches state to the wrong row after a delete or a sort."
+}
+]
+},
+{
+"n": 27,
+"cat": "react",
+"difficulty": "h",
+"codes": [
+"T4"
+],
+"q": "Talk about React starting from Fiber. What problem did Fiber solve?",
+"blocks": [
+{
+"type": "p",
+"text": "Before Fiber, React rendered a tree recursively and could not pause: once it started it had to finish, so a large render blocked the main thread and the page dropped frames. Fiber rewrote the work as a linked list of units that can be paused, resumed, thrown away and prioritised. That is what made concurrent features possible: transitions, Suspense and deferred values all rely on being able to interrupt rendering."
+},
+{
+"type": "p",
+"text": "It did not make rendering free. It made rendering interruptible."
+}
+]
+},
+{
+"n": 28,
+"cat": "react",
+"difficulty": "e",
+"codes": [
+"T4"
+],
+"q": "Props versus state. What does lifting state up mean?",
+"blocks": [
+{
+"type": "p",
+"text": "Props are passed in and are read-only inside the component. State is owned by the component, changes over time and triggers a re-render when it changes through its setter. Lifting state up means moving it to the closest common parent of the components that need it, and passing it down with a setter, so there is one source of truth instead of two copies that drift."
+}
+]
+},
+{
+"n": 29,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"q": "useState: how does batching work, and why is the value inside a callback stale?",
+"blocks": [
+{
+"type": "p",
+"text": "setState schedules an update; it does not mutate the value in place. React batches updates inside the same event or task and applies them together, so reading the variable in the same handler gives you the value from that render. When the next value depends on the previous one, pass the updater function, which receives the latest value."
+},
+{
+"type": "code",
+"code": "setCount(count + 1);\nsetCount(count + 1); // still +1, both read the same count\n\nsetCount((c) => c + 1);\nsetCount((c) => c + 1); // +2"
+}
+]
+},
+{
+"n": 30,
+"cat": "react",
+"difficulty": "e",
+"codes": [
+"T4"
+],
+"q": "What is useEffect for, what does the dependency array do, and what is cleanup for?",
+"blocks": [
+{
+"type": "p",
+"text": "useEffect is for synchronising with something outside React: a subscription, a timer, a manual DOM API, a network request that is not handled by a data library. It runs after paint. The dependency array decides when it re-runs: no array means every render, an empty array means once on mount, and values in the array mean when one of them changes by reference. The cleanup runs before the next run and on unmount, and it is where you unsubscribe, clear timers and cancel requests."
+}
+]
+},
+{
+"n": 31,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4",
+"T5"
+],
+"q": "When should you not use an effect at all?",
+"blocks": [
+{
+"type": "p",
+"text": "When the thing you are reacting to is a prop or state change that can be handled during render or in the event handler that caused it. Deriving a value from props does not need an effect; it needs a calculation. Resetting state when a prop changes is better done with a key. A fetch on mount is better done by a data library or by the router. The official guidance is to remove effects that only pass data between parts of your own render."
+}
+]
+},
+{
+"n": 32,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"q": "useLayoutEffect versus useEffect: when does the difference actually matter?",
+"blocks": [
+{
+"type": "p",
+"text": "Both run after the DOM is updated. useEffect runs after the browser has painted, so a visible change can flash first. useLayoutEffect runs synchronously before paint, so it is for measuring the DOM and correcting layout before the user sees it: tooltip position, scroll restoration, an element size you need in the same frame. It blocks paint, so I keep it for measurement only. In server rendering it warns, because there is no layout on the server."
+}
+]
+},
+{
+"n": 33,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4",
+"T5"
+],
+"q": "useMemo, useCallback and React.memo: what does each one really prevent?",
+"blocks": [
+{
+"type": "p",
+"text": "useMemo memoizes a computed value between renders, useCallback memoizes a function identity, and React.memo skips re-rendering a component when its props are equal by shallow comparison. None of them make a component faster on their own; they only matter when the result feeds something that compares by reference: a dependency array, a memoized child, or an expensive calculation. useCallback alone saves nothing if the child is not memoized."
+}
+]
+},
+{
+"n": 34,
+"cat": "react",
+"difficulty": "e",
+"codes": [
+"T4"
+],
+"q": "useRef: what are the two different things you use it for?",
+"blocks": [
+{
+"type": "p",
+"text": "A ref is a box whose current property persists across renders without causing one when it changes. I use it for two things: a handle on a DOM node, such as focusing an input or measuring an element, and a mutable value that must survive renders but must not trigger them, such as a timer id, the previous value of a prop, or a flag that stops a double submit."
+}
+]
+},
+{
+"n": 35,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4",
+"S2"
+],
+"q": "How does context work, and why does a context change re-render consumers?",
+"blocks": [
+{
+"type": "p",
+"text": "Context passes a value down the tree without prop drilling. A provider holds the value, and every component calling useContext for that context re-renders when the provider value changes, by reference. That is the trap: an object literal created in the provider re-renders every consumer on every render, so the value is memoized, or the context is split so consumers subscribe only to what they need."
+},
+{
+"type": "code",
+"code": "const value = useMemo(() => ({ theme, setTheme }), [theme]);\nreturn (\n  <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>\n);"
+}
+]
+},
+{
+"n": 36,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4",
+"S2"
+],
+"q": "useReducer or useState: how do you decide?",
+"blocks": [
+{
+"type": "p",
+"text": "useState is for independent values with simple updates. useReducer is for state where several fields change together, where the next state depends on the previous one in a few ways, or where the update logic deserves a name and its own tests. It also lets you pass dispatch down instead of several setters, and the reducer stays pure, so it is easy to unit test."
+},
+{
+"type": "code",
+"code": "type Action =\n  | { type: \"start\" }\n  | { type: \"fail\"; message: string }\n  | { type: \"done\"; data: Story[] };"
+}
+]
+},
+{
+"n": 37,
+"cat": "react",
+"difficulty": "e",
+"codes": [
+"T4"
+],
+"q": "Controlled versus uncontrolled components. Which do you prefer for forms?",
+"blocks": [
+{
+"type": "code",
+"code": "T4;"
+},
+{
+"type": "p",
+"text": "In a controlled input React holds the value and every keystroke goes through state; in an uncontrolled input the DOM holds it and you read it with a ref or on submit. Controlled is the default because validation, formatting and conditional UI need the value during typing. Uncontrolled is fine for a large form where you only need the values at submit, and it avoids a re-render per keystroke."
+}
+]
+},
+{
+"n": 38,
+"cat": "react",
+"difficulty": "e",
+"codes": [
+"T4"
+],
+"q": "Why is using the array index as a key a bug?",
+"blocks": [
+{
+"type": "p",
+"text": "React uses the key to match an element between renders. With an index key, deleting the first row makes every row's key shift by one, so React reuses the wrong DOM node and the wrong local state: an input keeps the text of the row above it, an animation replays, a checkbox stays checked on the wrong item. Use a stable id from the data. Index is only acceptable for a static list that never reorders."
+}
+]
+},
+{
+"n": 39,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4",
+"T5"
+],
+"q": "Error boundaries: how do you write one, and what do they not catch?",
+"blocks": [
+{
+"type": "code",
+"code": "T5;"
+},
+{
+"type": "p",
+"text": "An error boundary is a class component with componentDidCatch or getDerivedStateFromError that renders a fallback instead of letting the error blank the page. It catches errors thrown during render, in lifecycle methods and in constructors below it. It does not catch errors in event handlers, in async code, in a server component, or in itself, so those still need try/catch and a global handler."
+},
+{
+"type": "code",
+"code": "class Boundary extends React.Component<\n  { fallback: React.ReactNode; children: React.ReactNode },\n  {\n    failed: boolean;\n  }\n> {\n  state = { failed: false };\n  static getDerivedStateFromError() {\n    return { failed: true };\n  }\n  render() {\n    return this.state.failed ? this.props.fallback : this.props.children;\n  }\n}"
+}
+]
+},
+{
+"n": 40,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"q": "Why does my effect run twice in development, and what is StrictMode doing?",
+"blocks": [
+{
+"type": "p",
+"text": "StrictMode in development mounts each component, runs its effects, unmounts it and mounts it again. It is deliberate: it surfaces effects that are not resilient to being set up twice, which is what will happen with concurrent rendering and Fast Refresh. If an effect creates a subscription or a timer without cleanup, you will see the duplicate. The fix is always a proper cleanup function, never removing StrictMode."
+}
+]
+},
+{
+"n": 41,
+"cat": "react",
+"difficulty": "h",
+"codes": [
+"T4"
+],
+"q": "React 18 concurrency: useTransition, useDeferredValue and Suspense. What problem do they solve?",
+"blocks": [
+{
+"type": "p",
+"text": "Concurrency lets React prepare a render and interrupt it. useTransition marks an update as non-urgent, so a heavy filter result renders without blocking typing, and gives you isPending to show a subtle loading state. useDeferredValue keeps the old value on screen while the new one renders, for the same reason when you do not own the setter. Suspense lets a subtree show a fallback while its data or code loads. All three are about keeping the input responsive while something expensive happens."
+},
+{
+"type": "code",
+"code": "<>\n    const [isPending, startTransition] = useTransition(); const [query,\n    setQuery] = useState(\"\"); onChange=\n    {(e) => {\n      const next = e.target.value;\n      setQuery(next);\n      startTransition(() => setFilter(next));\n    }}\n  </>\n);"
+}
+]
+},
+{
+"n": 42,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"q": "What changed in React 19 that a team should care about?",
+"blocks": [
+{
+"type": "p",
+"text": "React 19 added Actions: async functions wired into forms with useActionState, useOptimistic and useFormStatus, so pending and error states stop being hand-written. use() reads a promise or a context inside render. ref is a normal prop on function components, so forwardRef is no longer needed. The React Compiler removes most manual memoization. Document metadata can be rendered from components. The practical effect is less boilerplate around forms and data, and fewer useMemo calls."
+}
+]
+},
+{
+"n": 43,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4",
+"T5"
+],
+"q": "What makes a good custom hook? Give one you wrote and the rules it follows.",
+"blocks": [
+{
+"type": "p",
+"text": "A custom hook is a function starting with use that calls other hooks and returns what a component needs. A good one hides a piece of behaviour behind a small API and has a clear contract: what it returns, what it subscribes to, and how it cleans up. It must be called at the top level of a component or another hook, never conditionally."
+},
+{
+"type": "p",
+"text": "Mine: a useDebouncedValue that takes a value and a delay and returns the settled value, with the timer cleaned up on change and unmount."
+},
+{
+"type": "code",
+"code": "function useDebouncedValue<T>(value: T, delay = 300) {\n  const [settled, setSettled] = useState(value);\n\n  useEffect(() => {\n    const id = setTimeout(() => setSettled(value), delay);\n    return () => clearTimeout(id);\n  }, [value, delay]);\n  return settled;\n}"
+}
+]
+},
+{
+"n": 44,
+"cat": "react",
+"difficulty": "h",
+"codes": [
+"T4",
+"S2"
+],
+"q": "What is useSyncExternalStore, and why do external stores need it?",
+"blocks": [
+{
+"type": "p",
+"text": "useSyncExternalStore subscribes a component to a store outside React and guarantees the value it renders is consistent with what the store had when React started rendering that update. Without it, a store that changes mid-render can produce tearing: two components in the same tree showing different versions of the same data. Any external store, a Redux store or a custom one, uses it internally, which is why the answer to \"why does Redux need React\" is this hook."
+},
+{
+"type": "code",
+"code": "const snapshot = useSyncExternalStore(\n  store.subscribe,\n  store.getSnapshot,\n  store.getServerSnapshot,\n);"
+}
+]
+},
+{
+"n": 45,
+"cat": "react",
+"difficulty": "h",
+"codes": [
+"T4",
+"T5"
+],
+"q": "How do compound components work, and when do you reach for them?",
+"blocks": [
+{
+"type": "code",
+"code": "T5;"
+},
+{
+"type": "p",
+"text": "Compound components are a set of components that work together and share state through context, so the caller composes them: a Tabs with Tabs.List, Tabs.Trigger and Tabs.Panel. The parent owns the state, the children read it from context and stay free of prop plumbing. It is worth it when the layout must stay flexible, and it is overkill for a component with three fixed parts."
+},
+{
+"type": "code",
+"code": "const TabsContext = createContext<{\n  active: string;\n  setActive: (id: string) => void;\n} | null>(null);\nfunction Tabs({\n  children,\n  initial,\n}: {\n  children: React.ReactNode;\n  initial: string;\n}) {\n  const [active, setActive] = useState(initial);\n  const value = useMemo(() => ({ active, setActive }), [active]);\n  return (\n    <TabsContext.Provider value={value}>{children}</TabsContext.Provider>\n  );\n}\nfunction Trigger({\n  id,\n  children,\n}: {\n  id: string;\n  children: React.ReactNode;\n}) {\n  const tabs = useContext(TabsContext)!;\n  return (\n    <button\n      aria-selected={tabs.active === id}\n      onClick={() => tabs.setActive(id)}\n    >\n      {children}\n    </button>\n  );\n}"
+}
+]
+},
+{
+"n": 46,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4",
+"T5"
+],
+"q": "Render props, higher-order components and hooks: what replaced what, and why?",
+"blocks": [
+{
+"type": "p",
+"text": "Hooks replaced most of both. A render prop passes a function that returns UI, which is flexible but nests badly and is awkward to read. A higher-order component wraps a component and injects props, which hides where props come from and creates wrapper hell in DevTools. A hook gives the same logic reuse without changing the component tree, so today I reach for a hook first, a render prop when the caller needs to control markup, and an HOC almost never, except for cross-cutting wrappers like a provider or an error boundary."
+}
+]
+},
+{
+"n": 47,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T5"
+],
+"q": "Is the container and presentational split still useful?",
+"blocks": [
+{
+"type": "p",
+"text": "As a hard rule, no: splitting every component into a container and a presentational twin doubles the files for little gain once hooks exist. As a principle, yes: keep data fetching and side effects in a route or feature component, and keep the pieces below it taking props and rendering. That is the part worth keeping, and it is what makes the leaf components testable without a network or a provider."
+}
+]
+},
+{
+"n": 48,
+"cat": "react",
+"difficulty": "h",
+"codes": [
+"T4",
+"T5"
+],
+"q": "How do you model complex UI state so it cannot be in an impossible state?",
+"blocks": [
+{
+"type": "code",
+"code": "const __x = <>T4 T5</>;"
+},
+{
+"type": "p",
+"text": "By making the states explicit and the transitions named. A discriminated union with a status field covers most screens, and a reducer with named actions covers multi-step flows: a checkout that can be idle, editing, validating, submitting, failed or done, where each action is only valid from certain states. For genuinely complex UI, an actual state machine, XState or a small hand-written one, removes the class of bug where two booleans disagree."
+},
+{
+"type": "code",
+"code": "type Checkout =\n  | { step: \"cart\" }\n  | { step: \"address\"; cart: Cart }\n  | { step: \"paying\"; cart: Cart; address: Address }\n  | { step: \"done\"; orderId: string }\n  | { step: \"failed\"; reason: string };"
+}
+]
+},
+{
+"n": 49,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"S2",
+"T5"
+],
+"q": "How do you share state across a feature without prop drilling or a global store?",
+"blocks": [
+{
+"type": "p",
+"text": "First check whether the state is really shared: often only two levels need it, and passing it through one intermediate component is fine. If it is genuinely shared by a subtree, a context scoped to that feature is enough, with the value memoized and the context split by concern. A global store only when the state must survive route changes, be read by unrelated features, or be inspected in DevTools."
+}
+]
+},
+{
+"n": 50,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T5",
+"T4"
+],
+"q": "How do you split a React app into chunks, and what do you split first?",
+"blocks": [
+{
+"type": "code",
+"code": "T4;"
+},
+{
+"type": "p",
+"text": "By route first: each route is a lazy import, so a visitor downloads the page they asked for. Then by weight inside a route: a heavy chart, editor or map loads on interaction or when it scrolls into view, using dynamic import with a Suspense fallback. I do not split small components; the extra request costs more than it saves. The measure is the bundle report, not a feeling."
+},
+{
+"type": "code",
+"code": "const Editor = lazy(() => import(\"./Editor\"));\n<Suspense fallback={<EditorSkeleton />}>\n  <Editor />\n</Suspense>;"
+}
+]
+},
+{
+"n": 51,
+"cat": "state",
+"difficulty": "e",
+"codes": [
+"S2"
+],
+"q": "When is local state enough, and when does an app actually need a store?",
+"blocks": [
+{
+"type": "code",
+"code": "S2;"
+},
+{
+"type": "p",
+"text": "Local state is enough when one component and its children own the value and nothing else reads it. A store earns its place when several unrelated parts of the tree need the same state, when it must survive navigation, when it needs to be logged or inspected, or when the update"
+},
+{
+"type": "p",
+"text": "rules are complex enough to deserve a reducer with tests. Server data is a separate question: that belongs in a data library, not in a client store."
+}
+]
+},
+{
+"n": 52,
+"cat": "state",
+"difficulty": "e",
+"codes": [
+"S2"
+],
+"q": "Explain Redux data flow: action, reducer, store, selector. Why immutability?",
+"blocks": [
+{
+"type": "code",
+"code": "S2;"
+},
+{
+"type": "p",
+"text": "The UI dispatches an action, a plain object describing what happened. A reducer takes the current state and the action and returns a new state. The store holds that state and notifies subscribers. Components read through selectors and re-render only when the selected value changes."
+},
+{
+"type": "p",
+"text": "Immutability is what makes change detection cheap: a new object reference means this slice changed, so a shallow comparison is enough, time travel works because every state is a snapshot, and nothing mutates behind React's back."
+}
+]
+},
+{
+"n": 53,
+"cat": "state",
+"difficulty": "e",
+"codes": [
+"S2"
+],
+"q": "Why Redux Toolkit instead of hand-written Redux?",
+"blocks": [
+{
+"type": "p",
+"text": "RTK removes the boilerplate that made Redux painful: createSlice writes the action creators and reducers from one object, Immer lets you write mutations that produce immutable updates, the store is configured with sane defaults including thunk and DevTools, and TypeScript types come from the slice instead of being written by hand. It also ships RTK Query for server data. Hand-written Redux today is a code review comment, not a choice."
+},
+{
+"type": "code",
+"code": "const favouritesSlice = createSlice({\n  name: \"favourites\",\n  initialState: [] as string[],\n  reducers: {\n    toggled(state, action: PayloadAction<string>) {\n      const index = state.indexOf(action.payload);\n      if (index === -1) state.push(action.payload);\n      else state.splice(index, 1);\n    },\n  },\n});"
+}
+]
+},
+{
+"n": 54,
+"cat": "state",
+"difficulty": "m",
+"codes": [
+"S2"
+],
+"q": "Redux, Zustand or context: how do you choose for a new project?",
+"blocks": [
+{
+"type": "p",
+"text": "Redux when the app is large, many teams touch it, you want strict structure, DevTools and time travel, or you already have RTK Query in the stack. Zustand when the state is small to medium and you want a store without ceremony: one file, selectors, no provider. Context when the value is genuinely static or low-frequency, like a theme or the current user, and when the subtree is limited."
+},
+{
+"type": "p",
+"text": "The wrong answer is picking a store because it is popular. The right question is how many consumers, how often it changes, and who owns it."
+}
+]
+},
+{
+"n": 55,
+"cat": "state",
+"difficulty": "m",
+"codes": [
+"S2"
+],
+"q": "Where does async work belong in Redux: thunks, listener middleware or RTK Query?",
+"blocks": [
+{
+"type": "p",
+"text": "Thunks when a request is a one-off side effect that dispatches start and success actions, and the logic is simple. Listener middleware when an action should trigger something without the component knowing: refetch after a save, log an event, navigate after a delete. RTK Query when the data is server state that needs caching, invalidation and loading flags, because then you are not writing any of that by hand."
+},
+{
+"type": "p",
+"text": "My default today: RTK Query for server data, a slice for client state, and listener middleware for cross-slice reactions."
+}
+]
+},
+{
+"n": 56,
+"cat": "state",
+"difficulty": "h",
+"codes": [
+"S2",
+"T5"
+],
+"q": "Selectors and memoized selectors: how do you stop a component re-rendering?",
+"blocks": [
+{
+"type": "p",
+"text": "A selector reads a slice of the store. The component re-renders when the selected value changes, compared by reference. So a selector that builds a new array or object on every call re-renders every time, which is what createSelector fixes: it memoizes the result and returns the previous reference when the inputs are unchanged. With RTK, useSelector already compares with a strict equality check, so returning a fresh object is the common bug."
+},
+{
+"type": "code",
+"code": "const selectFavouriteStories = createSelector(\n  (state: RootState) => state.stories.items,\n  (state: RootState) => state.favourites.ids,\n  (items, ids) => items.filter((story) => ids.includes(story.id)),\n);"
+}
+]
+},
+{
+"n": 57,
+"cat": "state",
+"difficulty": "m",
+"codes": [
+"S2",
+"T5"
+],
+"q": "Why normalize state instead of nesting entities?",
+"blocks": [
+{
+"type": "p",
+"text": "Because nested entities duplicate data and make updates expensive: changing a title means finding every copy, and a stale copy shows the old value in one place and the new one in another. Normalised state keeps one record per entity keyed by id, plus arrays of ids for order and relationships. Updating is one write, selecting is a lookup, and a list re-renders only when its ids change. createEntityAdapter does the bookkeeping for you."
+}
+]
+},
+{
+"n": 58,
+"cat": "state",
+"difficulty": "h",
+"codes": [
+"S2",
+"T5"
+],
+"q": "What belongs in a store, what belongs in the URL, and what belongs in a server cache?",
+"blocks": [
+{
+"type": "p",
+"text": "The URL owns anything that should survive a refresh, be shareable or be bookmarkable: filters, sort, page, the selected tab. The server cache owns anything the server produced, with its own freshness rules: TanStack Query or RTK Query. The store owns client-only state that several places need: a draft, a theme, a wizard step, a selection that is not in the URL. Local state owns everything else, which is most things."
+}
+]
+},
+{
+"n": 59,
+"cat": "state",
+"difficulty": "e",
+"codes": [
+"S2"
+],
+"q": "What do you actually use Redux DevTools for?",
+"blocks": [
+{
+"type": "p",
+"text": "Watching the action log to see what actually dispatched and in what order, inspecting the state diff for one action to check the reducer did only what I expected, and replaying a bug by importing a state snapshot from a bug report. Time travel is useful for reproducing a sequence, and the action list is the fastest way to answer \"why did this component re-render\"."
+}
+]
+},
+{
+"n": 60,
+"cat": "state",
+"difficulty": "e",
+"codes": [
+"S2",
+"T4"
+],
+"q": "Why is fetching inside useEffect a problem?",
+"blocks": [
+{
+"type": "p",
+"text": "Because you end up hand-writing the parts a data library already has: loading and error state, caching so a back navigation does not refetch, deduplication of two components asking for the same thing, cancellation when the component unmounts, retries, and refetching when the data goes stale. The naive effect also has a race: two requests can resolve out of order and the older response wins. It is fine for a one-off request in a throwaway page and wrong as the pattern for an app."
+}
+]
+},
+{
+"n": 61,
+"cat": "state",
+"difficulty": "e",
+"codes": [
+"S2"
+],
+"q": "What does TanStack Query give you that a manual fetch does not?",
+"blocks": [
+{
+"type": "p",
+"text": "It treats server data as a cache with a lifecycle instead of as component state. You declare a key and a fetch function; it deduplicates identical requests, caches the result, marks it stale after a time, refetches on focus, reconnect or mount, cancels in-flight requests, retries failures, and gives you isLoading, isFetching, isError and data without any of that in your component. Mutations get invalidation built in, which is the part people underestimate."
+}
+]
+},
+{
+"n": 62,
+"cat": "state",
+"difficulty": "m",
+"codes": [
+"S2"
+],
+"q": "How do query keys drive caching, refetching and invalidation?",
+"blocks": [
+{
+"type": "p",
+"text": "The query key is the identity of the data. Two components using the same key share one cache entry and one request. Changing the key, for example adding a filter, is a different entry, and going back to the old key shows the cached data instantly. Invalidation matches by key prefix: invalidating stories hits stories, stories list and stories with filters, which is why keys are built as arrays from the most general to the most specific."
+},
+{
+"type": "code",
+"code": "useQuery({\n  queryKey: [\"stories\", { category, page }],\n  queryFn: () => getStories({ category, page }),\n});\nqueryClient.invalidateQueries({ queryKey: [\"stories\"] });"
+}
+]
+},
+{
+"n": 63,
+"cat": "state",
+"difficulty": "m",
+"codes": [
+"S2"
+],
+"q": "staleTime, gcTime and refetchOnWindowFocus: what is the difference?",
+"blocks": [
+{
+"type": "p",
+"text": "staleTime is how long data is considered fresh: while fresh, no automatic refetch happens. gcTime is how long an unused cache entry is kept before it is garbage collected, five minutes by default. refetchOnWindowFocus refetches when the tab regains focus, but only if the data is stale. The defaults are staleTime 0 and refetch on focus, which surprises people: it means data refetches constantly until you set a staleTime that matches how fast the data actually changes."
+}
+]
+},
+{
+"n": 64,
+"cat": "state",
+"difficulty": "h",
+"codes": [
+"S2",
+"T4"
+],
+"q": "Walk me through an optimistic update with useMutation, including rollback.",
+"blocks": [
+{
+"type": "p",
+"text": "useMutation wraps the write. In onMutate you cancel outgoing queries for the affected key, snapshot the current cache, and write the optimistic value with setQueryData. onError you roll back to the snapshot. onSettled you invalidate so the server truth replaces the guess. The point is that the UI responds immediately while the request is in flight, and a failure puts it back exactly as it was."
+},
+{
+"type": "code",
+"code": "const toggle = useMutation({\n  mutationFn: (id: string) => api.toggleFavourite(id),\n  onMutate: async (id) => {\n    await queryClient.cancelQueries({ queryKey: [\"favourites\"] });\n    const previous = queryClient.getQueryData<string[]>([\"favourites\"]);\n    queryClient.setQueryData<string[]>([\"favourites\"], (old = []) =>\n      old.includes(id) ? old.filter((item) => item !== id) : [...old, id],\n    );\n    return { previous };\n  },\n  onError: (_error, _id, context) => {\n    queryClient.setQueryData([\"favourites\"], context?.previous);\n  },\n  onSettled: () =>\n    queryClient.invalidateQueries({ queryKey: [\"favourites\"] }),\n});"
+}
+]
+},
+{
+"n": 65,
+"cat": "state",
+"difficulty": "m",
+"codes": [
+"S2"
+],
+"q": "Pagination and infinite queries: how do you model each with TanStack Query?",
+"blocks": [
+{
+"type": "p",
+"text": "For numbered pages I keep the page in the query key and let each page be its own cache entry, with placeholderData to keep the previous page on screen while the next loads. For a feed I use useInfiniteQuery with an initialPageParam and a getNextPageParam that returns the next cursor or undefined when there is no more; data.pages holds the pages and fetchNextPage appends. Infinite queries are for append-only lists, not for jumping to page seven."
+}
+]
+},
+{
+"n": 66,
+"cat": "state",
+"difficulty": "m",
+"codes": [
+"S2"
+],
+"q": "Dependent and parallel queries. What is the enabled option for?",
+"blocks": [
+{
+"type": "p",
+"text": "Dependent queries are when the second request needs a value from the first: pass enabled with the condition, so it does not fire with an undefined id. Parallel queries are independent requests that should run together; two useQuery calls in the same component already run in parallel, and useQueries does it for a dynamic list of keys. The mistake to avoid is chaining requests in a useEffect when they are actually independent."
+},
+{
+"type": "code",
+"code": "const story = useQuery({\n  queryKey: [\"story\", id],\n  queryFn: () => getStory(id),\n});\nconst audio = useQuery({\n  queryKey: [\"audio\", story.data?.audioId],\n  queryFn: () => getAudio(story.data!.audioId),\n  enabled: Boolean(story.data?.audioId),\n});"
+}
+]
+},
+{
+"n": 67,
+"cat": "state",
+"difficulty": "m",
+"codes": [
+"S2",
+"T5"
+],
+"q": "How do you handle errors and retries without repeating yourself in every component?",
+"blocks": [
+{
+"type": "p",
+"text": "For rendering, a default error component per route plus a global onError on the QueryClient for logging, so each component only handles the cases it cares about. For retries, the default is three with exponential backoff, which I keep for reads and turn off for mutations and for 4xx errors, since retrying a 401 or a 422 just repeats the failure. QueryCache onError is where a toast or a report to the error tracker goes."
+},
+{
+"type": "code",
+"code": "new QueryClient({\n  defaultOptions: {\n    queries: {\n      retry: (count, error) =>\n        !(error instanceof HttpError && error.status < 500) && count < 3,\n    },\n  },\n});"
+}
+]
+},
+{
+"n": 68,
+"cat": "state",
+"difficulty": "h",
+"codes": [
+"S2",
+"T5",
+"S1"
+],
+"q": "How do you use TanStack Query with server rendering and hydration?",
+"blocks": [
+{
+"type": "code",
+"code": "const __x = <>T5 S1</>;"
+},
+{
+"type": "p",
+"text": "On the server you prefetch the queries the page needs, then dehydrate the cache into the HTML payload. On the client, HydrationBoundary rehydrates it, so the first render already has data and no request fires again while it is fresh. In the App Router the same idea runs in a server component, passing the dehydrated state down to a client boundary. Without it you get a flash of loading and a duplicate request."
+}
+]
+},
+{
+"n": 69,
+"cat": "state",
+"difficulty": "m",
+"codes": [
+"S2"
+],
+"q": "If TanStack Query holds the server data, do you still need Redux?",
+"blocks": [
+{
+"type": "p",
+"text": "Yes, if there is client state that is not from the server: a wizard step, a draft, a selection that several components share, offline toggles. TanStack Query holds the server cache; the store holds what the user is doing. The mistake is putting server data in the store and then hand-"
+},
+{
+"type": "p",
+"text": "syncing it, which is exactly the work Query removes. In most of my projects a store is now a few small slices, and often none at all."
+}
+]
+},
+{
+"n": 70,
+"cat": "next",
+"difficulty": "m",
+"codes": [
+"S1"
+],
+"q": "App Router or Pages Router: what actually changed?",
+"blocks": [
+{
+"type": "p",
+"text": "The App Router renders on the server by default with React Server Components, keeps layouts mounted across navigation, and puts data fetching next to the component that needs it. The Pages Router sends a component tree to the browser and hydrates all of it, with getServerSideProps and getStaticProps deciding the data. The App Router adds nested layouts, streaming, server actions and finer caching, at the cost of a stricter mental model about what runs where."
+}
+]
+},
+{
+"n": 71,
+"cat": "next",
+"difficulty": "m",
+"codes": [
+"S1"
+],
+"q": "Server Components and Client Components: where is the boundary and what crosses it?",
+"blocks": [
+{
+"type": "p",
+"text": "Server Components run only on the server: they can read the database or the filesystem, they do not ship JavaScript, and they cannot use state, effects or event handlers. A Client Component is marked with use client at the top of the file and from that point down everything is client-rendered and bundled. Props crossing the boundary must be serialisable. So the pattern is a server page that fetches, passing plain data to a small client island that handles interaction."
+}
+]
+},
+{
+"n": 72,
+"cat": "next",
+"difficulty": "m",
+"codes": [
+"S1"
+],
+"q": "SSR, SSG, ISR and streaming: how do you choose per page?",
+"blocks": [
+{
+"type": "p",
+"text": "Static when the content is the same for everyone and changes on deploy or on a revalidate interval. SSR when the response depends on the request: a session, a personalised dashboard, a search. ISR when the page is shared but changes without a deploy, which is what most content pages want. Streaming when parts of the page are slow and the shell can arrive first. In the App Router this is mostly a per-fetch decision about caching and revalidation rather than a per-page export."
+}
+]
+},
+{
+"n": 73,
+"cat": "next",
+"difficulty": "h",
+"codes": [
+"S1"
+],
+"q": "How does caching work in the App Router: fetch cache, revalidate, tags?",
+"blocks": [
+{
+"type": "code",
+"code": "S1;"
+},
+{
+"type": "p",
+"text": "A fetch is cached by default in the App Router unless it is dynamic or opted out. revalidate sets how long a cached response stays fresh, in seconds, and revalidatePath or revalidateTag invalidates on demand. cache with a tag on a fetch lets a server action clear exactly the pages that used it. The rule I follow: tag every fetch that a mutation can affect, and invalidate the tag in the action rather than the whole path."
+},
+{
+"type": "code",
+"code": "const res = await fetch(url, {\n  next: { revalidate: 300, tags: [\"stories\"] },\n});\nrevalidateTag(\"stories\");"
+}
+]
+},
+{
+"n": 74,
+"cat": "next",
+"difficulty": "m",
+"codes": [
+"S1"
+],
+"q": "Server Actions: what do they replace, and what are their limits?",
+"blocks": [
+{
+"type": "p",
+"text": "A server action is an async function marked use server that a form or a button can call directly, so you stop writing an API route plus a fetch plus a loading state for a simple mutation. The client gets a stable reference, the server runs it, and revalidatePath or revalidateTag refreshes the data. Limits: it is a POST endpoint that must validate and authorise its own input, it cannot be called from a client component on a different origin, it is not a replacement for a public API, and long jobs still belong in a queue."
+}
+]
+},
+{
+"n": 75,
+"cat": "next",
+"difficulty": "m",
+"codes": [
+"S1"
+],
+"q": "Route handlers and middleware: what would you put in each?",
+"blocks": [
+{
+"type": "p",
+"text": "A route handler is an HTTP endpoint in the app: app/api/stories/route.ts exports GET, POST and friends, for webhooks, third-party callbacks, or an API a mobile client calls. Middleware runs before a request is matched to a route, on the edge, so it is for redirects, auth gates on paths, locale detection and headers. It should stay cheap and must not do database work."
+}
+]
+},
+{
+"n": 76,
+"cat": "css",
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"q": "Explain the box model and box-sizing. How do you work out an element's real width?",
+"blocks": [
+{
+"type": "p",
+"text": "Every element is a box: content, padding, border, margin. By default box-sizing is content-box, so width sets the content and padding and border add on top, which is why a 100px box with 10px padding is 120px wide. With border-box the width includes padding and border, so what you set is what you get. Every project I start sets border-box globally, and then the width you compute is width plus margins only."
+},
+{
+"type": "code",
+"code": "* {\n  box-sizing: border-box;\n}"
+}
+]
+},
+{
+"n": 77,
+"cat": "css",
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"q": "Flexbox or Grid: how do you pick for a given layout?",
+"blocks": [
+{
+"type": "p",
+"text": "Flexbox is one-dimensional: a row or a column, distributing space and aligning items along one axis. Grid is two-dimensional: rows and columns defined together, which is right for page layout, card grids and anything that needs alignment in both directions. In practice a page is Grid for the shell, Flex inside the components. If I catch myself nesting three flex containers to fake columns, it is a grid."
+},
+{
+"type": "code",
+"code": ".cards {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));\n  gap: 24px;\n}"
+}
+]
+},
+{
+"n": 78,
+"cat": "css",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "Specificity and the cascade: how do you keep CSS in a large app from turning into a fight?",
+"blocks": [
+{
+"type": "p",
+"text": "Specificity ranks selectors: inline, then id, then class and attribute, then element, and later rules win ties. Fights come from nesting deep selectors and from !important. What fixes it is discipline: one class per element, shallow selectors, and a naming convention or CSS modules so a class belongs to one component. Cascade layers, @layer, make the order explicit so a reset or a utility layer cannot be beaten by a component rule by accident."
+}
+]
+},
+{
+"n": 79,
+"cat": "css",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "How do you approach responsive design: breakpoints, container queries, clamp()?",
+"blocks": [
+{
+"type": "p",
+"text": "Mobile first: write the base styles for the narrow layout and add min-width queries as the space allows, so the phone layout is the default and not an afterthought. Breakpoints come from where the content breaks, not from device names. Container queries where a component is reused at different widths, because the component should respond to its container, not the viewport. clamp() for type and spacing that should scale smoothly between two sizes without a media query."
+},
+{
+"type": "code",
+"code": ".title {\n  font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem);\n}\n@container card (min-width: 400px) {\n  .card-body {\n    display: grid;\n    grid-template-columns: 1fr 1fr;\n  }\n}"
+}
+]
+},
+{
+"n": 80,
+"cat": "css",
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"q": "Centring, aspect-ratio, sticky versus fixed: the small ones that come up.",
+"blocks": [
+{
+"type": "code",
+"code": "T3;"
+},
+{
+"type": "p",
+"text": "Centring: display grid with place-items center is one line and does not depend on the child's size; flex with justify-content and align-items does the same on one axis. aspect-ratio keeps a box proportional without the padding-top hack. sticky keeps an element in normal flow until it hits a threshold, then pins it inside its scrolling parent; fixed takes it out of flow and pins it to the viewport, which is why a fixed header overlaps content and needs a spacer."
+}
+]
+},
+{
+"n": 81,
+"cat": "css",
+"difficulty": "e",
+"codes": [
+"T3"
+],
+"q": "Why does semantic HTML matter beyond accessibility?",
+"blocks": [
+{
+"type": "p",
+"text": "Semantic HTML gives you behaviour and meaning for free: a button is focusable, responds to Enter and Space, and is announced as a button; a div with an onClick is none of those until you rebuild them by hand. Headings give the document an outline, landmarks let a screen reader jump between regions, and form elements come with labels and validation. It also helps SEO and makes the CSS simpler, because the elements already behave as expected."
+}
+]
+},
+{
+"n": 82,
+"cat": "css",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "Tailwind, CSS modules or CSS-in-JS: what would you choose for a team and why?",
+"blocks": [
+{
+"type": "p",
+"text": "Tailwind for speed and consistency: the constraints are the design system, the bundle only carries what you use, and there is no naming debate. The cost is long class strings and markup that is harder to read at a glance. CSS modules for component-scoped styles with real CSS: no runtime, no naming collisions, and the styles stay readable. CSS-in-JS for dynamic theming at runtime, at the cost of a runtime and server-rendering setup. In a team I default to Tailwind plus a small set of component abstractions, and modules where a component has genuinely complex CSS."
+}
+]
+},
+{
+"n": 83,
+"cat": "testing",
+"difficulty": "m",
+"codes": [
+"T6"
+],
+"q": "How do you decide what to test at unit, integration and end-to-end level?",
+"blocks": [
+{
+"type": "code",
+"code": "T6;"
+},
+{
+"type": "p",
+"text": "Unit tests for pure logic: reducers, formatters, hooks with no DOM. Integration tests for components with their real children, a mocked network and user events, which is where most of my tests live because that is where bugs actually are. End-to-end for the few flows that must work for money or for onboarding: sign in, checkout, the main create flow. The shape is many integration tests, some unit tests, few E2E, because E2E is slow and flaky and unit tests miss how the pieces fit."
+}
+]
+},
+{
+"n": 84,
+"cat": "testing",
+"difficulty": "m",
+"codes": [
+"T6"
+],
+"q": "React Testing Library: which queries do you prefer, and what should a test not assert?",
+"blocks": [
+{
+"type": "p",
+"text": "I query the way a user does: getByRole with a name first, then getByLabelText for form fields, getByText for content, and getByTestId only when nothing else is stable. I use userEvent rather than fireEvent, because it fires the real sequence of events including focus and keyboard. A test should assert what the user sees and can do, not internal state, not that a mock was called with a specific object, and not class names. If a test breaks when I rename a CSS class, it was testing the wrong thing."
+}
+]
+},
+{
+"n": 85,
+"cat": "testing",
+"difficulty": "m",
+"codes": [
+"T6"
+],
+"q": "How do you test a component that fetches data?",
+"blocks": [
+{
+"type": "p",
+"text": "With a fake server, not a module mock: Mock Service Worker intercepts the request at the network level, so the component, the fetch call and the error handling all run for real. I set up"
+},
+{
+"type": "p",
+"text": "handlers per test for success, error and slow responses, render inside a QueryClientProvider with retries off and a fresh cache, and wait for the visible result with findBy. That covers loading, success and failure without touching the component internals."
+},
+{
+"type": "code",
+"code": "server.use(http.get(\"/api/stories\", () => HttpResponse.json({ items: [] })));\nrender(<Stories />);\nexpect(await screen.findByText(\"No stories yet\")).toBeInTheDocument();"
+}
+]
+},
+{
+"n": 86,
+"cat": "testing",
+"difficulty": "m",
+"codes": [
+"T6"
+],
+"q": "When do you write an end-to-end test instead of an integration test?",
+"blocks": [
+{
+"type": "p",
+"text": "When the risk is in the wiring, not the component: authentication, redirects, cookies, a real browser API, a payment provider, a file upload. An integration test with a mocked network proves the component renders and reacts; it does not prove the app works after a deploy. So the E2E set stays small and covers the paths where a failure costs money or trust."
+}
+]
+},
+{
+"n": 87,
+"cat": "testing",
+"difficulty": "m",
+"codes": [
+"T6"
+],
+"q": "Playwright or Cypress: pick one and defend it.",
+"blocks": [
+{
+"type": "p",
+"text": "Playwright. It runs on the real browser engines including WebKit, it has auto-waiting that removes most arbitrary sleeps, it handles multiple tabs, origins and downloads, it has tracing with a timeline and network log for debugging CI failures, and parallel runs are built in. Cypress has the nicer interactive runner and a big plugin ecosystem, but its single-origin and in-browser model costs more once you need real cross-origin auth or two tabs. Both are fine; the debugging story is what decides it for me."
+}
+]
+},
+{
+"n": 88,
+"cat": "testing",
+"difficulty": "h",
+"codes": [
+"T6"
+],
+"q": "What do you mock, and what should you never mock?",
+"blocks": [
+{
+"type": "p",
+"text": "I mock at the boundary: the network, the clock, and third-party services I do not control. I do not mock the module under test, the UI components it renders, or the state management it uses, because then the test proves the mock works. The exception is a genuinely slow or non-deterministic dependency, such as an audio player or an analytics call, and even then I prefer a fake implementation over a spy that asserts calls."
+}
+]
+},
+{
+"n": 89,
+"cat": "testing",
+"difficulty": "h",
+"codes": [
+"T6",
+"N4"
+],
+"q": "A test is flaky in CI. How do you find the cause?",
+"blocks": [
+{
+"type": "p",
+"text": "Usually one of four things: a fixed sleep that is sometimes too short, so I replace it with a wait on a real condition; shared state between tests, so each test sets up and tears down its own data; animation or transition timing, so I disable animations in the test environment; or a real clock and timezone, so I freeze time. Playwright trace and the failure screenshot tell me which of the four it is, and I fix the cause instead of adding a retry."
+}
+]
+},
+{
+"n": 90,
+"cat": "a11y",
+"difficulty": "m",
+"codes": [
+"T7"
+],
+"q": "What does WCAG level AA actually require from a React app?",
+"blocks": [
+{
+"type": "p",
+"text": "Level AA is the practical target: text contrast at least 4.5 to 1 and large text 3 to 1, everything operable by keyboard with a visible focus indicator, no content that only makes sense through colour, form fields with labels and error messages announced, images with alt text or explicitly decorative, a logical heading order and landmarks, and pages that work when zoomed to 200 percent. For a React app the hard parts are focus management after navigation and in modals, and live regions for async results."
+}
+]
+},
+{
+"n": 91,
+"cat": "a11y",
+"difficulty": "m",
+"codes": [
+"T7"
+],
+"q": "When does adding ARIA make accessibility worse?",
+"blocks": [
+{
+"type": "p",
+"text": "The first rule of ARIA is not to use ARIA: use the native element that already has the semantics. Adding role=\"button\" to a div gives it a name but not keyboard behaviour, and a"
+},
+{
+"type": "p",
+"text": "wrong role is worse than no role, because a screen reader now announces something untrue. ARIA is for the cases HTML cannot express: a custom combobox, a live region, aria-expanded on a disclosure, aria-current on the active nav item. It changes the announcement, never the behaviour, so both still have to be written."
+}
+]
+},
+{
+"n": 92,
+"cat": "a11y",
+"difficulty": "m",
+"codes": [
+"T7"
+],
+"q": "How do you make a modal keyboard accessible, including focus handling?",
+"blocks": [
+{
+"type": "code",
+"code": "T7;"
+},
+{
+"type": "p",
+"text": "Use the native dialog element where possible, because it gives you the modal semantics, Escape and focus trapping. Either way: move focus into the dialog when it opens, keep Tab inside it, restore focus to the element that opened it on close, close on Escape, mark the background inert or aria-hidden, and give the dialog a name with aria-labelledby. A click on the backdrop closes it, and the close button is a real button with an accessible name."
+},
+{
+"type": "code",
+"code": "<dialog ref={ref} aria-labelledby=\"title\" onClose={onClose}>\n  <h2 id=\"title\">Delete story?</h2>\n  <button onClick={onClose}>Cancel</button>\n</dialog>;"
+}
+]
+},
+{
+"n": 93,
+"cat": "a11y",
+"difficulty": "m",
+"codes": [
+"T7"
+],
+"q": "Accessible forms: labels, errors and screen-reader announcements.",
+"blocks": [
+{
+"type": "p",
+"text": "Every input has a label, associated with htmlFor and id, not a placeholder. The error is text next to the field, linked with aria-describedby, and the field gets aria-invalid. When an error appears after submit, a polite live region announces a summary, and focus moves to the first invalid field. Required fields are marked with the required attribute and not only with an asterisk. And the message says what to do, not just that something is wrong."
+},
+{
+"type": "code",
+"code": "<label htmlFor=\"email\">Email</label>\n<input\n  id=\"email\"\n  type=\"email\"\n  aria-invalid={Boolean(error)}\n  aria-describedby={error ? \"email-error\" : undefined}\n/>\n{error && (\n  <p id=\"email-error\" role=\"alert\">\n    {error}\n  </p>\n)}"
+}
+]
+},
+{
+"n": 94,
+"cat": "a11y",
+"difficulty": "h",
+"codes": [
+"T7",
+"N4"
+],
+"q": "How do you check accessibility in a pipeline rather than by hand?",
+"blocks": [
+{
+"type": "p",
+"text": "Automated checks first, because they catch the mechanical failures: axe-core through jest-axe on component tests, and the axe integration in Playwright across the main pages, failing the build on serious violations. That covers contrast, names, labels and landmark structure. It cannot tell me whether the flow makes sense, so the manual pass is keyboard only through the main flow plus one screen reader, and that is a checklist item on the PR, not a hope."
+},
+{
+"type": "code",
+"code": "const results = await axe.run(page);\nexpect(results.violations).toHaveLength(0);"
+}
+]
+},
+{
+"n": 95,
+"cat": "perf",
+"difficulty": "m",
+"codes": [
+"T5",
+"T4"
+],
+"q": "A page feels slow. How do you find out why, in order?",
+"blocks": [
+{
+"type": "p",
+"text": "In order: measure before touching anything, using Lighthouse for the first picture and the Performance panel for the real one. I look for the largest contentful paint and what it is, long tasks blocking the main thread, the network waterfall for a request that waits on another, and the bundle for what is shipped but unused. Then I fix the biggest measured cost, and measure again. The order matters: optimising without a profile is guessing."
+}
+]
+},
+{
+"n": 96,
+"cat": "perf",
+"difficulty": "m",
+"codes": [
+"T5",
+"T4"
+],
+"q": "Core Web Vitals: what are they and what moves each one?",
+"blocks": [
+{
+"type": "p",
+"text": "LCP measures when the largest element in the viewport is painted: it moves with server response time, render-blocking resources and image size. INP measures how long the page takes to respond to interactions: it moves with long tasks, heavy re-renders and big event handlers. CLS measures unexpected layout shift: it moves with images and embeds without dimensions and with fonts that swap late. The 75th percentile is the number that counts, not my laptop."
+}
+]
+},
+{
+"n": 97,
+"cat": "perf",
+"difficulty": "h",
+"codes": [
+"T5",
+"T4"
+],
+"q": "How do you diagnose and fix unnecessary re-renders?",
+"blocks": [
+{
+"type": "p",
+"text": "React DevTools Profiler with the \"record why each component rendered\" option, and the highlight-updates setting to see the tree light up on one interaction. Then I look for three things: a new object or function prop created inline, a context value that changes identity on every render, and a selector or derived value that returns a new reference each time. Fixing the identity fixes the re-render; adding memo on top of a broken identity only hides it."
+}
+]
+},
+{
+"n": 98,
+"cat": "perf",
+"difficulty": "h",
+"codes": [
+"T5"
+],
+"q": "How do you cut bundle size on an app that has grown for two years?",
+"blocks": [
+{
+"type": "p",
+"text": "Read the bundle report first and find what is actually large: usually a chart library, a date library, an icon set or a moment/lodash-style dependency imported wholesale. Then: import only the modules used, replace a heavy dependency with a smaller one or a platform API, lazy-load routes and heavy widgets, check for a duplicate copy of the same library from two versions, and make sure the production build is the one being measured. Tree-shaking only works with ESM, so a CommonJS dependency can be the whole problem."
+}
+]
+},
+{
+"n": 99,
+"cat": "perf",
+"difficulty": "m",
+"codes": [
+"T5"
+],
+"q": "Images and fonts: what is your loading strategy?",
+"blocks": [
+{
+"type": "p",
+"text": "Images: correct dimensions so nothing is scaled down from 4000px, modern formats, srcset with sizes so a phone does not download the desktop file, loading=\"lazy\" below the fold, and explicit width and height to reserve the space. Fonts: self-host, subset to the characters used, preload the one weight used above the fold, font-display swap, and a fallback with a similar metric so the swap does not shift layout. Both are usually the cheapest wins on a real page."
+},
+{
+"type": "code",
+"code": "<img\n  src={cover}\n  srcSet={coverSmall + \" 480w, \" + coverLarge + \" 1200w\"}\n  sizes=\"(max-width:\n700px)\n100vw, 600px\"\n  width={600}\n  height={400}\n  loading=\"lazy\"\n  alt=\"\"\n/>;"
+}
+]
+},
+{
+"n": 100,
+"cat": "perf",
+"difficulty": "h",
+"codes": [
+"T5",
+"T4"
+],
+"q": "When is memoization premature, and what does it cost?",
+"blocks": [
+{
+"type": "p",
+"text": "Memoization is premature when the component is cheap and renders rarely: the comparison and the extra code cost more than the render. It pays when a value is expensive to compute and re-renders are frequent, or when a memoized child receives props that would otherwise change identity every render. It also has a real cost: stale closures if the dependencies are wrong, more code to read, and a false sense of performance. So I profile, then memoize the two or three components that show up in the profile."
+}
+]
+},
+{
+"n": 101,
+"cat": "arch",
+"difficulty": "m",
+"codes": [
+"T5"
+],
+"q": "How do you structure the folders of a large React app?",
+"blocks": [
+{
+"type": "p",
+"text": "By feature, not by file type. Each feature folder holds its components, hooks, api calls, types and tests, and the shared layer holds the design system, utilities and the app shell. Routes stay thin: they compose a feature and read the URL. Inside a feature I keep one public entry"
+},
+{
+"type": "p",
+"text": "point so another feature imports the feature, not its internals. The test is that deleting a feature means deleting one folder, and adding one means adding one folder."
+},
+{
+"type": "code",
+"code": "<>\n    src/ app/ providers, router, layout features/ stories/ api.ts,\n    components/, hooks/, types.ts, index.ts favourites/ audio/ shared/ ui/,\n    lib/, config/\n  </>\n);"
+}
+]
+},
+{
+"n": 102,
+"cat": "arch",
+"difficulty": "h",
+"codes": [
+"T5",
+"N5"
+],
+"q": "Micro-frontends and feature flags: what problem do they solve and what do they cost?",
+"blocks": [
+{
+"type": "p",
+"text": "Micro-frontends let independent teams deploy parts of one site on their own schedule, which is worth it when the organisation is large and the release cadence is the bottleneck. The cost is real: duplicated dependencies, shared design system drift, cross-app state, harder end-to-end testing, and a routing and auth story that has to be designed. Feature flags solve a different problem more cheaply: ship code dark, release on a switch, and clean the flag up afterwards. For a team of five, flags and a modular monolith win."
+}
+]
+},
+{
+"n": 103,
+"cat": "arch",
+"difficulty": "h",
+"codes": [
+"T5",
+"D1"
+],
+"q": "XSS in React: what is safe by default, and where can you still get burned?",
+"blocks": [
+{
+"type": "code",
+"code": "const __x = <>T5 D1</>;"
+},
+{
+"type": "p",
+"text": "React escapes text by default, so {userInput} in JSX is safe. The holes are dangerouslySetInnerHTML, a href that takes a javascript: URL, and passing user data into eval-like APIs or into a third-party script. For rich text I sanitise with DOMPurify on the way in or out, and I never trust HTML that came from the API just because it is ours. A Content Security Policy that disallows inline script is the second layer, and it turns an injection into a blocked request."
+},
+{
+"type": "code",
+"code": "const clean = DOMPurify.sanitize(html, {\n  ALLOWED_TAGS: [\"p\", \"strong\", \"em\", \"a\"],\n});\nreturn <div dangerouslySetInnerHTML={{ __html: clean }} />;"
+}
+]
+},
+{
+"n": 104,
+"cat": "arch",
+"difficulty": "h",
+"codes": [
+"T5",
+"D1"
+],
+"q": "Where do you keep auth tokens in a browser app, and what is the real risk?",
+"blocks": [
+{
+"type": "p",
+"text": "The safest place for a session token is an httpOnly, Secure, SameSite cookie, because JavaScript cannot read it, so an XSS cannot steal it. Storing it in localStorage is convenient and common, and it means any script on the page can exfiltrate it. If the API is on another origin, a cookie needs CORS with credentials and CSRF protection, which is a token or a SameSite setting. Access tokens stay short-lived, refresh happens on the server, and nothing sensitive goes in the payload because the client can read it."
+}
+]
+},
+{
+"n": 105,
+"cat": "craft",
+"difficulty": "m",
+"codes": [
+"D3"
+],
+"q": "How do you estimate a feature you have never built?",
+"blocks": [
+{
+"type": "p",
+"text": "Break it into the smallest pieces I understand, and estimate each one separately: the data model and API, the screens, the edge cases, the tests, the review and the unknowns. Unknowns get a spike or an explicit range, not a guess. I give a range with the assumptions written down, because a single number invites it to be treated as a promise, and I say what would change it. If I have done something similar, I anchor on how long that actually took, not how long it felt."
+}
+]
+},
+{
+"n": 106,
+"cat": "craft",
+"difficulty": "m",
+"codes": [
+"D3",
+"D5"
+],
+"q": "What do you look for in a code review, and how do you give the feedback?",
+"blocks": [
+{
+"type": "code",
+"code": "const __x = <>D3 D5</>;"
+},
+{
+"type": "p",
+"text": "I read for correctness first: does it do what the task says, are the edge cases handled, is there a test that would fail if it broke. Then clarity: names, size of functions, is there a simpler way, does it fit the patterns already in the codebase. Then the risks I have been bitten by: a missing dependency, an unhandled error, an index key, a token in the wrong place, an accessibility regression. In the comments I ask questions instead of issuing orders, I say why rather than what, and I mark what is blocking versus what is a preference."
+}
+]
+},
+{
+"n": 107,
+"cat": "craft",
+"difficulty": "e",
+"codes": [
+"A1"
+],
+"q": "How do you use an AI coding agent in your day-to-day work?",
+"blocks": [
+{
+"type": "p",
+"text": "As a fast pair, not an oracle. I use it for the parts that are mechanical or unfamiliar: scaffolding a component, writing the first draft of a test, reading an unfamiliar library, a migration where the pattern is already decided. I keep the design decisions, and I read everything before it lands. The workflow is task, diff, review, run the tests and the build, then commit under my own name."
+}
+]
+},
+{
+"n": 108,
+"cat": "craft",
+"difficulty": "e",
+"codes": [
+"A2"
+],
+"q": "How do you write a task for an agent so that it can actually succeed?",
+"blocks": [
+{
+"type": "p",
+"text": "Give it the context a new teammate would need and the constraints that decide success: the files it may touch, the existing pattern to follow, the API contract, the acceptance criteria, and what it must not change. One task per run, small enough to review. Then name the checks: the tests to add, the commands that must pass, the lint rule. A vague prompt produces plausible code that does not fit, which costs more to review than writing it myself."
+}
+]
+},
+{
+"n": 109,
+"cat": "craft",
+"difficulty": "m",
+"codes": [
+"A2"
+],
+"q": "How do you verify what an agent produced before you trust it?",
+"blocks": [
+{
+"type": "p",
+"text": "By treating the output as a pull request from someone I do not know: read the whole diff, check it against the requirement rather than against its own summary, run the tests and the build, and look for the things models get wrong: invented APIs, swallowed errors, a dependency added for no reason, a test that asserts nothing. If it claims something works, I verify it in the running app, not in the description."
+}
+]
+},
+{
+"n": 110,
+"cat": "craft",
+"difficulty": "m",
+"codes": [
+"A3"
+],
+"q": "What must never go into an AI tool, and how do you limit its access?",
+"blocks": [
+{
+"type": "p",
+"text": "Secrets, credentials, customer personal data, and anything under an NDA go nowhere near a tool that is not approved for it, which means no pasting a production .env or a customer record into a chat window. The access side: the agent gets the repo it needs and nothing else, no production credentials, read-only where possible, and a review step before anything merges. If the tool sends data to a vendor, that is a data-processing question, not a preference."
+}
+]
+},
+{
+"n": 111,
+"cat": "craft",
+"difficulty": "e",
+"codes": [
+"A3"
+],
+"q": "When is doing it by hand the better choice?",
+"blocks": [
+{
+"type": "p",
+"text": "When the task is small and I already know exactly what to write, because describing it costs more than doing it. When correctness is subtle: a race condition, a security check, a payment calculation, a migration that must be reversible. When the change touches production data or infrastructure. And when I would not be able to review the output properly, because then the agent is a liability rather than a speed-up."
+}
+]
+},
+{
+"n": 112,
+"cat": "craft",
+"difficulty": "m",
+"codes": [
+"A4"
+],
+"q": "How do you keep project AI instructions, skills or commands current?",
+"blocks": [
+{
+"type": "p",
+"text": "I keep the instructions in the repo, next to the code, and version them like code: a short file with the stack, the commands, the conventions and the things that have gone wrong before. Per-task commands or prompts live in the same place, so the whole team gets the same behaviour. When a review catches the same mistake twice, the fix goes into the instructions, and I delete rules that have stopped being true instead of letting the file grow."
+}
+]
+},
+{
+"n": 113,
+"cat": "people",
+"difficulty": "e",
+"codes": [
+"T1",
+"T2",
+"Q2"
+],
+"q": "Tell me about yourself.",
+"blocks": [
+{
+"type": "p",
+"text": "I am Mahmoud, a frontend developer from Cairo. I graduated from Sadat City University in computers in 2024, then worked about six months as a frontend developer at a software company, building interfaces against real APIs, before my military service interrupted it. Since then I have shipped my own products: Hekaya, an Arabic story app with a React Native client and a Next.js and Node API, an e-commerce store, a portfolio builder, and a component library organised by site type. My stack is React, Next.js, TypeScript and Node, and I am looking for a frontend role where I can own features end to end."
+}
+]
+},
+{
+"n": 114,
+"cat": "people",
+"difficulty": "e",
+"codes": [
+"T2",
+"Q1",
+"D5"
+],
+"q": "Why NIX, and why this role?",
+"blocks": [
+{
+"type": "p",
+"text": "Because NIX builds real products for international clients across healthcare, education, real estate and automation, and that is the kind of work where frontend decisions matter for years rather than weeks. The structured path from middle to senior with mentoring is the part I want: I have been teaching myself in public for a year and I want the review culture that comes with a team. And this role asks for exactly the stack I work in every day, React, TypeScript and Next.js, plus the testing and accessibility discipline I want to be held to."
+}
+]
+},
+{
+"n": 115,
+"cat": "people",
+"difficulty": "m",
+"codes": [
+"D4",
+"Q1"
+],
+"q": "Tell me about the hardest technical problem you have solved.",
+"blocks": [
+{
+"type": "p",
+"text": "Use one real story and give it the same five parts: the symptom, what you measured, the cause, the fix, the result."
+},
+{
+"type": "p",
+"text": "One from your own record that fits: on the Hekaya Android build the app flashed white on a cold start before the first screen appeared. The measurement was simple: the built APK had no native splash resources at all. The cause was that the project still used the old splash key in app.json, which current Expo ignores unless the splash-screen plugin is configured, so there was no native splash and the phone showed a blank window. The fix was to configure the plugin, rebuild, and check the splash drawable inside the APK rather than trusting the config. The result is a cold start that goes from the splash straight to the first screen. The part they remember is that you checked the artefact instead of the setting."
+}
+]
+},
+{
+"n": 116,
+"cat": "people",
+"difficulty": "m",
+"codes": [
+"D5",
+"Q1",
+"Q2"
+],
+"q": "Tell me about a disagreement with a teammate about a technical decision.",
+"blocks": [
+{
+"type": "code",
+"code": "const __x = <>D5 Q1 Q2</>;"
+},
+{
+"type": "p",
+"text": "The shape they want: what the disagreement was about, how you listened, how it was settled, and that you did not make it personal. A technical disagreement is best when it is about a trade-off, not about being right."
+},
+{
+"type": "p",
+"text": "Fill it from your own record, and keep it small and real: a scope disagreement with a client on freelance work, a review comment you pushed back on and then accepted, or a choice between two libraries where you were outvoted. Say what the other person's argument was in one sentence before you say yours, because that is the part interviewers listen for. Then say what actually happened, including if you were the one who changed position."
+}
+]
+},
+{
+"n": 117,
+"cat": "people",
+"difficulty": "e",
+"codes": [
+"Q1",
+"D5"
+],
+"q": "You realise you will miss a deadline. What do you do?",
+"blocks": [
+{
+"type": "p",
+"text": "I say it as early as I know, with the reason, the options and my recommendation, rather than on the deadline day. Usually the honest options are: ship the smaller version that still works, move the date, or cut something else. I bring the choice to whoever owns the priority, keep working on the part that is not at risk, and write down what was cut so it is not silently lost."
+}
+]
+},
+{
+"n": 118,
+"cat": "people",
+"difficulty": "e",
+"codes": [
+"Q2"
+],
+"q": "How do you get productive in a stack you have never used?",
+"blocks": [
+{
+"type": "p",
+"text": "By building the smallest real thing in it and reading the official docs, not by watching a course end to end. I read the getting-started guide, then rebuild one screen I already understand in the new stack, which gives me a reference point for every concept. Then I read an existing codebase in that stack and copy its patterns. That is how I moved from Flutter to React Native when I built the Hekaya app, and how I picked up the App Router for the portfolio site."
+}
+]
+},
+{
+"n": 119,
+"cat": "people",
+"difficulty": "e",
+"codes": [
+"T2",
+"D5"
+],
+"q": "How do you work in an English-speaking team, and how do you handle a meeting you did not fully follow?",
+"blocks": [
+{
+"type": "p",
+"text": "I am comfortable working in English: my documentation, my code, my commit messages and the projects I have shipped are all in English, and I read the docs in English rather than waiting for a translation. In a meeting I follow the technical content and I ask when something is ambiguous rather than guessing, and I confirm the action in writing afterwards, which is useful for everyone. If a call moves faster than I can follow, I say so in the moment and follow up in the chat, because a silent misunderstanding costs more later."
+}
+]
+},
+{
+"n": 120,
+"cat": "people",
+"difficulty": "e",
+"codes": [
+"Q1",
+"D5"
+],
+"q": "What questions do you have for us?",
+"blocks": [
+{
+"type": "p",
+"text": "Three questions that are genuinely useful: how the team decides what to build next and who owns a feature end to end; what the first three months look like and how success is measured; and what the biggest source of friction is on the current codebase, tests, review speed or something else. I avoid asking about salary and holidays in the first technical call, and I do not ask a question whose answer is on their website."
+}
+]
+},
+{
+"n": 121,
+"cat": "scenario",
+"difficulty": "h",
+"codes": [
+"T3",
+"T4",
+"T5"
+],
+"q": "Build a searchable list: input, debounce, loading state, empty state, error state.",
+"blocks": [
+{
+"type": "p",
+"text": "The expected shape: a controlled input, a debounced value so the request does not fire per keystroke, a data hook keyed on the debounced value so the cache does the rest, and four explicit states rendered from one discriminated union rather than three booleans. Then the details they watch for: an accessible label, a result count announced politely, a stale request not overwriting a newer one, and the empty state distinguishing \"nothing matched\" from \"nothing loaded\"."
+},
+{
+"type": "code",
+"code": "const [query, setQuery] = useState(\"\");\nconst debounced = useDebouncedValue(query, 300);\nconst { data, isPending, isError } = useQuery({\n  queryKey: [\"stories\", debounced],\n  queryFn: () => searchStories(debounced),\n  enabled: debounced.trim().length > 0,\n});"
+}
+]
+},
+{
+"n": 122,
+"cat": "scenario",
+"difficulty": "h",
+"codes": [
+"S2",
+"T4"
+],
+"q": "Build a paginated list with a load-more button and a cache so going back does not refetch.",
+"blocks": [
+{
+"type": "p",
+"text": "Keep the page in state, keep each page as its own cache entry so going back is instant, and keep the previous page visible while the next one loads with placeholderData. The load-more button is disabled while fetching, and the list announces the new count. If they ask for infinite scroll instead, that is useInfiniteQuery plus an IntersectionObserver sentinel, and the same rule applies: do not fire the next page while one is in flight."
+},
+{
+"type": "code",
+"code": "const [page, setPage] = useState(1);\nconst { data, isFetching, isPlaceholderData } = useQuery({\n  queryKey: [\"stories\", page],\n  queryFn: () => getStories(page),\n  placeholderData: keepPreviousData,\n});"
+}
+]
+},
+{
+"n": 123,
+"cat": "scenario",
+"difficulty": "h",
+"codes": [
+"T4",
+"T5"
+],
+"q": "Here is a component that re-renders too often and shows a stale value. Fix it and explain.",
+"blocks": [
+{
+"type": "p",
+"text": "The two usual causes are an inline object or function prop, and a value captured in a closure from an earlier render. I would look for the inline prop first: a new object on every render breaks memo on the child, and the fix is to move it out or memoize it. For the stale value, the fix is the functional setState form when the next value depends on the previous, or a ref when a long-lived callback needs the current value. Then I confirm with the Profiler that the component now renders once per real change."
+}
+]
+},
+{
+"n": 124,
+"cat": "scenario",
+"difficulty": "m",
+"codes": [
+"T4",
+"T3"
+],
+"q": "Write a custom hook: useDebounce, useLocalStorage or useFetch. Then explain its API.",
+"blocks": [
+{
+"type": "p",
+"text": "The API matters more than the code: what it returns, what it subscribes to, and what it cleans up. For useLocalStorage I would read once on mount with a lazy initialiser, write in an effect, and handle the case where storage throws, which it does in a private window or a sandbox. For useFetch I would rather point them at the data library, and say so, because a hand-written fetch hook is the bug factory this interview is about."
+},
+{
+"type": "code",
+"code": "function useLocalStorage<T>(key: string, initial: T) {\n  const [value, setValue] = useState<T>(() => {\n    try {\n      const raw = localStorage.getItem(key);\n      return raw ? (JSON.parse(raw) as T) : initial;\n    } catch {\n      return initial;\n    }\n  });\n  useEffect(() => {\n    try {\n      localStorage.setItem(key, JSON.stringify(value));\n    } catch {\n      // storage can be unavailable or full\n    }\n  }, [key, value]);\n  return [value, setValue] as const;\n}"
+}
+]
+},
+{
+"n": 125,
+"cat": "scenario",
+"difficulty": "h",
+"codes": [
+"T5",
+"D3"
+],
+"q": "Refactor this 300-line component into something a team can maintain.",
+"blocks": [
+{
+"type": "code",
+"code": "D3;"
+},
+{
+"type": "p",
+"text": "I would not rewrite it in one go. First I find the seams: the data it fetches, the pieces of UI that only take props, the pieces of logic that are pure. Then I extract the pure logic into functions with tests, then the leaf components, then move the data fetching into a hook, then replace the state booleans with one discriminated union. Each step is a small commit that keeps the screen working, so a review can follow it and a bug can be bisected to one step."
+}
+]
+},
+{
+"n": 126,
+"cat": "scenario",
+"difficulty": "h",
+"codes": [
+"T4",
+"T7"
+],
+"q": "Build a form with validation, accessible errors and a submit state.",
+"blocks": [
+{
+"type": "p",
+"text": "Uncontrolled or controlled depending on what the form needs, a schema for validation so the rules live in one place, errors linked to their fields with aria-describedby and announced in a live region, focus moved to the first invalid field on submit, and a submit button that shows pending and cannot double-submit. The state is a union: idle, validating, submitting, success, error, so the button and the messages are derived rather than guessed."
+},
+{
+"type": "code",
+"code": "const [state, formAction, isPending] = useActionState(submitProfile, {\n  error: null,\n});\n<form action={formAction}>\n  <label htmlFor=\"name\">Name</label>\n  <input id=\"name\" name=\"name\" aria-invalid={Boolean(state.error)} />\n  <button type=\"submit\" disabled={isPending}>\n    {isPending ? \"Saving…\" : \"Save\"}\n  </button>\n</form>;"
+}
+]
+},
+{
+"n": 127,
+"cat": "scenario",
+"difficulty": "m",
+"codes": [
+"D2",
+"T5"
+],
+"q": "You are handed a React codebase you did not write and asked to ship a feature in it. What do you do in the first day?",
+"blocks": [
+{
+"type": "p",
+"text": "First I make it run, and I read the three commands in the README: install, dev, test. Then I follow one existing feature end to end, because the pattern already in the code is the pattern my change should copy: where the route lives, where the data comes from, how errors are shown, how the styles are named. Before I change anything I find out how the team knows a change is safe: which tests exist, what the lint and build do, and whether there is a type check in CI. If there is no test around the code I am about to touch, I add one that pins what it does today, so my change is measured against real behaviour instead of my memory of it."
+},
+{
+"type": "p",
+"text": "Then I keep the first pull request small and ask for a walkthrough from whoever owns the area. A twenty-minute conversation there saves a day of guessing, and it is the fastest way to learn the rules nobody wrote down."
+}
+]
+},
+{
+"n": 128,
+"cat": "scenario",
+"difficulty": "m",
+"codes": [
+"N1",
+"Q1"
+],
+"q": "Tell me about a project you worked on at a stage other than greenfield. What was different?",
+"blocks": [
+{
+"type": "p",
+"text": "On a codebase that already has users, the constraint is that everything must keep working while you change it. There is no clean start, so the job becomes: understand what exists, change it in small steps, and keep the app shippable after each step."
+},
+{
+"type": "p",
+"text": "What that looked like in practice: reading before writing, adding a test around the behaviour before touching it, replacing one piece at a time behind the same interface, and shipping behind a flag when the change is risky. Dependencies are old, some code has no owner, and a rewrite is almost never the answer."
+},
+{
+"type": "p",
+"text": "The difference in how I talk about it: on a new project I describe what I built. On a running one I describe what I changed without breaking, and how I knew it was safe."
+}
+]
+},
+{
+"n": 129,
+"cat": "scenario",
+"difficulty": "m",
+"codes": [
+"N2",
+"D3"
+],
+"q": "How do you mentor a junior developer without slowing the team down?",
+"blocks": [
+{
+"type": "code",
+"code": "const __x = <>N2 D3</>;"
+},
+{
+"type": "p",
+"text": "I give them a real task with a clear edge, not a toy one, and I make the scope small enough to finish and review in a day. Then I pair on the first hour rather than answering questions for the whole week: that hour is where they learn how to find the answer themselves."
+},
+{
+"type": "p",
+"text": "In review I ask questions instead of giving commands. \"What happens if this list is empty?\" teaches the habit; \"add a null check\" teaches the fix for one line. I point at the file or the doc that answers it, and I say plainly what was good before what needs changing."
+},
+{
+"type": "p",
+"text": "What keeps it from slowing the team: the task is scoped, the review happens the same day, and the decisions that matter are still made by whoever owns them. Mentoring that turns into a second full-time job means the tasks were too big or the feedback came too late."
+}
+]
+},
+{
+"n": 130,
+"cat": "scenario",
+"difficulty": "h",
+"codes": [
+"N6",
+"A1"
+],
+"q": "How would you add an LLM feature to a React app: streaming, loading, errors, and where the API key lives?",
+"blocks": [
+{
+"type": "p",
+"text": "The key never reaches the browser. The client calls my own backend route, and that route holds the provider key and calls the model. Anything else puts the key in the bundle, where anyone can read it and spend your budget."
+},
+{
+"type": "p",
+"text": "On the client, a streaming response is read with fetch and a reader on the body, appending chunks to state as they arrive. The UI needs three states beyond loading: first token, streaming, and done, because a spinner that stays until the whole answer arrives throws away the reason to stream. I keep an abort controller so a second question or a closed panel cancels the request instead of paying for it."
+},
+{
+"type": "p",
+"text": "Errors are ordinary here: a rate limit, a timeout, a refusal, a truncated answer. Each one gets its own message and a retry that is safe, which means the request has to be idempotent or the retry can duplicate work."
+},
+{
+"type": "p",
+"text": "On the server I limit tokens, time and rate per user, log the cost, and keep the prompt versioned in the repo. If the feature is user-facing, I also decide what data is allowed to leave the app before the first request is written, not after."
+}
+]
+}
+]
+}
