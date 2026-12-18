@@ -446,6 +446,219 @@
 ]
 },
 {
+"id": "zustand",
+"title": "Zustand",
+"level": 1,
+"blocks": []
+},
+{
+"id": "what-it-is-for-zustand",
+"title": "What it is for",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "Zustand is a client-state store with almost no ceremony. One call creates the store: the state, and the functions that change it. Components read through a selector, so a component re-renders only when the value it selected changed. There is no provider around the tree, no action types, and no reducer."
+},
+{
+"type": "p",
+"text": "It sits between useState and Redux: shared state that several distant components need, without the machinery a team has to keep in sync."
+}
+]
+},
+{
+"id": "why-teams-moved-to-it",
+"title": "Why teams moved to it from Redux",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "The cost of Redux was never the store; it was the ceremony around it. Action types, action creators, a slice file, a provider, selectors, and two or three places to edit for every new field. When the shared state is a theme, a cart and a draft, that is a lot of surface for a small job."
+},
+{
+"type": "p",
+"text": "Zustand collapses it into one file. Redux Toolkit already removed most of the boilerplate, so the honest comparison is about structure: Redux gives a team an enforced pattern, a full action log, time travel and middleware; Zustand gives the same single store and subscriptions, with a hook and no opinion about how to organise it. Small state and a small team, Zustand. Audited state and a large team, Redux."
+}
+]
+},
+{
+"id": "the-smallest-real-store-zustand",
+"title": "The smallest real store",
+"level": 2,
+"blocks": [
+{
+"type": "code",
+"code": "// features/favourites/store.ts\nimport { create } from \"zustand\";\n\ntype FavouritesState = {\n  ids: string[];\n  toggle: (id: string) => void;\n  clear: () => void;\n};\n\nexport const useFavourites = create<FavouritesState>((set) => ({\n  ids: [],\n  toggle: (id) =>\n    set((state) => ({\n      ids: state.ids.includes(id)\n        ? state.ids.filter((item) => item !== id)\n        : [...state.ids, id],\n    })),\n  clear: () => set({ ids: [] }),\n}));"
+},
+{
+"type": "code",
+"code": "const isFavourite = useFavourites((state) => state.ids.includes(storyId));\nconst toggle = useFavourites((state) => state.toggle);\n\n// two values at once: one selector, shallow comparison\nimport { useShallow } from \"zustand/react/shallow\";\n\nconst { ids, clear } = useFavourites(\n  useShallow((state) => ({ ids: state.ids, clear: state.clear })),\n);"
+}
+]
+},
+{
+"id": "selectors-decide-the-re-renders",
+"title": "Selectors decide the re-renders",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "The store does not know who reads it. Every subscriber runs its selector on each change and compares the result: same value, no re-render. A selector that builds a new object or array every call therefore re-renders on every change, which is what useShallow is for, and why a selector should return the smallest thing the component needs."
+}
+]
+},
+{
+"id": "async-work-in-zustand",
+"title": "Async work",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "Zustand has no opinion about fetching. An action can be async and call set when it finishes, which is fine for a write the store owns: a draft, a preference, an optimistic flag."
+},
+{
+"type": "code",
+"code": "type DraftState = {\n  draft: string;\n  saving: boolean;\n  error: string | null;\n  save: (storyId: string, body: string) => Promise<void>;\n};\n\nexport const useDraft = create<DraftState>((set) => ({\n  draft: \"\",\n  saving: false,\n  error: null,\n  save: async (storyId, body) => {\n    set({ saving: true, error: null });\n    try {\n      await api.saveDraft(storyId, body);\n      set({ draft: body, saving: false });\n    } catch (error) {\n      set({ saving: false, error: (error as Error).message });\n    }\n  },\n}));"
+},
+{
+"type": "p",
+"text": "For server data, keep it in TanStack Query. A store that caches API responses is a cache you invalidate by hand, which is the problem Query exists to remove. The rule from the top of this guide does not change: if it can be refetched, it is not store state."
+}
+]
+},
+{
+"id": "middleware-you-will-actually-use",
+"title": "Middleware you will actually use",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "persist saves the store to localStorage and rehydrates it, which replaces a hand-written effect for a theme or a draft. devtools connects it to the Redux DevTools extension, so the debugging story is not lost. immer lets an action mutate a draft instead of spreading objects."
+},
+{
+"type": "code",
+"code": "export const useSettings = create<SettingsState>()(\n  persist(\n    devtools((set) => ({\n      theme: \"dark\",\n      setTheme: (theme) => set({ theme }, false, \"settings/setTheme\"),\n    })),\n    { name: \"settings\" },\n  ),\n);"
+}
+]
+},
+{
+"id": "the-mistakes-that-get-caught-in-review-zustand",
+"title": "The mistakes that get caught in review",
+"level": 2,
+"blocks": [
+{
+"type": "list",
+"items": [
+"A selector that returns a new object or array, so the component re-renders on every change. Select primitives, or wrap it in useShallow.",
+"Server data in the store, synced by hand. That is TanStack Query's job.",
+"One store called app with everything in it. One store per feature.",
+"Derived values stored in state instead of computed in a selector, so they go stale.",
+"Calling set during render, or in an effect that runs on every render.",
+"Mutating the state object directly instead of returning a new one from set, unless the immer middleware is on.",
+"Reading the whole store in a component that needs one field."
+]
+}
+]
+},
+{
+"id": "deeper-questions-zustand",
+"title": "Deeper questions they can ask",
+"level": 2,
+"blocks": [
+{
+"type": "qa",
+"q": "Why does my component re-render when an unrelated field changes?",
+"a": "The selector returns a new reference, or the component reads the whole store. Select one primitive, or wrap the object in useShallow."
+},
+{
+"type": "qa",
+"q": "Do I need a provider?",
+"a": "No. The store is a module, imported where it is used. A provider only appears when you want one store instance per subtree, for tests or for a scoped feature."
+},
+{
+"type": "qa",
+"q": "How do you test a store?",
+"a": "The store is a plain hook. useFavourites.getState() and useFavourites.setState() set up a case outside React, and the test asserts on the result. Reset with setState(initialState, true) between tests."
+},
+{
+"type": "qa",
+"q": "Zustand or context?",
+"a": "Context passes a value down a tree and re-renders every consumer when it changes. Zustand subscribes per component, with a selector. Context for a theme or a client instance that rarely changes; a store when the value changes often or components read different slices of it."
+},
+{
+"type": "qa",
+"q": "Does it work with Next.js?",
+"a": "Yes, with one thing to know: the store is a module singleton, so on the server it is shared between requests. Create it per request through a provider when the state is user-specific, or keep it client-only."
+}
+]
+},
+{
+"id": "the-comparison-zustand",
+"title": "The comparison, in one table",
+"level": 2,
+"blocks": [
+{
+"type": "table",
+"rows": [
+[
+"Client state",
+"Redux: one store, slices, actions, DevTools. Zustand: one hook per store, no provider."
+],
+[
+"Server state",
+"TanStack Query: cache by key, stale and refetch. Never mirrored into a store by hand."
+],
+[
+"Cost",
+"Redux: more files and more rules. Zustand: one file per store, the conventions are yours."
+],
+[
+"When to pick",
+"Redux for a large team and an audited flow; Zustand for a small shared state; Query for anything the server owns."
+]
+]
+}
+]
+},
+{
+"id": "what-to-say-in-the-interview-zustand",
+"title": "What to say in the interview",
+"level": 2,
+"blocks": [
+{
+"type": "p",
+"text": "I keep server data in TanStack Query and client state in a small store. If the app already uses Redux Toolkit and the team knows it, I stay there. If we are starting and the shared state is a cart, a theme and a draft, I reach for Zustand, because it is one file and no provider. The mistake I avoid is a store that mirrors the API: that is a cache, and a cache belongs in Query."
+}
+]
+},
+{
+"id": "links-zustand",
+"title": "Links",
+"level": 2,
+"blocks": [
+{
+"type": "link",
+"url": "https://zustand.docs.pmnd.rs/",
+"text": "Zustand documentation"
+},
+{
+"type": "link",
+"url": "https://github.com/pmndrs/zustand",
+"text": "pmndrs/zustand on GitHub"
+},
+{
+"type": "link",
+"url": "https://www.youtube.com/watch?v=QztUD2g85jo",
+"text": "Zustand Crash Course"
+},
+{
+"type": "link",
+"url": "https://www.youtube.com/watch?v=6tEQ1nJZ51w",
+"text": "5 Zustand Best Practices in 5 Minutes"
+}
+]
+},
+{
 "id": "both-together",
 "title": "Both together",
 "level": 1,

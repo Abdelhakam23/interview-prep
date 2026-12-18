@@ -1,6 +1,6 @@
 # Interview Prep
 
-A study site for a Middle React Developer interview: 130 theory questions with answers, 38 coding tasks with solutions, and a short guide to Redux and TanStack Query. Everything is searchable, filterable by difficulty, and organised by topic.
+A study site for a Middle React Developer interview: 130 theory questions with answers, 38 coding tasks with solutions, and a short guide to Redux, TanStack Query and Zustand. Everything is searchable, filterable by difficulty, and organised by topic.
 
 ![Questions, dark theme](docs/screenshots/home-dark.png)
 
@@ -30,7 +30,7 @@ A study site for a Middle React Developer interview: 130 theory questions with a
 | --- | --- | --- |
 | Questions | 130 | Theory questions with an answer under each one, grouped into 12 topics |
 | Coding | 38 | Tasks from a live round or a technical test, easy to hard, each with the solution and the follow-up they add |
-| Guide | 1 | Redux and TanStack Query: the mental model, the code, and the questions that come after |
+| Guide | 1 | Redux, TanStack Query and Zustand: the mental model, the code for each, and the questions that come after |
 
 Topics: JavaScript & TypeScript, React, State & Data, Next.js, HTML & CSS, Testing, Accessibility, Performance, Architecture & Security, Craft & AI, Behavioural, Scenarios.
 
@@ -86,7 +86,7 @@ assets/app.js         routing, rendering, search, highlighting, progress
 assets/fonts/         the four typefaces, woff2, latin subset
 data/questions.json   130 questions with answers, topics, difficulty
 data/coding.json      38 coding tasks with solutions and follow-ups
-data/guide.json       the Redux and TanStack Query guide
+data/guide.json       the Redux, TanStack Query and Zustand guide
 docs/screenshots/     the images in this README
 ```
 

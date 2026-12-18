@@ -118,10 +118,16 @@ function mark(text, query) {
   return safe.replace(new RegExp("(" + terms.join("|") + ")", "gi"), "<mark>$1</mark>");
 }
 
+function codeLang(code) {
+  if (/^\s*</.test(code)) return "jsx";
+  if (/\b(interface|type)\s+\w+|:\s*(string|number|boolean)\b|<[A-Z]\w*>/.test(code)) return "ts";
+  return "js";
+}
+
 function codeBlock(code) {
   return `<div class="code">
     <div class="code-top">
-      <span class="code-lang">js</span>
+      <span class="code-lang">${codeLang(code)}</span>
       <button class="copy" type="button" data-copy>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M6 15V6a2 2 0 0 1 2-2h8"/></svg>
         Copy
@@ -335,9 +341,9 @@ function renderGuide() {
   $("#main").innerHTML =
     head({
       eyebrow: "Guide",
-      title: "Redux & TanStack Query",
-      sub: "Where client state ends and server state begins, the code for each, and the follow-up questions that come with them.",
-      meta: `<span><i></i>two libraries, one model</span>`,
+      title: "Redux, TanStack Query & Zustand",
+      sub: "Where client state ends and server state begins, the code for each of the three, and the follow-up questions that come with them.",
+      meta: `<span><i></i>three libraries, one model</span>`,
     }) +
     `<div class="guide prose" style="margin-top:8px">${parts.join("")}</div>`;
 }
@@ -358,7 +364,7 @@ function renderRail() {
   ];
   const extra = `<p class="group label">Practice</p>
     <a class="topic" href="#/coding" aria-current="${state.view === "coding"}"><span class="topic-name">Coding tasks</span><span class="topic-n">${state.coding.length}</span></a>
-    <a class="topic" href="#/guide" aria-current="${state.view === "guide"}"><span class="topic-name">Redux &amp; TanStack</span><span class="topic-n">Guide</span></a>`;
+    <a class="topic" href="#/guide" aria-current="${state.view === "guide"}"><span class="topic-name">Redux, Query, Zustand</span><span class="topic-n">Guide</span></a>`;
 
   $("#topics").innerHTML = topics.join("") + extra;
 
