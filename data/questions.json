@@ -5,6 +5,10 @@
 "name": "JavaScript & TypeScript"
 },
 {
+"id": "web",
+"name": "Browser & Web"
+},
+{
 "id": "react",
 "name": "React"
 },
@@ -526,7 +530,160 @@
 ]
 },
 {
-"n": 25,
+"cat": "web",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "What happens between typing a URL and the browser showing the page?",
+"blocks": [
+{
+"type": "p",
+"text": "The browser parses the URL into scheme, host and path. If the host is not in the HTTP cache and not a literal IP, DNS resolves it: browser cache, then the OS, then the resolver, each with its own TTL. Then a TCP connection opens, or QUIC over UDP, and on https a TLS handshake negotiates keys and checks the certificate against that host name before a single byte of the page moves."
+},
+{
+"type": "p",
+"text": "The request goes out with a method, headers and the cookies for that origin, and the server answers with a status, headers and a body. Two things decide how fast the next visit is: connection reuse, since HTTP/2 and HTTP/3 multiplex many requests over one connection, and the cache headers on the response. A hashed asset with a year of max-age is never asked for again; the HTML document is revalidated every time, so a deploy is seen at once."
+},
+{
+"type": "code",
+"code": "// a hashed file never changes, so it can be cached forever\nCache-Control: public, max-age=31536000, immutable\n\n// the document must be revalidated, or users keep the old deploy\nCache-Control: no-cache"
+}
+],
+"n": 25
+},
+{
+"cat": "web",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "How does the browser turn HTML and CSS into pixels, and what is the difference between reflow and repaint?",
+"blocks": [
+{
+"type": "p",
+"text": "It parses the HTML into the DOM and the CSS into the CSSOM, then combines them into a render tree that holds only the nodes that will actually be drawn. A stylesheet blocks rendering, because the browser will not paint before it can compute styles. A synchronous script blocks parsing, which is why scripts sit at the end of the body or carry defer."
+},
+{
+"type": "p",
+"text": "Then layout computes the geometry of every box, paint fills in pixels layer by layer, and the compositor puts the layers on screen. That order is the whole performance story. A change that moves or resizes something runs layout again, which is reflow. A change to colour or background stops at paint. A transform or opacity change is done on the compositor with neither, which is why animation should use those two and not top or width."
+},
+{
+"type": "p",
+"text": "Reading a layout property and then writing one inside a loop forces the browser to recalculate layout between every iteration. That is layout thrashing: measure once, then write."
+},
+{
+"type": "code",
+"code": "// thrashing: read, write, read, write\nfor (const el of items) {\n  el.style.width = el.parentElement.offsetWidth / 2 + \"px\";\n}\n\n// batched: read everything first, then write everything\nconst width = list.offsetWidth;\nitems.forEach((el) => (el.style.width = width / 2 + \"px\"));"
+}
+],
+"n": 26
+},
+{
+"cat": "web",
+"difficulty": "e",
+"codes": [
+"T3",
+"D1"
+],
+"q": "Cookies, localStorage and sessionStorage: what is each one for?",
+"blocks": [
+{
+"type": "p",
+"text": "A cookie is the only one of the three the browser sends to the server on every request to that origin, which is why it carries the session. It is small, about 4KB, and the server marks it HttpOnly, Secure and SameSite. localStorage is around 5MB per origin, never travels, is synchronous, survives a reload and a restart, and any script on the page can read it, so an XSS reads it too. sessionStorage has the same API scoped to one tab: it survives a reload and dies when the tab closes."
+},
+{
+"type": "p",
+"text": "So: a session cookie for auth, localStorage for preferences and drafts that should outlive a tab, sessionStorage for a checkout step that should not follow you into a second tab, and IndexedDB when the data is large or structured. Two traps. Storage is per origin, so app.example.com and api.example.com do not share it. And the server cannot read localStorage while rendering, which is exactly how a saved theme flashes light before the script runs: read the theme from a cookie, or inline a tiny script that sets the class before first paint."
+},
+{
+"type": "code",
+"code": "// sent with every request to this origin, and unreadable by any script\nSet-Cookie: session=abc; HttpOnly; Secure; SameSite=Lax; Path=/\n\n// survives a refresh, dies with the tab\nsessionStorage.setItem(\"checkout-step\", \"2\");"
+}
+],
+"n": 27
+},
+{
+"cat": "web",
+"difficulty": "m",
+"codes": [
+"T3",
+"D1"
+],
+"q": "CORS: why does the browser block my request, what is a preflight, and who fixes it?",
+"blocks": [
+{
+"type": "p",
+"text": "CORS is a rule the browser enforces, not the server. A page may only read responses from its own origin, so when fetch calls another origin the browser sends the request but withholds the response unless the server names who may read it in Access-Control-Allow-Origin. In most cases the request did reach the server and did run; what failed is reading the answer. That is why the same call works in curl and Postman, which enforce nothing."
+},
+{
+"type": "p",
+"text": "A preflight is the extra OPTIONS request sent first when the call is not a simple one: a method other than GET, HEAD or POST, a content-type of application/json, or a custom header such as Authorization. The server answers with Allow-Origin, Allow-Methods and Allow-Headers before the real request is allowed out. With credentials the wildcard is refused: the server must name the exact origin and send Allow-Credentials: true."
+},
+{
+"type": "p",
+"text": "Who fixes it: whoever owns the server, or the platform in front of it. In development a proxy removes the problem, because the call then comes from the same origin. And CORS is not access control for your API, since anything that is not a browser ignores it."
+},
+{
+"type": "code",
+"code": "app.use(\n  cors({\n    origin: \"https://app.example.com\",\n    credentials: true,\n    methods: [\"GET\", \"POST\", \"PATCH\", \"DELETE\"],\n  }),\n);"
+}
+],
+"n": 28
+},
+{
+"cat": "web",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "HTTP methods, idempotency, and the status codes worth knowing cold.",
+"blocks": [
+{
+"type": "p",
+"text": "GET reads and must not change anything, is cacheable, and carries no body. POST creates or triggers something and is not idempotent, so a retry can create a duplicate. PUT replaces the whole resource and is idempotent: sending it twice leaves the same state. PATCH changes part of it. DELETE removes it, and repeating it leaves the same state even if the second answer is a 404."
+},
+{
+"type": "p",
+"text": "Idempotency matters at the network layer, not in theory. A timeout leaves you not knowing whether the request landed, so a GET, PUT or DELETE can be retried safely and a POST needs a key from the client so the server can recognise the repeat. That is what an Idempotency-Key header is for on a payment."
+},
+{
+"type": "p",
+"text": "The codes: 200, 201 with a Location, 204 for a delete. 301 and 304. 400 for a request that does not parse, 401 for no valid identity, 403 for a known identity that is not allowed, 404, 409 for a conflict such as a duplicate email, 422 for a body that parsed but failed validation, 429 with Retry-After. Then 500 for our bug, 502 for a bad answer from an upstream, 503 for overload, 504 for an upstream timeout. The pair people confuse is 401 against 403, and 409 against 422."
+}
+],
+"n": 29
+},
+{
+"cat": "web",
+"difficulty": "e",
+"codes": [
+"T3",
+"D1"
+],
+"q": "Authentication versus authorization, with an example.",
+"blocks": [
+{
+"type": "p",
+"text": "Authentication proves who you are: a login that checks a password, a session cookie, a verified JWT. Authorization decides what that identity may do, per resource and per action. A 401 means authentication is missing or failed. A 403 means it succeeded and the answer is still no."
+},
+{
+"type": "p",
+"text": "One example with three layers. Sara logs in, so every request carries her session: authentication. She opens /admin and gets a 403 because her role is member: authorization at the route. Then she opens an invoice that belongs to another customer: she is authenticated and allowed on that route, but not allowed on that row, so the server checks ownership and answers 404 rather than 403, so it does not confirm the record exists."
+},
+{
+"type": "p",
+"text": "In a React app the route guard and the hidden button are UX. They keep a user out of a dead end and they are bypassed in ten seconds from the console. The server enforces. A JWT carries claims such as sub and role for convenience, but the server still decides per request, and those claims are only worth the signature check behind them."
+},
+{
+"type": "code",
+"code": "if (!session) return res.status(401).end(); // who are you\nif (user.role !== \"admin\") return res.status(403).end(); // not allowed\nif (invoice.userId !== user.id) return res.status(404).end(); // not yours, and not your business"
+}
+],
+"n": 30
+},
+{
+"n": 31,
 "cat": "react",
 "difficulty": "e",
 "codes": [
@@ -541,7 +698,7 @@
 ]
 },
 {
-"n": 26,
+"n": 32,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -556,7 +713,7 @@
 ]
 },
 {
-"n": 27,
+"n": 33,
 "cat": "react",
 "difficulty": "h",
 "codes": [
@@ -575,7 +732,7 @@
 ]
 },
 {
-"n": 28,
+"n": 34,
 "cat": "react",
 "difficulty": "e",
 "codes": [
@@ -590,7 +747,7 @@
 ]
 },
 {
-"n": 29,
+"n": 35,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -609,7 +766,7 @@
 ]
 },
 {
-"n": 30,
+"n": 36,
 "cat": "react",
 "difficulty": "e",
 "codes": [
@@ -624,7 +781,7 @@
 ]
 },
 {
-"n": 31,
+"n": 37,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -640,7 +797,7 @@
 ]
 },
 {
-"n": 32,
+"n": 38,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -655,7 +812,7 @@
 ]
 },
 {
-"n": 33,
+"n": 39,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -671,7 +828,7 @@
 ]
 },
 {
-"n": 34,
+"n": 40,
 "cat": "react",
 "difficulty": "e",
 "codes": [
@@ -686,7 +843,7 @@
 ]
 },
 {
-"n": 35,
+"n": 41,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -706,7 +863,7 @@
 ]
 },
 {
-"n": 36,
+"n": 42,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -726,7 +883,7 @@
 ]
 },
 {
-"n": 37,
+"n": 43,
 "cat": "react",
 "difficulty": "e",
 "codes": [
@@ -741,7 +898,7 @@
 ]
 },
 {
-"n": 38,
+"n": 44,
 "cat": "react",
 "difficulty": "e",
 "codes": [
@@ -756,7 +913,7 @@
 ]
 },
 {
-"n": 39,
+"n": 45,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -776,7 +933,7 @@
 ]
 },
 {
-"n": 40,
+"n": 46,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -791,7 +948,7 @@
 ]
 },
 {
-"n": 41,
+"n": 47,
 "cat": "react",
 "difficulty": "h",
 "codes": [
@@ -810,7 +967,7 @@
 ]
 },
 {
-"n": 42,
+"n": 48,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -825,7 +982,7 @@
 ]
 },
 {
-"n": 43,
+"n": 49,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -849,7 +1006,7 @@
 ]
 },
 {
-"n": 44,
+"n": 50,
 "cat": "react",
 "difficulty": "h",
 "codes": [
@@ -869,7 +1026,7 @@
 ]
 },
 {
-"n": 45,
+"n": 51,
 "cat": "react",
 "difficulty": "h",
 "codes": [
@@ -889,7 +1046,7 @@
 ]
 },
 {
-"n": 46,
+"n": 52,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -905,7 +1062,7 @@
 ]
 },
 {
-"n": 47,
+"n": 53,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -920,7 +1077,7 @@
 ]
 },
 {
-"n": 48,
+"n": 54,
 "cat": "react",
 "difficulty": "h",
 "codes": [
@@ -940,7 +1097,7 @@
 ]
 },
 {
-"n": 49,
+"n": 55,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -956,7 +1113,7 @@
 ]
 },
 {
-"n": 50,
+"n": 56,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -976,7 +1133,7 @@
 ]
 },
 {
-"n": 51,
+"n": 57,
 "cat": "state",
 "difficulty": "e",
 "codes": [
@@ -995,7 +1152,7 @@
 ]
 },
 {
-"n": 52,
+"n": 58,
 "cat": "state",
 "difficulty": "e",
 "codes": [
@@ -1014,7 +1171,7 @@
 ]
 },
 {
-"n": 53,
+"n": 59,
 "cat": "state",
 "difficulty": "e",
 "codes": [
@@ -1033,7 +1190,7 @@
 ]
 },
 {
-"n": 54,
+"n": 60,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1052,7 +1209,7 @@
 ]
 },
 {
-"n": 55,
+"n": 61,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1071,7 +1228,7 @@
 ]
 },
 {
-"n": 56,
+"n": 62,
 "cat": "state",
 "difficulty": "h",
 "codes": [
@@ -1091,7 +1248,7 @@
 ]
 },
 {
-"n": 57,
+"n": 63,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1107,7 +1264,7 @@
 ]
 },
 {
-"n": 58,
+"n": 64,
 "cat": "state",
 "difficulty": "h",
 "codes": [
@@ -1123,7 +1280,7 @@
 ]
 },
 {
-"n": 59,
+"n": 65,
 "cat": "state",
 "difficulty": "e",
 "codes": [
@@ -1138,7 +1295,7 @@
 ]
 },
 {
-"n": 60,
+"n": 66,
 "cat": "state",
 "difficulty": "e",
 "codes": [
@@ -1154,7 +1311,7 @@
 ]
 },
 {
-"n": 61,
+"n": 67,
 "cat": "state",
 "difficulty": "e",
 "codes": [
@@ -1169,7 +1326,7 @@
 ]
 },
 {
-"n": 62,
+"n": 68,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1188,7 +1345,7 @@
 ]
 },
 {
-"n": 63,
+"n": 69,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1203,7 +1360,7 @@
 ]
 },
 {
-"n": 64,
+"n": 70,
 "cat": "state",
 "difficulty": "h",
 "codes": [
@@ -1223,7 +1380,7 @@
 ]
 },
 {
-"n": 65,
+"n": 71,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1238,7 +1395,7 @@
 ]
 },
 {
-"n": 66,
+"n": 72,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1257,7 +1414,7 @@
 ]
 },
 {
-"n": 67,
+"n": 73,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1277,7 +1434,7 @@
 ]
 },
 {
-"n": 68,
+"n": 74,
 "cat": "state",
 "difficulty": "h",
 "codes": [
@@ -1294,7 +1451,7 @@
 ]
 },
 {
-"n": 69,
+"n": 75,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1313,7 +1470,7 @@
 ]
 },
 {
-"n": 70,
+"n": 76,
 "cat": "next",
 "difficulty": "m",
 "codes": [
@@ -1328,7 +1485,7 @@
 ]
 },
 {
-"n": 71,
+"n": 77,
 "cat": "next",
 "difficulty": "m",
 "codes": [
@@ -1343,7 +1500,7 @@
 ]
 },
 {
-"n": 72,
+"n": 78,
 "cat": "next",
 "difficulty": "m",
 "codes": [
@@ -1358,7 +1515,7 @@
 ]
 },
 {
-"n": 73,
+"n": 79,
 "cat": "next",
 "difficulty": "h",
 "codes": [
@@ -1377,7 +1534,7 @@
 ]
 },
 {
-"n": 74,
+"n": 80,
 "cat": "next",
 "difficulty": "m",
 "codes": [
@@ -1392,7 +1549,7 @@
 ]
 },
 {
-"n": 75,
+"n": 81,
 "cat": "next",
 "difficulty": "m",
 "codes": [
@@ -1407,7 +1564,7 @@
 ]
 },
 {
-"n": 76,
+"n": 82,
 "cat": "css",
 "difficulty": "e",
 "codes": [
@@ -1426,7 +1583,7 @@
 ]
 },
 {
-"n": 77,
+"n": 83,
 "cat": "css",
 "difficulty": "e",
 "codes": [
@@ -1445,7 +1602,7 @@
 ]
 },
 {
-"n": 78,
+"n": 84,
 "cat": "css",
 "difficulty": "m",
 "codes": [
@@ -1460,7 +1617,7 @@
 ]
 },
 {
-"n": 79,
+"n": 85,
 "cat": "css",
 "difficulty": "m",
 "codes": [
@@ -1479,7 +1636,7 @@
 ]
 },
 {
-"n": 80,
+"n": 86,
 "cat": "css",
 "difficulty": "e",
 "codes": [
@@ -1494,7 +1651,7 @@
 ]
 },
 {
-"n": 81,
+"n": 87,
 "cat": "css",
 "difficulty": "e",
 "codes": [
@@ -1509,7 +1666,7 @@
 ]
 },
 {
-"n": 82,
+"n": 88,
 "cat": "css",
 "difficulty": "m",
 "codes": [
@@ -1524,7 +1681,34 @@
 ]
 },
 {
-"n": 83,
+"cat": "css",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "CSS positioning, stacking context and units: how do you reason about them?",
+"blocks": [
+{
+"type": "p",
+"text": "static is the default and ignores top, left and z-index. relative keeps the element's space and offsets it, which is also how you make a positioning context. absolute resolves against the nearest ancestor that is not static, so the parent needs relative. fixed resolves against the viewport. sticky is relative until the scroll container passes a threshold and then sticks: it needs a top or bottom value, an ancestor that scrolls, and no overflow: hidden between the two, which is the reason it silently does nothing."
+},
+{
+"type": "p",
+"text": "z-index only competes between elements inside the same stacking context, and a new context is created by position with a z-index, by transform, filter or opacity below 1, by isolation: isolate, and by a flex or grid child with a z-index. That is why a modal at 9999 can still sit under a header: it lives inside a card that made its own context."
+},
+{
+"type": "p",
+"text": "Units: px for borders and hairlines, rem for type and spacing because it follows the user's browser font size, em for something that should scale with its own font, % and fr for layout, ch for a readable line length. vh is the one to be careful with, since a mobile browser's toolbar changes it while you scroll, so dvh is the honest unit. clamp() replaces most type breakpoints."
+},
+{
+"type": "code",
+"code": ".sticky-header {\n  position: sticky;\n  top: 0;\n  z-index: 10;\n  isolation: isolate;\n}\n\n.title {\n  font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem);\n}"
+}
+],
+"n": 89
+},
+{
+"n": 90,
 "cat": "testing",
 "difficulty": "m",
 "codes": [
@@ -1539,7 +1723,7 @@
 ]
 },
 {
-"n": 84,
+"n": 91,
 "cat": "testing",
 "difficulty": "m",
 "codes": [
@@ -1554,7 +1738,7 @@
 ]
 },
 {
-"n": 85,
+"n": 92,
 "cat": "testing",
 "difficulty": "m",
 "codes": [
@@ -1577,7 +1761,7 @@
 ]
 },
 {
-"n": 86,
+"n": 93,
 "cat": "testing",
 "difficulty": "m",
 "codes": [
@@ -1592,7 +1776,7 @@
 ]
 },
 {
-"n": 87,
+"n": 94,
 "cat": "testing",
 "difficulty": "m",
 "codes": [
@@ -1607,7 +1791,7 @@
 ]
 },
 {
-"n": 88,
+"n": 95,
 "cat": "testing",
 "difficulty": "h",
 "codes": [
@@ -1622,7 +1806,7 @@
 ]
 },
 {
-"n": 89,
+"n": 96,
 "cat": "testing",
 "difficulty": "h",
 "codes": [
@@ -1638,7 +1822,7 @@
 ]
 },
 {
-"n": 90,
+"n": 97,
 "cat": "a11y",
 "difficulty": "m",
 "codes": [
@@ -1653,7 +1837,7 @@
 ]
 },
 {
-"n": 91,
+"n": 98,
 "cat": "a11y",
 "difficulty": "m",
 "codes": [
@@ -1672,7 +1856,7 @@
 ]
 },
 {
-"n": 92,
+"n": 99,
 "cat": "a11y",
 "difficulty": "m",
 "codes": [
@@ -1691,7 +1875,7 @@
 ]
 },
 {
-"n": 93,
+"n": 100,
 "cat": "a11y",
 "difficulty": "m",
 "codes": [
@@ -1710,7 +1894,7 @@
 ]
 },
 {
-"n": 94,
+"n": 101,
 "cat": "a11y",
 "difficulty": "h",
 "codes": [
@@ -1730,7 +1914,7 @@
 ]
 },
 {
-"n": 95,
+"n": 102,
 "cat": "perf",
 "difficulty": "m",
 "codes": [
@@ -1746,7 +1930,7 @@
 ]
 },
 {
-"n": 96,
+"n": 103,
 "cat": "perf",
 "difficulty": "m",
 "codes": [
@@ -1762,7 +1946,7 @@
 ]
 },
 {
-"n": 97,
+"n": 104,
 "cat": "perf",
 "difficulty": "h",
 "codes": [
@@ -1778,7 +1962,7 @@
 ]
 },
 {
-"n": 98,
+"n": 105,
 "cat": "perf",
 "difficulty": "h",
 "codes": [
@@ -1793,7 +1977,7 @@
 ]
 },
 {
-"n": 99,
+"n": 106,
 "cat": "perf",
 "difficulty": "m",
 "codes": [
@@ -1812,7 +1996,7 @@
 ]
 },
 {
-"n": 100,
+"n": 107,
 "cat": "perf",
 "difficulty": "h",
 "codes": [
@@ -1828,7 +2012,7 @@
 ]
 },
 {
-"n": 101,
+"n": 108,
 "cat": "arch",
 "difficulty": "m",
 "codes": [
@@ -1851,7 +2035,7 @@
 ]
 },
 {
-"n": 102,
+"n": 109,
 "cat": "arch",
 "difficulty": "h",
 "codes": [
@@ -1867,7 +2051,7 @@
 ]
 },
 {
-"n": 103,
+"n": 110,
 "cat": "arch",
 "difficulty": "h",
 "codes": [
@@ -1887,7 +2071,7 @@
 ]
 },
 {
-"n": 104,
+"n": 111,
 "cat": "arch",
 "difficulty": "h",
 "codes": [
@@ -1903,7 +2087,7 @@
 ]
 },
 {
-"n": 105,
+"n": 112,
 "cat": "craft",
 "difficulty": "m",
 "codes": [
@@ -1918,7 +2102,7 @@
 ]
 },
 {
-"n": 106,
+"n": 113,
 "cat": "craft",
 "difficulty": "m",
 "codes": [
@@ -1934,7 +2118,7 @@
 ]
 },
 {
-"n": 107,
+"n": 114,
 "cat": "craft",
 "difficulty": "e",
 "codes": [
@@ -1949,7 +2133,7 @@
 ]
 },
 {
-"n": 108,
+"n": 115,
 "cat": "craft",
 "difficulty": "e",
 "codes": [
@@ -1964,7 +2148,7 @@
 ]
 },
 {
-"n": 109,
+"n": 116,
 "cat": "craft",
 "difficulty": "m",
 "codes": [
@@ -1979,7 +2163,7 @@
 ]
 },
 {
-"n": 110,
+"n": 117,
 "cat": "craft",
 "difficulty": "m",
 "codes": [
@@ -1994,7 +2178,7 @@
 ]
 },
 {
-"n": 111,
+"n": 118,
 "cat": "craft",
 "difficulty": "e",
 "codes": [
@@ -2009,7 +2193,7 @@
 ]
 },
 {
-"n": 112,
+"n": 119,
 "cat": "craft",
 "difficulty": "m",
 "codes": [
@@ -2024,7 +2208,7 @@
 ]
 },
 {
-"n": 113,
+"n": 120,
 "cat": "people",
 "difficulty": "e",
 "codes": [
@@ -2041,7 +2225,7 @@
 ]
 },
 {
-"n": 114,
+"n": 121,
 "cat": "people",
 "difficulty": "e",
 "codes": [
@@ -2058,7 +2242,7 @@
 ]
 },
 {
-"n": 115,
+"n": 122,
 "cat": "people",
 "difficulty": "m",
 "codes": [
@@ -2078,7 +2262,7 @@
 ]
 },
 {
-"n": 116,
+"n": 123,
 "cat": "people",
 "difficulty": "m",
 "codes": [
@@ -2099,7 +2283,7 @@
 ]
 },
 {
-"n": 117,
+"n": 124,
 "cat": "people",
 "difficulty": "e",
 "codes": [
@@ -2115,7 +2299,7 @@
 ]
 },
 {
-"n": 118,
+"n": 125,
 "cat": "people",
 "difficulty": "e",
 "codes": [
@@ -2130,7 +2314,7 @@
 ]
 },
 {
-"n": 119,
+"n": 126,
 "cat": "people",
 "difficulty": "e",
 "codes": [
@@ -2146,7 +2330,7 @@
 ]
 },
 {
-"n": 120,
+"n": 127,
 "cat": "people",
 "difficulty": "e",
 "codes": [
@@ -2162,7 +2346,7 @@
 ]
 },
 {
-"n": 121,
+"n": 128,
 "cat": "scenario",
 "difficulty": "h",
 "codes": [
@@ -2183,7 +2367,7 @@
 ]
 },
 {
-"n": 122,
+"n": 129,
 "cat": "scenario",
 "difficulty": "h",
 "codes": [
@@ -2203,7 +2387,7 @@
 ]
 },
 {
-"n": 123,
+"n": 130,
 "cat": "scenario",
 "difficulty": "h",
 "codes": [
@@ -2219,7 +2403,7 @@
 ]
 },
 {
-"n": 124,
+"n": 131,
 "cat": "scenario",
 "difficulty": "m",
 "codes": [
@@ -2239,7 +2423,7 @@
 ]
 },
 {
-"n": 125,
+"n": 132,
 "cat": "scenario",
 "difficulty": "h",
 "codes": [
@@ -2255,7 +2439,7 @@
 ]
 },
 {
-"n": 126,
+"n": 133,
 "cat": "scenario",
 "difficulty": "h",
 "codes": [
@@ -2275,7 +2459,7 @@
 ]
 },
 {
-"n": 127,
+"n": 134,
 "cat": "scenario",
 "difficulty": "m",
 "codes": [
@@ -2295,7 +2479,7 @@
 ]
 },
 {
-"n": 128,
+"n": 135,
 "cat": "scenario",
 "difficulty": "m",
 "codes": [
@@ -2319,7 +2503,7 @@
 ]
 },
 {
-"n": 129,
+"n": 136,
 "cat": "scenario",
 "difficulty": "m",
 "codes": [
@@ -2343,7 +2527,7 @@
 ]
 },
 {
-"n": 130,
+"n": 137,
 "cat": "scenario",
 "difficulty": "h",
 "codes": [

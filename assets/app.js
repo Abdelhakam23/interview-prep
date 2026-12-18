@@ -206,6 +206,7 @@ function codingRow(c, query, badge) {
 
 const CAT_DESC = {
   "js-ts": "The language underneath everything: the event loop, closures, this, promises, and the TypeScript that keeps it honest.",
+  web: "What the browser does before your code runs: DNS, TLS, the render pipeline, storage, CORS, and the HTTP under every fetch.",
   react: "How React renders, what the hooks really do, and the architecture questions that come after them.",
   state: "Client state, server state, Redux, and TanStack Query — where each kind of data belongs.",
   next: "The App Router, Server Components, caching, and the boundary between server and client.",
@@ -259,14 +260,14 @@ function filteredQuestions() {
 function renderQuestions() {
   const cat = state.categories.find((c) => c.id === state.cat);
   const list = filteredQuestions();
-  const title = cat ? cat.name : "130 questions, answered.";
+  const title = cat ? cat.name : `${state.questions.length} questions, answered.`;
   const sub = cat
     ? CAT_DESC[cat.id] || ""
     : "Everything a Middle React interview tends to ask, with a plain answer under each question. Open one, read it, mark it studied, move on.";
 
   const meta = cat
     ? `<span><i></i>${list.length} questions</span><span><i></i>answers included</span>`
-    : `<span><i></i>130 theory questions</span><span><i></i>38 coding tasks</span><span><i></i>1 guide</span>`;
+    : `<span><i></i>${state.questions.length} theory questions</span><span><i></i>${state.coding.length} coding tasks</span><span><i></i>1 guide</span>`;
 
   const body = list.length
     ? list.map((q) => questionRow(q, state.query)).join("")
