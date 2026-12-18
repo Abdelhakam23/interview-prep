@@ -621,7 +621,41 @@
 "followups": []
 },
 {
-"n": 31,
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"title": "Write deepClone by hand: nested objects, arrays, Date, Map, Set, and cycles.",
+"blocks": [
+{
+"type": "code",
+"code": "function deepClone(value, seen = new WeakMap()) {\n  if (value === null || typeof value !== \"object\") return value;\n  if (seen.has(value)) return seen.get(value);\n\n  if (value instanceof Date) return new Date(value.getTime());\n  if (value instanceof RegExp) return new RegExp(value.source, value.flags);\n\n  if (value instanceof Map) {\n    const copy = new Map();\n    seen.set(value, copy);\n    for (const [k, v] of value) copy.set(deepClone(k, seen), deepClone(v, seen));\n    return copy;\n  }\n\n  if (value instanceof Set) {\n    const copy = new Set();\n    seen.set(value, copy);\n    for (const v of value) copy.add(deepClone(v, seen));\n    return copy;\n  }\n\n  const copy = Array.isArray(value) ? [] : Object.create(Object.getPrototypeOf(value));\n  seen.set(value, copy);\n\n  for (const key of Reflect.ownKeys(value)) {\n    copy[key] = deepClone(value[key], seen);\n  }\n  return copy;\n}"
+}
+],
+"followups": [
+{
+"text": "Why not JSON.parse(JSON.stringify(value))?",
+"blocks": [
+{
+"type": "code",
+"code": "// It loses or corrupts almost everything that is not a plain object:\n// Date becomes a string, Map and Set become {}, undefined and functions\n// disappear, RegExp becomes {}, class instances lose their prototype,\n// NaN and Infinity become null, and a cycle throws.\n// It is a serialiser, not a clone."
+}
+]
+},
+{
+"text": "So when would you just use structuredClone?",
+"blocks": [
+{
+"type": "code",
+"code": "// structuredClone is built in and handles cycles, Date, Map, Set,\n// RegExp, ArrayBuffer and typed arrays. Use it when those are enough.\n// It still refuses functions and DOM nodes (DataCloneError), and a class\n// instance comes back as a plain object, so the prototype is gone.\nconst copy = structuredClone(value);"
+}
+]
+}
+],
+"n": 31
+},
+{
+"n": 32,
 "difficulty": "m",
 "codes": [
 "T3"
@@ -646,7 +680,7 @@
 ]
 },
 {
-"n": 32,
+"n": 33,
 "difficulty": "m",
 "codes": [
 "T3"
@@ -661,7 +695,7 @@
 "followups": []
 },
 {
-"n": 33,
+"n": 34,
 "difficulty": "h",
 "codes": [
 "T4"
@@ -686,7 +720,7 @@
 ]
 },
 {
-"n": 34,
+"n": 35,
 "difficulty": "m",
 "codes": [
 "T4"
@@ -701,7 +735,7 @@
 "followups": []
 },
 {
-"n": 35,
+"n": 36,
 "difficulty": "h",
 "codes": [
 "T5"
@@ -726,7 +760,7 @@
 ]
 },
 {
-"n": 36,
+"n": 37,
 "difficulty": "m",
 "codes": [
 "T4"
@@ -751,7 +785,7 @@
 ]
 },
 {
-"n": 37,
+"n": 38,
 "difficulty": "m",
 "codes": [
 "T6"
@@ -776,7 +810,7 @@
 ]
 },
 {
-"n": 38,
+"n": 39,
 "difficulty": "h",
 "codes": [
 "T5"
@@ -799,6 +833,54 @@
 ]
 }
 ]
+},
+{
+"difficulty": "h",
+"codes": [
+"T4",
+"T5"
+],
+"title": "Build a Users Dashboard: fetch the list, search, filter by role, paginate, and handle loading, empty and error states.",
+"blocks": [
+{
+"type": "p",
+"text": "The interviewer is testing four things at once: that the request follows the state instead of the state following the request, that a stale response cannot overwrite a newer one, that the states are one explicit value instead of three booleans that can disagree, and that typing does not fire a request per keystroke. One reducer for the view state, one AbortController per request and a debounced term covers all four."
+},
+{
+"type": "code",
+"code": "import { useEffect, useReducer, useState } from \"react\";\n\nconst PAGE_SIZE = 10;\n\nfunction reducer(state, action) {\n  switch (action.type) {\n    case \"start\":\n      return { ...state, status: \"loading\" };\n    case \"done\":\n      return { status: \"ready\", users: action.users, total: action.total };\n    case \"fail\":\n      return { status: \"error\", message: action.message, users: state.users };\n    default:\n      return state;\n  }\n}\n\nexport function UsersDashboard() {\n  const [term, setTerm] = useState(\"\");\n  const [query, setQuery] = useState(\"\");\n  const [role, setRole] = useState(\"all\");\n  const [page, setPage] = useState(1);\n  const [attempt, setAttempt] = useState(0);\n  const [state, dispatch] = useReducer(reducer, {\n    status: \"idle\",\n    users: [],\n    total: 0,\n  });\n\n  // one request per 300ms of quiet typing, and back to page 1\n  useEffect(() => {\n    const id = setTimeout(() => {\n      setQuery(term.trim());\n      setPage(1);\n    }, 300);\n    return () => clearTimeout(id);\n  }, [term]);\n\n  useEffect(() => {\n    const controller = new AbortController();\n    dispatch({ type: \"start\" });\n\n    const params = new URLSearchParams({\n      q: query,\n      role,\n      page: String(page),\n      limit: String(PAGE_SIZE),\n    });\n\n    fetch(`/api/users?${params}`, { signal: controller.signal })\n      .then((res) => {\n        if (!res.ok) throw new Error(`Request failed: ${res.status}`);\n        return res.json();\n      })\n      .then((data) =>\n        dispatch({ type: \"done\", users: data.items, total: data.total }),\n      )\n      .catch((error) => {\n        if (error.name !== \"AbortError\") {\n          dispatch({ type: \"fail\", message: error.message });\n        }\n      });\n\n    return () => controller.abort();\n  }, [query, role, page, attempt]);\n\n  const pages = state.status === \"ready\" ? Math.ceil(state.total / PAGE_SIZE) : 0;\n\n  return (\n    <section aria-busy={state.status === \"loading\"}>\n      <label htmlFor=\"search\">Search users</label>\n      <input\n        id=\"search\"\n        value={term}\n        onChange={(e) => setTerm(e.target.value)}\n        placeholder=\"Name or email\"\n      />\n\n      <label htmlFor=\"role\">Role</label>\n      <select id=\"role\" value={role} onChange={(e) => setRole(e.target.value)}>\n        <option value=\"all\">All</option>\n        <option value=\"admin\">Admin</option>\n        <option value=\"member\">Member</option>\n      </select>\n\n      {state.status === \"loading\" && <p role=\"status\">Loading users...</p>}\n\n      {state.status === \"error\" && (\n        <p role=\"alert\">\n          {state.message}{\" \"}\n          <button onClick={() => setAttempt((n) => n + 1)}>Try again</button>\n        </p>\n      )}\n\n      {state.status === \"ready\" && state.users.length === 0 && (\n        <p role=\"status\">No user matches \"{query}\".</p>\n      )}\n\n      {state.users.length > 0 && (\n        <ul>\n          {state.users.map((user) => (\n            <li key={user.id}>\n              {user.name} - {user.email} ({user.role})\n            </li>\n          ))}\n        </ul>\n      )}\n\n      {pages > 1 && (\n        <nav aria-label=\"Pagination\">\n          <button onClick={() => setPage((p) => p - 1)} disabled={page === 1}>\n            Previous\n          </button>\n          <span>\n            Page {page} of {pages}\n          </span>\n          <button\n            onClick={() => setPage((p) => p + 1)}\n            disabled={page >= pages}\n          >\n            Next\n          </button>\n        </nav>\n      )}\n    </section>\n  );\n}"
+}
+],
+"followups": [
+{
+"text": "What breaks if you drop the AbortController?",
+"blocks": [
+{
+"type": "code",
+"code": "// Two requests in flight: \"sa\" is slow, \"sara\" is fast.\n// Without abort, the slow one can land last and paint \"sa\" results over \"sara\".\n// The cleanup aborts the previous request on every dependency change, so only\n// the newest request is allowed to set state."
+}
+]
+},
+{
+"text": "Every page change blanks the list and flashes a spinner. Fix it.",
+"blocks": [
+{
+"type": "code",
+"code": "// Keep the rows that are already on screen while the next page loads:\n// the reducer above keeps users on \"start\" and on \"fail\", so the list stays\n// rendered and only the busy flag changes. Add a dimmed style on aria-busy.\n// The alternative is useTransition, so the old page stays until the new one\n// is ready without blocking input."
+}
+]
+},
+{
+"text": "Do it with TanStack Query instead.",
+"blocks": [
+{
+"type": "code",
+"code": "const [term, setTerm] = useState(\"\");\nconst query = useDebouncedValue(term, 300);\n\nconst { data, isPending, isError, error, isFetching } = useQuery({\n  queryKey: [\"users\", { query, role, page }],\n  queryFn: ({ signal }) =>\n    fetch(`/api/users?${params}`, { signal }).then((r) => r.json()),\n  placeholderData: keepPreviousData, // the previous page stays on screen\n});\n\n// isPending is the first load, isFetching is every background refetch.\n// Cancel, retries and the cache for an old term come with it."
+}
+]
+}
+],
+"n": 40
 }
 ]
 }

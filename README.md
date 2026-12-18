@@ -1,6 +1,6 @@
 # Interview Prep
 
-A study site for a Middle React Developer interview: 137 theory questions with answers, 38 coding tasks with solutions, and a short guide to Redux, TanStack Query and Zustand. Everything is searchable, filterable by difficulty, and organised by topic.
+A study site for a Middle React Developer interview: 137 theory questions with answers, 40 coding tasks with solutions, and a short guide to Redux, TanStack Query and Zustand. Everything is searchable, filterable by difficulty, and organised by topic.
 
 ![Questions, dark theme](docs/screenshots/home-dark.png)
 
@@ -29,7 +29,7 @@ A study site for a Middle React Developer interview: 137 theory questions with a
 | Section | Count | What it is |
 | --- | --- | --- |
 | Questions | 137 | Theory questions with an answer under each one, grouped into 13 topics |
-| Coding | 38 | Tasks from a live round or a technical test, easy to hard, each with the solution and the follow-up they add |
+| Coding | 40 | Tasks from a live round or a technical test, easy to hard, each with the solution and the follow-up they add |
 | Guide | 1 | Redux, TanStack Query and Zustand: the mental model, the code for each, and the questions that come after |
 
 Topics: JavaScript & TypeScript, Browser & Web, React, State & Data, Next.js, HTML & CSS, Testing, Accessibility, Performance, Architecture & Security, Craft & AI, Behavioural, Scenarios.
@@ -85,7 +85,7 @@ assets/style.css      design tokens, layout, components, themes
 assets/app.js         routing, rendering, search, highlighting, progress
 assets/fonts/         the four typefaces, woff2, latin subset
 data/questions.json   137 questions with answers, topics, difficulty
-data/coding.json      38 coding tasks with solutions and follow-ups
+data/coding.json      40 coding tasks with solutions and follow-ups
 data/guide.json       the Redux, TanStack Query and Zustand guide
 docs/screenshots/     the images in this README
 ```
