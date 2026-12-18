@@ -35,7 +35,7 @@
 "blocks": [
 {
 "type": "code",
-"code": "T3;\n\nconst wordCount = (text) =>\n  text\n    .toLowerCase()\n    .split(/\\s+/)\n    .filter(Boolean)\n    .reduce((acc, w) => {\n      acc[w] = (acc[w] ?? 0) + 1;\n      return acc;\n    }, {});"
+"code": "const wordCount = (text) =>\n  text\n    .toLowerCase()\n    .split(/\\s+/)\n    .filter(Boolean)\n    .reduce((acc, w) => {\n      acc[w] = (acc[w] ?? 0) + 1;\n      return acc;\n    }, {});"
 }
 ],
 "followups": [
@@ -550,7 +550,7 @@
 "blocks": [
 {
 "type": "code",
-"code": "T4;\n\nimport { useState } from \"react\";\n\nexport function PostList() {\n  const [items, setItems] = useState([]);\n  const [page, setPage] = useState(1);\n  const [hasMore, setHasMore] = useState(true);\n  const [loading, setLoading] = useState(false);\n\n  const loadMore = async () => {\n    setLoading(true);\n    const res = await fetch(`/api/posts?page=${page}&limit=10`);\n    const data = await res.json();\n    setItems((prev) => [...prev, ...data.items]);\n    setHasMore(data.hasMore);\n    setPage((p) => p + 1);\n    setLoading(false);\n  };\n\n  return (\n    <div>\n      <ul>\n        {items.map((p) => (\n          <li key={p.id}>{p.title}</li>\n        ))}\n      </ul>\n      {hasMore && (\n        <button onClick={loadMore} disabled={loading}>\n          {loading ? \"Loading...\" : \"Load more\"}\n        </button>\n      )}\n    </div>\n  );\n}"
+"code": "import { useState } from \"react\";\n\nexport function PostList() {\n  const [items, setItems] = useState([]);\n  const [page, setPage] = useState(1);\n  const [hasMore, setHasMore] = useState(true);\n  const [loading, setLoading] = useState(false);\n\n  const loadMore = async () => {\n    setLoading(true);\n    const res = await fetch(`/api/posts?page=${page}&limit=10`);\n    const data = await res.json();\n    setItems((prev) => [...prev, ...data.items]);\n    setHasMore(data.hasMore);\n    setPage((p) => p + 1);\n    setLoading(false);\n  };\n\n  return (\n    <div>\n      <ul>\n        {items.map((p) => (\n          <li key={p.id}>{p.title}</li>\n        ))}\n      </ul>\n      {hasMore && (\n        <button onClick={loadMore} disabled={loading}>\n          {loading ? \"Loading...\" : \"Load more\"}\n        </button>\n      )}\n    </div>\n  );\n}"
 }
 ],
 "followups": [
@@ -719,7 +719,7 @@
 "blocks": [
 {
 "type": "code",
-"code": "<>\n    // Stabilise the prop: useMemo for objects and arrays, useCallback for\n    functions passed to a memo child. // Confirm with the React Profiler\n    before and after.\n  </>\n);"
+"code": "// Stabilise the prop: useMemo for objects and arrays, useCallback for\n// functions passed to a memo child. Confirm with the React Profiler\n// before and after, because memo has a cost of its own."
 }
 ]
 }
@@ -760,7 +760,7 @@
 "blocks": [
 {
 "type": "code",
-"code": "T6;\n\nimport { render, screen } from \"@testing-library/react\";\nimport userEvent from \"@testing-library/user-event\";\nimport { Counter } from \"./Counter\";\n\ntest(\"increments and resets\", async () => {\n  const user = userEvent.setup();\n  render(<Counter initial={2} />);\n\n  await user.click(screen.getByRole(\"button\", { name: \"+\" }));\n  expect(screen.getByText(\"3\")).toBeInTheDocument();\n\n  await user.click(screen.getByRole(\"button\", { name: /reset/i }));\n  expect(screen.getByText(\"2\")).toBeInTheDocument();\n});"
+"code": "import { render, screen } from \"@testing-library/react\";\nimport userEvent from \"@testing-library/user-event\";\nimport { Counter } from \"./Counter\";\n\ntest(\"increments and resets\", async () => {\n  const user = userEvent.setup();\n  render(<Counter initial={2} />);\n\n  await user.click(screen.getByRole(\"button\", { name: \"+\" }));\n  expect(screen.getByText(\"3\")).toBeInTheDocument();\n\n  await user.click(screen.getByRole(\"button\", { name: /reset/i }));\n  expect(screen.getByText(\"2\")).toBeInTheDocument();\n});"
 }
 ],
 "followups": [
@@ -794,7 +794,7 @@
 "blocks": [
 {
 "type": "code",
-"code": "<>\n    // @tanstack/react-virtual or react-window: they handle variable heights,\n    scroll restoration and resize.\n  </>\n);"
+"code": "// @tanstack/react-virtual or react-window: they handle variable row\n// heights, scroll restoration and resize, which a hand-rolled window\n// does not."
 }
 ]
 }

@@ -735,10 +735,6 @@
 "q": "Controlled versus uncontrolled components. Which do you prefer for forms?",
 "blocks": [
 {
-"type": "code",
-"code": "T4;"
-},
-{
 "type": "p",
 "text": "In a controlled input React holds the value and every keystroke goes through state; in an uncontrolled input the DOM holds it and you read it with a ref or on submit. Controlled is the default because validation, formatting and conditional UI need the value during typing. Uncontrolled is fine for a large form where you only need the values at submit, and it avoids a re-render per keystroke."
 }
@@ -769,10 +765,6 @@
 ],
 "q": "Error boundaries: how do you write one, and what do they not catch?",
 "blocks": [
-{
-"type": "code",
-"code": "T5;"
-},
 {
 "type": "p",
 "text": "An error boundary is a class component with componentDidCatch or getDerivedStateFromError that renders a fallback instead of letting the error blank the page. It catches errors thrown during render, in lifecycle methods and in constructors below it. It does not catch errors in event handlers, in async code, in a server component, or in itself, so those still need try/catch and a global handler."
@@ -887,10 +879,6 @@
 "q": "How do compound components work, and when do you reach for them?",
 "blocks": [
 {
-"type": "code",
-"code": "T5;"
-},
-{
 "type": "p",
 "text": "Compound components are a set of components that work together and share state through context, so the caller composes them: a Tabs with Tabs.List, Tabs.Trigger and Tabs.Panel. The parent owns the state, the children read it from context and stay free of prop plumbing. It is worth it when the layout must stay flexible, and it is overkill for a component with three fixed parts."
 },
@@ -942,10 +930,6 @@
 "q": "How do you model complex UI state so it cannot be in an impossible state?",
 "blocks": [
 {
-"type": "code",
-"code": "const __x = <>T4 T5</>;"
-},
-{
 "type": "p",
 "text": "By making the states explicit and the transitions named. A discriminated union with a status field covers most screens, and a reducer with named actions covers multi-step flows: a checkout that can be idle, editing, validating, submitting, failed or done, where each action is only valid from certain states. For genuinely complex UI, an actual state machine, XState or a small hand-written one, removes the class of bug where two booleans disagree."
 },
@@ -982,10 +966,6 @@
 "q": "How do you split a React app into chunks, and what do you split first?",
 "blocks": [
 {
-"type": "code",
-"code": "T4;"
-},
-{
 "type": "p",
 "text": "By route first: each route is a lazy import, so a visitor downloads the page they asked for. Then by weight inside a route: a heavy chart, editor or map loads on interaction or when it scrolls into view, using dynamic import with a Suspense fallback. I do not split small components; the extra request costs more than it saves. The measure is the bundle report, not a feeling."
 },
@@ -1005,10 +985,6 @@
 "q": "When is local state enough, and when does an app actually need a store?",
 "blocks": [
 {
-"type": "code",
-"code": "S2;"
-},
-{
 "type": "p",
 "text": "Local state is enough when one component and its children own the value and nothing else reads it. A store earns its place when several unrelated parts of the tree need the same state, when it must survive navigation, when it needs to be logged or inspected, or when the update"
 },
@@ -1027,10 +1003,6 @@
 ],
 "q": "Explain Redux data flow: action, reducer, store, selector. Why immutability?",
 "blocks": [
-{
-"type": "code",
-"code": "S2;"
-},
 {
 "type": "p",
 "text": "The UI dispatches an action, a plain object describing what happened. A reducer takes the current state and the action and returns a new state. The store holds that state and notifies subscribers. Components read through selectors and re-render only when the selected value changes."
@@ -1316,10 +1288,6 @@
 "q": "How do you use TanStack Query with server rendering and hydration?",
 "blocks": [
 {
-"type": "code",
-"code": "const __x = <>T5 S1</>;"
-},
-{
 "type": "p",
 "text": "On the server you prefetch the queries the page needs, then dehydrate the cache into the HTML payload. On the client, HydrationBoundary rehydrates it, so the first render already has data and no request fires again while it is fresh. In the App Router the same idea runs in a server component, passing the dehydrated state down to a client boundary. Without it you get a flash of loading and a duplicate request."
 }
@@ -1398,10 +1366,6 @@
 ],
 "q": "How does caching work in the App Router: fetch cache, revalidate, tags?",
 "blocks": [
-{
-"type": "code",
-"code": "S1;"
-},
 {
 "type": "p",
 "text": "A fetch is cached by default in the App Router unless it is dynamic or opted out. revalidate sets how long a cached response stays fresh, in seconds, and revalidatePath or revalidateTag invalidates on demand. cache with a tag on a fetch lets a server action clear exactly the pages that used it. The rule I follow: tag every fetch that a mutation can affect, and invalidate the tag in the action rather than the whole path."
@@ -1524,10 +1488,6 @@
 "q": "Centring, aspect-ratio, sticky versus fixed: the small ones that come up.",
 "blocks": [
 {
-"type": "code",
-"code": "T3;"
-},
-{
 "type": "p",
 "text": "Centring: display grid with place-items center is one line and does not depend on the child's size; flex with justify-content and align-items does the same on one axis. aspect-ratio keeps a box proportional without the padding-top hack. sticky keeps an element in normal flow until it hits a threshold, then pins it inside its scrolling parent; fixed takes it out of flow and pins it to the viewport, which is why a fixed header overlaps content and needs a spacer."
 }
@@ -1572,10 +1532,6 @@
 ],
 "q": "How do you decide what to test at unit, integration and end-to-end level?",
 "blocks": [
-{
-"type": "code",
-"code": "T6;"
-},
 {
 "type": "p",
 "text": "Unit tests for pure logic: reducers, formatters, hooks with no DOM. Integration tests for components with their real children, a mocked network and user events, which is where most of my tests live because that is where bugs actually are. End-to-end for the few flows that must work for money or for onboarding: sign in, checkout, the main create flow. The shape is many integration tests, some unit tests, few E2E, because E2E is slow and flaky and unit tests miss how the pieces fit."
@@ -1724,10 +1680,6 @@
 ],
 "q": "How do you make a modal keyboard accessible, including focus handling?",
 "blocks": [
-{
-"type": "code",
-"code": "T7;"
-},
 {
 "type": "p",
 "text": "Use the native dialog element where possible, because it gives you the modal semantics, Escape and focus trapping. Either way: move focus into the dialog when it opens, keep Tab inside it, restore focus to the element that opened it on close, close on Escape, mark the background inert or aria-hidden, and give the dialog a name with aria-labelledby. A click on the backdrop closes it, and the close button is a real button with an accessible name."
@@ -1925,10 +1877,6 @@
 "q": "XSS in React: what is safe by default, and where can you still get burned?",
 "blocks": [
 {
-"type": "code",
-"code": "const __x = <>T5 D1</>;"
-},
-{
 "type": "p",
 "text": "React escapes text by default, so {userInput} in JSX is safe. The holes are dangerouslySetInnerHTML, a href that takes a javascript: URL, and passing user data into eval-like APIs or into a third-party script. For rich text I sanitise with DOMPurify on the way in or out, and I never trust HTML that came from the API just because it is ours. A Content Security Policy that disallows inline script is the second layer, and it turns an injection into a blocked request."
 },
@@ -1979,10 +1927,6 @@
 ],
 "q": "What do you look for in a code review, and how do you give the feedback?",
 "blocks": [
-{
-"type": "code",
-"code": "const __x = <>D3 D5</>;"
-},
 {
 "type": "p",
 "text": "I read for correctness first: does it do what the task says, are the edge cases handled, is there a test that would fail if it broke. Then clarity: names, size of functions, is there a simpler way, does it fit the patterns already in the codebase. Then the risks I have been bitten by: a missing dependency, an unhandled error, an index key, a token in the wrong place, an accessibility regression. In the comments I ask questions instead of issuing orders, I say why rather than what, and I mark what is blocking versus what is a preference."
@@ -2145,10 +2089,6 @@
 "q": "Tell me about a disagreement with a teammate about a technical decision.",
 "blocks": [
 {
-"type": "code",
-"code": "const __x = <>D5 Q1 Q2</>;"
-},
-{
 "type": "p",
 "text": "The shape they want: what the disagreement was about, how you listened, how it was settled, and that you did not make it personal. A technical disagreement is best when it is about a trade-off, not about being right."
 },
@@ -2309,10 +2249,6 @@
 "q": "Refactor this 300-line component into something a team can maintain.",
 "blocks": [
 {
-"type": "code",
-"code": "D3;"
-},
-{
 "type": "p",
 "text": "I would not rewrite it in one go. First I find the seams: the data it fetches, the pieces of UI that only take props, the pieces of logic that are pure. Then I extract the pure logic into functions with tests, then the leaf components, then move the data fetching into a hook, then replace the state booleans with one discriminated union. Each step is a small commit that keeps the screen working, so a review can follow it and a bug can be bisected to one step."
 }
@@ -2392,10 +2328,6 @@
 ],
 "q": "How do you mentor a junior developer without slowing the team down?",
 "blocks": [
-{
-"type": "code",
-"code": "const __x = <>N2 D3</>;"
-},
 {
 "type": "p",
 "text": "I give them a real task with a clear edge, not a toy one, and I make the scope small enough to finish and review in a day. Then I pair on the first hour rather than answering questions for the whole week: that hour is where they learn how to find the answer themselves."
