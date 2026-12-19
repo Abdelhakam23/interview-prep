@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Playground — Interview Prep</title>
+<meta name="description" content="Run JavaScript and TypeScript in the browser, with console output and type errors, on the Interview Prep site." />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="../assets/style.css" />
+<link rel="stylesheet" href="playground.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="Interview Prep, home">
+      <span class="brand-mark" aria-hidden="true">ip</span>
+      <span class="brand-name">Interview&nbsp;Prep</span>
+    </a>
+
+    <nav class="topnav" aria-label="Sections">
+      <a href="/#/">Questions</a>
+      <a href="/#/coding">Coding</a>
+      <a href="/#/guide">Guide</a>
+      <a href="/#/test">Test me</a>
+      <a href="/playground/" aria-current="page">Playground</a>
+    </nav>
+
+    <div class="topbar-tools">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch theme" title="Switch theme">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="pg" id="main">
+  <div class="pg-head">
+    <h1>Playground</h1>
+    <p>Write JavaScript or TypeScript and run it here. Everything happens in your browser.</p>
+  </div>
+
+  <div class="pg-bar">
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" class="seg-btn is-on" data-lang="js">JavaScript</button>
+      <button type="button" class="seg-btn" data-lang="ts">TypeScript</button>
+    </div>
+    <div class="pg-actions">
+      <button type="button" class="btn-run" id="run">Run</button>
+      <button type="button" class="btn-quiet" id="stop">Stop</button>
+      <button type="button" class="btn-quiet" id="reset">Reset</button>
+    </div>
+  </div>
+
+  <div class="pg-editor" id="editor" aria-label="Code editor"></div>
+
+  <section class="pg-out-wrap" aria-label="Output">
+    <div class="pg-out-head">
+      <span class="pg-out-title">Output</span>
+      <span class="pg-status" id="status"></span>
+      <button type="button" class="btn-quiet btn-clear" id="clear">Clear</button>
+    </div>
+    <div class="pg-out" id="out" role="log" aria-live="polite"></div>
+  </section>
+
+  <div class="pg-sandbox" id="sandbox" aria-hidden="true"></div>
+</main>
+
+<script type="module" src="playground.js"></script>
+</body>
+</html>
