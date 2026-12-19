@@ -142,7 +142,9 @@ function codeBlock(code) {
 const LINK_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5a4.5 4.5 0 0 0 6.4 0l2.1-2.1a4.5 4.5 0 0 0-6.4-6.4l-1.1 1.1"/><path d="M13.5 10.5a4.5 4.5 0 0 0-6.4 0l-2.1 2.1a4.5 4.5 0 0 0 6.4 6.4l1.1-1.1"/></svg>`;
 
 function answerTools(id) {
-  return `<div class="answer-tools">
+  const question = id.startsWith("q");
+  return `<div class="answer-tools${question ? " answer-tools-question" : ""}">
+    ${question ? `<button class="copy-quiet copy-combined" type="button" data-copy-qa aria-label="Copy question and answer">${COPY_ICON}<span>Copy Q&amp;A</span></button>` : ""}
     <button class="copy-quiet" type="button" data-copy-q="${id}">${COPY_ICON}Copy question</button>
     <button class="copy-quiet" type="button" data-copy-a="${id}">${COPY_ICON}Copy answer</button>
     <button class="copy-quiet" type="button" data-copy-link="${id}">${LINK_ICON}Copy link</button>
@@ -181,11 +183,61 @@ function copyText(id) {
   };
 }
 
-function writeClipboard(text) {
-  navigator.clipboard
-    .writeText(text)
-    .then(() => toast("Copied to clipboard"))
-    .catch(() => toast("Copy failed"));
+function questionAndAnswer(button) {
+  const row = button.closest(".item");
+  const answer = $$(".prose > *", row).map((block) => {
+    const code = $("pre code", block);
+    if (code) return "```\n" + code.textContent + "\n```";
+    const text = ($("figcaption", block) || block).cloneNode(true);
+    for (const inline of $$("code", text)) inline.replaceWith("`" + inline.textContent + "`");
+    return text.textContent;
+  });
+  return [$(".item-q", row).textContent, ...answer].join("\n\n");
+}
+
+function copyWithSelection(text) {
+  const previousFocus = document.activeElement;
+  const input = document.createElement("textarea");
+  input.value = text;
+  input.readOnly = true;
+  input.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+  document.body.append(input);
+  try {
+    input.select();
+    input.setSelectionRange(0, text.length);
+    if (!document.execCommand("copy")) throw new Error("Copy failed");
+  } finally {
+    input.remove();
+    previousFocus?.focus({ preventScroll: true });
+  }
+}
+
+const copyTimers = new WeakMap();
+
+function showCopied(button) {
+  const label = $("span", button);
+  button.dataset.copied = "true";
+  label.textContent = "Copied";
+  clearTimeout(copyTimers.get(button));
+  copyTimers.set(button, setTimeout(() => {
+    delete button.dataset.copied;
+    label.textContent = "Copy Q&A";
+  }, 1600));
+}
+
+async function writeClipboard(text, button) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      try { await navigator.clipboard.writeText(text); }
+      catch { copyWithSelection(text); }
+    } else {
+      copyWithSelection(text);
+    }
+    if (button) showCopied(button);
+    toast("Copied to clipboard");
+  } catch {
+    toast("Copy failed");
+  }
 }
 
 const FIGURES = {
@@ -905,6 +957,12 @@ function bind() {
     if (studiedBtn) {
       const n = Number(studiedBtn.dataset.studiedBtn);
       setStudied(n, !state.studied.has(n));
+      return;
+    }
+
+    const copyCombined = e.target.closest("[data-copy-qa]");
+    if (copyCombined) {
+      writeClipboard(questionAndAnswer(copyCombined), copyCombined);
       return;
     }
 
