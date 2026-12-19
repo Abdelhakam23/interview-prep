@@ -705,9 +705,18 @@ function setGuideCurrent(id) {
   if (!row || row.getAttribute("aria-current") === "true") return;
   $$("[data-guide-jump]").forEach((el) => el.removeAttribute("aria-current"));
   row.setAttribute("aria-current", "true");
+  keepRailOn(row);
   const index = state.guide.findIndex((section) => section.id === id);
   const parent = state.guide[index]?.level === 2 ? state.guide.slice(0, index).reverse().find((section) => section.level === 1) : null;
   if (parent) $(`[data-guide-jump="${parent.id}"]`)?.setAttribute("aria-current", "true");
+}
+
+function keepRailOn(row) {
+  const rail = $("#rail");
+  if (!rail || rail.scrollHeight <= rail.clientHeight) return;
+  const top = row.offsetTop;
+  const bottom = top + row.offsetHeight;
+  if (top < rail.scrollTop || bottom > rail.scrollTop + rail.clientHeight - 12) rail.scrollTop = top - rail.clientHeight / 2;
 }
 
 function jumpToGuide(id) {
