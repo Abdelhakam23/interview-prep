@@ -30,6 +30,8 @@ const state = {
   difficulty: "all",
   view: "questions",
   cat: "all",
+  list: [],
+  listIds: [],
 };
 
 const esc = (s) =>
@@ -207,7 +209,6 @@ function questionRow(q, query) {
       <span class="item-body">
         <span class="item-q">${mark(q.q, query)}</span>
         <span class="item-meta">
-          ${q.codes.map((c) => `<span class="code-chip">${esc(c)}</span>`).join("")}
           ${diffBadge(q.difficulty)}
         </span>
       </span>
@@ -233,7 +234,6 @@ function codingRow(c, query, badge) {
         <span class="item-q">${mark(c.title, query)}</span>
         <span class="item-meta">
           ${badge ? `<span class="code-chip">Coding task</span>` : ""}
-          ${(c.codes || []).map((x) => `<span class="code-chip">${esc(x)}</span>`).join("")}
           ${diffBadge(c.difficulty)}
         </span>
       </span>
@@ -309,6 +309,64 @@ function renderTopicProgress() {
   if (el) el.textContent = topicProgress();
 }
 
+const BATCH = 18;
+let queue = [];
+let rowOf = null;
+let listTotal = 0;
+let moreObserver = null;
+
+function listFoot() {
+  return `<div class="list-foot" id="list-foot" hidden>
+    <button class="ghost more" type="button" id="more">Show more</button>
+    <span class="list-count" id="list-count"></span>
+  </div>`;
+}
+
+function appendBatch() {
+  const list = $("#list");
+  if (!list || !queue.length) return;
+  list.insertAdjacentHTML("beforeend", queue.splice(0, BATCH).map(rowOf).join(""));
+  const foot = $("#list-foot");
+  if (foot) foot.hidden = queue.length === 0;
+  const count = $("#list-count");
+  if (count) count.textContent = `${listTotal - queue.length} of ${listTotal}`;
+  if (queue.length) fillViewport();
+}
+
+function fillViewport() {
+  const foot = $("#list-foot");
+  if (foot && foot.getBoundingClientRect().top < window.innerHeight + 600) appendBatch();
+}
+
+function mountList(items, render, ids) {
+  state.list = items;
+  state.listIds = ids;
+  listTotal = items.length;
+  queue = items.slice();
+  rowOf = render;
+  $("#list").innerHTML = "";
+  appendBatch();
+  watchFoot();
+}
+
+function watchFoot() {
+  const foot = $("#list-foot");
+  if (!foot) return;
+  moreObserver ??= new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) appendBatch();
+    },
+    { rootMargin: "600px" }
+  );
+  moreObserver.disconnect();
+  moreObserver.observe(foot);
+}
+
+function ensureRow(id) {
+  while (queue.length && !$(`.item[data-id="${id}"]`)) appendBatch();
+  return $(`.item[data-id="${id}"]`);
+}
+
 function renderQuestions() {
   const cat = state.categories.find((c) => c.id === state.cat);
   const list = filteredQuestions();
@@ -321,14 +379,12 @@ function renderQuestions() {
     ? `<span><i></i>${list.length} questions</span><span><i></i><span id="cat-progress">${topicProgress()}</span></span>`
     : `<span><i></i>${state.questions.length} theory questions</span><span><i></i>${state.coding.length} coding tasks</span><span><i></i>1 guide</span>`;
 
-  const body = list.length
-    ? list.map((q) => questionRow(q, state.query)).join("")
-    : `<div class="empty"><p>No question matches that yet.</p></div>`;
-
   $("#main").innerHTML =
     head({ eyebrow: cat ? "Topic" : "Middle React Developer", title, sub, meta }) +
     toolbar(list.length) +
-    `<div class="list">${body}</div>`;
+    (list.length ? `<div class="list" id="list"></div>` + listFoot() : `<div class="empty"><p>No question matches that yet.</p></div>`);
+
+  if (list.length) mountList(list, (q) => questionRow(q, state.query), list.map((q) => "q" + q.n));
 }
 
 function renderCoding() {
@@ -340,10 +396,6 @@ function renderCoding() {
     const text = haystack.get("c" + c.n) || "";
     return terms.every((t) => text.includes(t));
   });
-  const body = list.length
-    ? list.map((c) => codingRow(c, state.query)).join("")
-    : `<div class="empty"><p>No task matches that yet.</p></div>`;
-
   $("#main").innerHTML =
     head({
       eyebrow: "Live round",
@@ -352,20 +404,24 @@ function renderCoding() {
       meta: `<span><i></i>${state.coding.length} tasks</span><span><i></i>solutions and follow-ups</span>`,
     }) +
     toolbar(list.length) +
-    `<div class="list">${body}</div>`;
+    (list.length ? `<div class="list" id="list"></div>` + listFoot() : `<div class="empty"><p>No task matches that yet.</p></div>`);
+
+  if (list.length) mountList(list, (c) => codingRow(c, state.query), list.map((c) => "c" + c.n));
 }
 
 function renderSearch() {
   const results = searchResults(state.query) || [];
-  const body = results.length
-    ? results
-        .map(({ kind, item }) => (kind === "q" ? questionRow(item, state.query) : codingRow(item, state.query, true)))
-        .join("")
-    : `<div class="empty"><p>Nothing matched “${esc(state.query)}”.</p></div>`;
 
   $("#main").innerHTML =
     head({ eyebrow: "Search", title: `“${esc(state.query)}”`, sub: `${results.length} result${results.length === 1 ? "" : "s"} across questions and coding tasks.` }) +
-    `<div class="list">${body}</div>`;
+    (results.length ? `<div class="list" id="list"></div>` + listFoot() : `<div class="empty"><p>Nothing matched “${esc(state.query)}”.</p></div>`);
+
+  if (results.length)
+    mountList(
+      results,
+      ({ kind, item }) => (kind === "q" ? questionRow(item, state.query) : codingRow(item, state.query, true)),
+      results.map(({ kind, item }) => kind + item.n)
+    );
 }
 
 function renderGuide() {
@@ -520,14 +576,19 @@ function bind() {
       return;
     }
 
+    const more = e.target.closest("#more");
+    if (more) {
+      appendBatch();
+      return;
+    }
+
     const expand = e.target.closest("[data-expand]");
     if (expand) {
       const all = expand.dataset.expand === "all";
+      state.listIds.forEach((id) => (all ? state.open.add(id) : state.open.delete(id)));
       $$(".item").forEach((row) => {
         row.dataset.open = String(all);
         $(".item-head", row)?.setAttribute("aria-expanded", String(all));
-        if (all) state.open.add(row.dataset.id);
-        else state.open.delete(row.dataset.id);
       });
       return;
     }

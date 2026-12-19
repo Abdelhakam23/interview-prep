@@ -34,8 +34,6 @@ A study site for a Middle React Developer interview: 153 theory questions with a
 
 Topics: JavaScript & TypeScript, Browser & Web, React, State & Data, Next.js, HTML & CSS, Testing, Accessibility, Performance, Architecture & Security, Craft & AI, Behavioural, Scenarios.
 
-Each question carries a small code such as `T4` or `S2`. It points at the requirement line in the role the questions were written for, so a topic can be traced back to the job description.
-
 ## Features
 
 - **Search** across every question, answer, and solution. Press `/` to focus it, `Esc` to clear.
