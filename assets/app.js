@@ -138,10 +138,13 @@ function codeBlock(code) {
   </div>`;
 }
 
+const LINK_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5a4.5 4.5 0 0 0 6.4 0l2.1-2.1a4.5 4.5 0 0 0-6.4-6.4l-1.1 1.1"/><path d="M13.5 10.5a4.5 4.5 0 0 0-6.4 0l-2.1 2.1a4.5 4.5 0 0 0 6.4 6.4l1.1-1.1"/></svg>`;
+
 function answerTools(id) {
   return `<div class="answer-tools">
     <button class="copy-quiet" type="button" data-copy-q="${id}">${COPY_ICON}Copy question</button>
     <button class="copy-quiet" type="button" data-copy-a="${id}">${COPY_ICON}Copy answer</button>
+    <button class="copy-quiet" type="button" data-copy-link="${id}">${LINK_ICON}Copy link</button>
   </div>`;
 }
 
@@ -478,6 +481,23 @@ function renderRail() {
   $("#topics").innerHTML = topics.join("") + extra;
 
   $$(".topnav a").forEach((a) => a.setAttribute("aria-current", a.dataset.nav === state.view));
+  renderPicker();
+}
+
+function renderPicker() {
+  const sel = $("#topic-select");
+  if (!sel) return;
+  const value = state.view === "coding" ? "coding" : state.view === "guide" ? "guide" : state.cat === "all" ? "all" : "c/" + state.cat;
+  const count = (id) => state.questions.filter((q) => q.cat === id).length;
+  sel.innerHTML =
+    `<optgroup label="Topics">` +
+    `<option value="all">All questions (${state.questions.length})</option>` +
+    state.categories.map((c) => `<option value="c/${c.id}">${esc(c.name)} (${count(c.id)})</option>`).join("") +
+    `</optgroup><optgroup label="Practice">` +
+    `<option value="coding">Coding tasks (${state.coding.length})</option>` +
+    `<option value="guide">Redux, Query, Zustand guide</option>` +
+    `</optgroup>`;
+  sel.value = value;
 }
 
 function route() {
@@ -503,7 +523,18 @@ function route() {
     renderQuestions();
   }
   renderRail();
-  window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+  const anchor = /^([qc]\d+)$/.exec(hash);
+  if (!(anchor && openAnchor(anchor[1]))) window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+}
+
+function openAnchor(id) {
+  const row = ensureRow(id);
+  if (!row) return false;
+  state.open.add(id);
+  row.dataset.open = "true";
+  $(".item-head", row)?.setAttribute("aria-expanded", "true");
+  row.scrollIntoView({ block: "start" });
+  return true;
 }
 
 function setStudied(n, value) {
@@ -553,6 +584,12 @@ function bind() {
     if (copyAnswer) {
       const text = copyText(copyAnswer.dataset.copyA);
       if (text) writeClipboard(text.answer);
+      return;
+    }
+
+    const copyLink = e.target.closest("[data-copy-link]");
+    if (copyLink) {
+      writeClipboard(location.origin + location.pathname + "#" + copyLink.dataset.copyLink);
       return;
     }
 
@@ -619,6 +656,11 @@ function bind() {
       state.query = value;
       route();
     }, 140);
+  });
+
+  $("#topic-select").addEventListener("change", (e) => {
+    const value = e.target.value;
+    location.hash = value === "all" ? "#/" : "#/" + value;
   });
 
   $("#theme").addEventListener("click", () => {
