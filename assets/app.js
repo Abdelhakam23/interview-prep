@@ -124,17 +124,62 @@ function codeLang(code) {
   return "js";
 }
 
+const COPY_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M6 15V6a2 2 0 0 1 2-2h8"/></svg>`;
+
 function codeBlock(code) {
   return `<div class="code">
     <div class="code-top">
       <span class="code-lang">${codeLang(code)}</span>
-      <button class="copy" type="button" data-copy>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M6 15V6a2 2 0 0 1 2-2h8"/></svg>
-        Copy
-      </button>
+      <button class="copy" type="button" data-copy>${COPY_ICON}Copy</button>
     </div>
     <pre><code>${highlight(code)}</code></pre>
   </div>`;
+}
+
+function answerTools(id) {
+  return `<div class="answer-tools">
+    <button class="copy-quiet" type="button" data-copy-q="${id}">${COPY_ICON}Copy question</button>
+    <button class="copy-quiet" type="button" data-copy-a="${id}">${COPY_ICON}Copy answer</button>
+  </div>`;
+}
+
+function answerText(blocks) {
+  return blocks
+    .map((b) => {
+      if (b.type === "code") return "```" + codeLang(b.code) + "\n" + b.code + "\n```";
+      if (b.type === "qa") return b.q + "\n" + b.a;
+      return b.text || "";
+    })
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+function codingBlocks(c) {
+  return [
+    ...(c.blocks || []),
+    ...(c.followups || []).flatMap((f) => [
+      { type: "p", text: "Follow-up: " + f.text },
+      ...(f.blocks || []),
+    ]),
+  ];
+}
+
+function copyText(id) {
+  const isQuestion = id.startsWith("q");
+  const n = Number(id.slice(1));
+  const item = isQuestion ? state.questions.find((q) => q.n === n) : state.coding.find((c) => c.n === n);
+  if (!item) return null;
+  return {
+    question: isQuestion ? item.q : item.title,
+    answer: answerText(isQuestion ? item.blocks : codingBlocks(item)),
+  };
+}
+
+function writeClipboard(text) {
+  navigator.clipboard
+    .writeText(text)
+    .then(() => toast("Copied to clipboard"))
+    .catch(() => toast("Copy failed"));
 }
 
 function prose(blocks) {
@@ -153,10 +198,11 @@ function diffBadge(d) {
 }
 
 function questionRow(q, query) {
-  const open = state.open.has("q" + q.n);
+  const id = "q" + q.n;
+  const open = state.open.has(id);
   const studied = state.studied.has(q.n);
-  return `<article class="item" data-id="q${q.n}" data-open="${open}" data-studied="${studied}">
-    <button class="item-head" type="button" aria-expanded="${open}" data-toggle="q${q.n}">
+  return `<article class="item" data-id="${id}" data-open="${open}" data-studied="${studied}">
+    <div class="item-head" role="button" tabindex="0" aria-expanded="${open}" data-toggle="${id}">
       <span class="item-n">${String(q.n).padStart(2, "0")}</span>
       <span class="item-body">
         <span class="item-q">${mark(q.q, query)}</span>
@@ -166,27 +212,21 @@ function questionRow(q, query) {
         </span>
       </span>
       <span class="item-side">
-        <span class="studied" role="checkbox" aria-checked="${studied}" aria-label="Mark studied" tabindex="0" data-studied-btn="${q.n}">
+        <button class="studied" type="button" aria-pressed="${studied}" aria-label="Mark studied" data-studied-btn="${q.n}">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
-        </span>
+        </button>
         <span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
       </span>
-    </button>
-    <div class="answer"><div class="answer-in"><div class="answer-pad"><div class="prose">${prose(q.blocks)}</div></div></div></div>
+    </div>
+    <div class="answer"><div class="answer-in"><div class="answer-pad">${answerTools(id)}<div class="prose">${prose(q.blocks)}</div></div></div></div>
   </article>`;
 }
 
 function codingRow(c, query, badge) {
-  const open = state.open.has("c" + c.n);
-  const body = [
-    ...(c.blocks || []),
-    ...(c.followups || []).flatMap((f) => [
-      { type: "p", text: "Follow-up: " + f.text },
-      ...(f.blocks || []),
-    ]),
-  ];
-  return `<article class="item" data-id="c${c.n}" data-open="${open}">
-    <button class="item-head" type="button" aria-expanded="${open}" data-toggle="c${c.n}">
+  const id = "c" + c.n;
+  const open = state.open.has(id);
+  return `<article class="item" data-id="${id}" data-open="${open}">
+    <div class="item-head" role="button" tabindex="0" aria-expanded="${open}" data-toggle="${id}">
       <span class="item-n">${String(c.n).padStart(2, "0")}</span>
       <span class="item-body">
         <span class="item-q">${mark(c.title, query)}</span>
@@ -199,8 +239,8 @@ function codingRow(c, query, badge) {
       <span class="item-side">
         <span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
       </span>
-    </button>
-    <div class="answer"><div class="answer-in"><div class="answer-pad"><div class="prose">${prose(body)}</div></div></div></div>
+    </div>
+    <div class="answer"><div class="answer-in"><div class="answer-pad">${answerTools(id)}<div class="prose">${prose(codingBlocks(c))}</div></div></div></div>
   </article>`;
 }
 
@@ -257,6 +297,17 @@ function filteredQuestions() {
   });
 }
 
+function topicProgress() {
+  const list = state.questions.filter((q) => q.cat === state.cat);
+  const done = list.filter((q) => state.studied.has(q.n)).length;
+  return `${done} of ${list.length} studied`;
+}
+
+function renderTopicProgress() {
+  const el = $("#cat-progress");
+  if (el) el.textContent = topicProgress();
+}
+
 function renderQuestions() {
   const cat = state.categories.find((c) => c.id === state.cat);
   const list = filteredQuestions();
@@ -266,7 +317,7 @@ function renderQuestions() {
     : "Everything a Middle React interview tends to ask, with a plain answer under each question. Open one, read it, mark it studied, move on.";
 
   const meta = cat
-    ? `<span><i></i>${list.length} questions</span><span><i></i>answers included</span>`
+    ? `<span><i></i>${list.length} questions</span><span><i></i><span id="cat-progress">${topicProgress()}</span></span>`
     : `<span><i></i>${state.questions.length} theory questions</span><span><i></i>${state.coding.length} coding tasks</span><span><i></i>1 guide</span>`;
 
   const body = list.length
@@ -351,7 +402,7 @@ function renderGuide() {
 
 function renderRail() {
   const total = state.questions.length;
-  const done = [...state.studied].filter((n) => n >= 1 && n <= total).length;
+  const done = state.questions.filter((q) => state.studied.has(q.n)).length;
   $("#done-count").textContent = done;
   $("#total-count").textContent = "/" + total;
   $("#done-bar").style.width = total ? (done / total) * 100 + "%" : "0%";
@@ -405,40 +456,55 @@ function setStudied(n, value) {
   const row = $(`.item[data-id="q${n}"]`);
   if (row) {
     row.dataset.studied = String(value);
-    $(".studied", row)?.setAttribute("aria-checked", String(value));
+    $(".studied", row)?.setAttribute("aria-pressed", String(value));
   }
   renderRail();
+  renderTopicProgress();
+}
+
+function toggleItem(head) {
+  const id = head.dataset.toggle;
+  const row = head.closest(".item");
+  const open = row.dataset.open !== "true";
+  row.dataset.open = String(open);
+  head.setAttribute("aria-expanded", String(open));
+  if (open) state.open.add(id);
+  else state.open.delete(id);
 }
 
 function bind() {
   document.addEventListener("click", (e) => {
-    const toggle = e.target.closest("[data-toggle]");
-    if (toggle) {
-      const id = toggle.dataset.toggle;
-      const row = toggle.closest(".item");
-      const open = row.dataset.open !== "true";
-      row.dataset.open = String(open);
-      toggle.setAttribute("aria-expanded", String(open));
-      if (open) state.open.add(id);
-      else state.open.delete(id);
+    const studiedBtn = e.target.closest("[data-studied-btn]");
+    if (studiedBtn) {
+      const n = Number(studiedBtn.dataset.studiedBtn);
+      setStudied(n, !state.studied.has(n));
       return;
     }
 
-    const studiedBtn = e.target.closest("[data-studied-btn]");
-    if (studiedBtn) {
-      e.stopPropagation();
-      const n = Number(studiedBtn.dataset.studiedBtn);
-      setStudied(n, !state.studied.has(n));
+    const copyQuestion = e.target.closest("[data-copy-q]");
+    if (copyQuestion) {
+      const text = copyText(copyQuestion.dataset.copyQ);
+      if (text) writeClipboard(text.question);
+      return;
+    }
+
+    const copyAnswer = e.target.closest("[data-copy-a]");
+    if (copyAnswer) {
+      const text = copyText(copyAnswer.dataset.copyA);
+      if (text) writeClipboard(text.answer);
+      return;
+    }
+
+    const toggle = e.target.closest("[data-toggle]");
+    if (toggle) {
+      toggleItem(toggle);
       return;
     }
 
     const copy = e.target.closest("[data-copy]");
     if (copy) {
       const code = copy.closest(".code").querySelector("code");
-      navigator.clipboard
-        .writeText(code.innerText)
-        .then(() => toast("Copied to clipboard"))
-        .catch(() => toast("Copy failed"));
+      writeClipboard(code.innerText);
       return;
     }
 
@@ -473,10 +539,9 @@ function bind() {
       route();
       $("#q").blur();
     }
-    if ((e.key === "Enter" || e.key === " ") && document.activeElement?.matches("[data-studied-btn]")) {
+    if ((e.key === "Enter" || e.key === " ") && document.activeElement?.matches("[data-toggle]")) {
       e.preventDefault();
-      const n = Number(document.activeElement.dataset.studiedBtn);
-      setStudied(n, !state.studied.has(n));
+      toggleItem(document.activeElement);
     }
   });
 

@@ -193,6 +193,10 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .copy{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#a8a294;padding:3px 8px;border-radius:6px;transition:color .2s,background-color .2s}
 .copy:hover{color:#efeade;background:rgba(255,255,255,.07)}
 .copy svg{width:12px;height:12px}
+.answer-tools{display:flex;align-items:center;gap:2px;margin:0 0 10px -8px}
+.copy-quiet{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-3);padding:3px 8px;border-radius:6px;transition:color .2s,background-color .2s}
+.copy-quiet:hover{color:var(--ink);background:var(--rule-2)}
+.copy-quiet svg{width:12px;height:12px}
 .code pre{margin:0;padding:15px 16px 17px;overflow:auto;scrollbar-width:thin}
 .code pre::-webkit-scrollbar{height:8px}
 .code pre::-webkit-scrollbar-thumb{background:#3a362c;border-radius:4px}
@@ -246,7 +250,9 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 @media (max-width:980px){
   .shell{grid-template-columns:1fr;gap:0}
   .rail{min-width:0;position:static;max-height:none;overflow:visible;padding:22px 0 0;border-bottom:1px solid var(--rule-2);margin-bottom:10px}
-  .progress{display:none}
+  .progress{display:flex;align-items:center;gap:14px;padding:0 0 14px;border-bottom:0;margin-bottom:0}
+  .progress-head{flex:1;margin-bottom:0}
+  .progress-bar{width:96px;flex:none}
   .topics{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:14px;scrollbar-width:none;max-width:100%}
   .topics::-webkit-scrollbar{display:none}
   .topics .group{display:none}
