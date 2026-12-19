@@ -212,8 +212,9 @@ function questionRow(q, query) {
         </span>
       </span>
       <span class="item-side">
-        <button class="studied" type="button" aria-pressed="${studied}" aria-label="Mark studied" data-studied-btn="${q.n}">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+        <button class="studied" type="button" aria-pressed="${studied}" aria-label="${studied ? "Studied" : "Mark studied"}" data-studied-btn="${q.n}">
+          <span class="studied-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+          <span class="studied-label">${studied ? "Studied" : "Mark studied"}</span>
         </button>
         <span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
       </span>
@@ -456,7 +457,11 @@ function setStudied(n, value) {
   const row = $(`.item[data-id="q${n}"]`);
   if (row) {
     row.dataset.studied = String(value);
-    $(".studied", row)?.setAttribute("aria-pressed", String(value));
+    const btn = $(".studied", row);
+    btn?.setAttribute("aria-pressed", String(value));
+    btn?.setAttribute("aria-label", value ? "Studied" : "Mark studied");
+    const label = $(".studied-label", row);
+    if (label) label.textContent = value ? "Studied" : "Mark studied";
   }
   renderRail();
   renderTopicProgress();

@@ -168,9 +168,11 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .chev{width:26px;height:26px;display:grid;place-items:center;color:var(--ink-3);transition:transform .3s cubic-bezier(.22,.61,.36,1),color .2s}
 .chev svg{width:15px;height:15px}
 .item[data-open="true"] .chev{transform:rotate(180deg);color:var(--accent)}
-.studied{width:26px;height:26px;border-radius:50%;border:1px solid var(--rule);display:grid;place-items:center;color:transparent;transition:all .2s;flex:none}
+.studied{width:26px;height:26px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink-3) 45%,transparent);display:grid;place-items:center;color:transparent;transition:all .2s;flex:none}
 .studied:hover{border-color:var(--accent);color:var(--ink-3)}
+.studied-mark{display:grid;place-items:center}
 .studied svg{width:13px;height:13px;stroke-width:2.2}
+.studied-label{display:none}
 .item[data-studied="true"] .studied{background:var(--accent-2);border-color:var(--accent-2);color:#1b1a15}
 .item[data-studied="true"] .item-n{color:var(--accent)}
 
@@ -274,6 +276,19 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
   .view-head h1{font-size:31px}
   .item-q{font-size:17.5px}
   .toolbar{top:66px}
+}
+@media (max-width:640px){
+  .item-head{grid-template-columns:30px minmax(0,1fr) 26px}
+  .item-n{grid-area:1/1}
+  .item-body{grid-area:1/2}
+  .item-side{display:contents}
+  .chev{grid-area:1/3;align-self:start;margin-top:2px}
+  .studied{grid-area:2/2/3/4;justify-self:start;margin-top:14px;width:auto;height:44px;padding:0 16px 0 13px;border-radius:99px;display:inline-flex;align-items:center;gap:9px;background:var(--surface);color:var(--ink-2);border-color:color-mix(in srgb,var(--ink-3) 55%,transparent);font-family:var(--sans);font-size:13px;font-weight:500;-webkit-tap-highlight-color:transparent}
+  .studied-mark{width:19px;height:19px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ink-3) 70%,transparent);flex:none;color:transparent}
+  .studied svg{width:12px;height:12px}
+  .studied-label{display:block;line-height:1}
+  .item[data-studied="true"] .studied{border-color:var(--accent-2)}
+  .item[data-studied="true"] .studied-mark{border-color:transparent;color:#1b1a15}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
