@@ -330,13 +330,35 @@ const CAT_DESC = {
   scenario: "Open-ended tasks: build this, fix this, refactor this. The same shape as the live round.",
 };
 
-function head({ eyebrow, title, sub, meta }) {
-  return `<header class="view-head">
-    ${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ""}
-    <h1>${title}</h1>
-    ${sub ? `<p>${sub}</p>` : ""}
-    ${meta ? `<div class="view-meta">${meta}</div>` : ""}
+function head({ eyebrow, title, sub, meta, aside }) {
+  return `<header class="view-head${aside ? " has-aside" : ""}">
+    <div class="view-head-text">
+      ${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ""}
+      <h1>${title}</h1>
+      ${sub ? `<p>${sub}</p>` : ""}
+      ${meta ? `<div class="view-meta">${meta}</div>` : ""}
+    </div>
+    ${aside ? `<div class="view-aside">${aside}</div>` : ""}
   </header>`;
+}
+
+function jumpIn() {
+  const rows = [
+    ["#/test", "Test me", "One at a time, answer hidden", state.questions.length],
+    ["#/coding", "Coding tasks", "Easy to hard, with solutions", state.coding.length],
+    ["#/guide", "Redux, Query, Zustand", "Where each kind of state belongs", "Guide"],
+  ];
+  return `<div class="jump">
+    <p class="label">Jump in</p>
+    ${rows
+      .map(
+        ([href, name, note, count]) => `<a class="jump-row" href="${href}">
+      <span class="jump-text"><span class="jump-name">${esc(name)}</span><span class="jump-note">${esc(note)}</span></span>
+      <span class="jump-n">${esc(count)}</span>
+    </a>`
+      )
+      .join("")}
+  </div>`;
 }
 
 function toolbar(count) {
@@ -467,7 +489,7 @@ function renderQuestions() {
     : `<span><i></i>${state.questions.length} theory questions</span><span><i></i>${state.coding.length} coding tasks</span><span><i></i>1 guide</span>`;
 
   $("#main").innerHTML =
-    head({ eyebrow: cat ? "Topic" : "Middle React Developer", title, sub, meta }) +
+    head({ eyebrow: cat ? "Topic" : "Middle React Developer", title, sub, meta, aside: cat ? "" : jumpIn() }) +
     resumeBar() +
     toolbar(list.length) +
     (list.length ? `<div class="list" id="list"></div>` + listFoot() : `<div class="empty"><p>No question matches that yet.</p></div>`);
@@ -514,7 +536,7 @@ function renderSearch() {
 
 function renderGuide() {
   const parts = state.guide.map((section) => {
-    const h = section.level === 1 ? `<h2 id="${section.id}">${esc(section.title)}</h2>` : `<h3>${esc(section.title)}</h3>`;
+    const h = section.level === 1 ? `<h2 id="${section.id}">${esc(section.title)}</h2>` : `<h3 id="${section.id}">${esc(section.title)}</h3>`;
     const blocks = section.blocks
       .map((b) => {
         if (b.type === "p") return `<p>${esc(b.text)}</p>`;
@@ -643,15 +665,76 @@ function renderRail() {
     <a class="topic" href="#/guide" aria-current="${state.view === "guide"}"><span class="topic-name">Redux, Query, Zustand</span><span class="topic-n">Guide</span></a>
     <a class="topic" href="#/test" aria-current="${state.view === "test"}"><span class="topic-name">Test me</span><span class="topic-n">Quiz</span></a>`;
 
-  $("#topics").innerHTML = topics.join("") + extra;
+  $("#rail").dataset.view = state.view;
+  $("#topics").innerHTML = state.view === "guide" ? guideTopics() : topics.join("") + extra;
 
   $$(".topnav a").forEach((a) => a.setAttribute("aria-current", a.dataset.nav === state.view));
   renderPicker();
 }
 
+function guideTopics() {
+  return (
+    `<p class="group label">On this page</p>` +
+    state.guide
+      .map(
+        (section) =>
+          `<a class="topic ${section.level === 1 ? "section" : "sub"}" href="#${section.id}" data-guide-jump="${section.id}"><span class="topic-name">${esc(section.title)}</span></a>`
+      )
+      .join("")
+  );
+}
+
+function guidePicker() {
+  const groups = [];
+  for (const section of state.guide) {
+    if (section.level === 1) groups.push({ id: section.id, title: section.title, items: [] });
+    else if (groups.length) groups[groups.length - 1].items.push(section);
+  }
+  return groups
+    .map((group) => {
+      const items = group.items.length ? group.items : [group];
+      return `<optgroup label="${esc(group.title)}">${items
+        .map((item) => `<option value="${item.id}">${esc(item.title)}</option>`)
+        .join("")}</optgroup>`;
+    })
+    .join("");
+}
+
+function setGuideCurrent(id) {
+  const row = $(`[data-guide-jump="${id}"]`);
+  if (!row || row.getAttribute("aria-current") === "true") return;
+  $$("[data-guide-jump]").forEach((el) => el.removeAttribute("aria-current"));
+  row.setAttribute("aria-current", "true");
+  const index = state.guide.findIndex((section) => section.id === id);
+  const parent = state.guide[index]?.level === 2 ? state.guide.slice(0, index).reverse().find((section) => section.level === 1) : null;
+  if (parent) $(`[data-guide-jump="${parent.id}"]`)?.setAttribute("aria-current", "true");
+}
+
+function jumpToGuide(id) {
+  const target = $("#" + id);
+  if (!target) return;
+  target.scrollIntoView({ behavior: "smooth", block: "start" });
+  setGuideCurrent(id);
+}
+
+function spyGuide() {
+  if (state.view !== "guide") return;
+  const heads = $$(".guide [id]");
+  let current = heads[0];
+  for (const head of heads) if (head.getBoundingClientRect().top < 96) current = head;
+  if (current) setGuideCurrent(current.id);
+}
+
 function renderPicker() {
   const sel = $("#topic-select");
   if (!sel) return;
+  const label = $(".topic-pick .label");
+  if (label) label.textContent = state.view === "guide" ? "Section" : "Topic";
+  if (state.view === "guide") {
+    sel.innerHTML = guidePicker();
+    sel.value = sel.options[0]?.value || "";
+    return;
+  }
   const value = state.view === "coding" ? "coding" : state.view === "guide" ? "guide" : state.view === "test" ? "test" : state.cat === "all" ? "all" : "c/" + state.cat;
   sel.innerHTML =
     `<optgroup label="Topics">` +
@@ -693,6 +776,7 @@ function route() {
     renderQuestions();
   }
   renderRail();
+  if (state.view === "guide") spyGuide();
   if (!(anchor && openAnchor(anchor[1]))) window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
 }
 
@@ -756,6 +840,13 @@ function toggleItem(head) {
 
 function bind() {
   document.addEventListener("click", (e) => {
+    const jump = e.target.closest("[data-guide-jump]");
+    if (jump) {
+      e.preventDefault();
+      jumpToGuide(jump.dataset.guideJump);
+      return;
+    }
+
     const reveal = e.target.closest("[data-test-reveal]");
     if (reveal) {
       test.revealed = true;
@@ -895,6 +986,10 @@ function bind() {
 
   $("#topic-select").addEventListener("change", (e) => {
     const value = e.target.value;
+    if (state.view === "guide") {
+      jumpToGuide(value);
+      return;
+    }
     location.hash = value === "all" ? "#/" : "#/" + value;
   });
 
@@ -911,6 +1006,16 @@ function bind() {
     }
     route();
   });
+
+  let spyFrame = 0;
+  window.addEventListener(
+    "scroll",
+    () => {
+      cancelAnimationFrame(spyFrame);
+      spyFrame = requestAnimationFrame(spyGuide);
+    },
+    { passive: true }
+  );
 }
 
 async function load(path) {
