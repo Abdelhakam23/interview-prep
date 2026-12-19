@@ -185,7 +185,13 @@ function copyText(id) {
 
 function questionAndAnswer(button) {
   const row = button.closest(".item");
-  const answer = $$(".prose > *", row).map((block) => ($("pre code, figcaption", block) || block).textContent);
+  const answer = $$(".prose > *", row).map((block) => {
+    const code = $("pre code", block);
+    if (code) return "```\n" + code.textContent + "\n```";
+    const text = ($("figcaption", block) || block).cloneNode(true);
+    for (const inline of $$("code", text)) inline.replaceWith("`" + inline.textContent + "`");
+    return text.textContent;
+  });
   return [$(".item-q", row).textContent, ...answer].join("\n\n");
 }
 
