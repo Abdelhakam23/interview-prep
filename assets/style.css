@@ -287,6 +287,17 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .test-list a:hover{background:var(--rule-2);color:var(--ink)}
 .test-list .n{font-family:var(--mono);font-size:11px;color:var(--ink-3);padding-top:5px;flex:none}
 
+/* ---------- not found ---------- */
+.nf{max-width:1180px;margin:0 auto;padding:88px 28px 140px}
+.nf .eyebrow{margin-bottom:16px}
+.nf h1{font-family:var(--display);font-weight:400;font-size:58px;line-height:1.05;letter-spacing:-.01em;margin-bottom:14px}
+.nf p{font-family:var(--serif);font-size:18px;line-height:1.65;color:var(--ink-2);max-width:54ch}
+.nf-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+@media (max-width:600px){
+  .nf{padding:60px 16px 110px}
+  .nf h1{font-size:38px}
+}
+
 /* ---------- misc ---------- */
 .empty{padding:70px 0;text-align:center;color:var(--ink-3)}
 .empty p{font-family:var(--serif);font-size:18px}
