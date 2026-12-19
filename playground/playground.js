@@ -251,9 +251,15 @@ function tsRequest(type, payload) {
   });
 }
 
-function shortSignature(text) {
+function shortSignature(entry) {
+  const text = (entry.signature || "").replace(/^\([^)]*\)\s*/, "");
   if (!text) return "";
-  return text.replace(/^\([^)]*\)\s*/, "");
+  if (entry.kind === "method" || entry.kind === "function" || entry.kind === "local function") {
+    const close = text.lastIndexOf("): ");
+    return close === -1 ? "" : "\u2192 " + text.slice(close + 3);
+  }
+  const colon = text.indexOf(": ");
+  return colon === -1 ? text : text.slice(colon + 2);
 }
 
 function docPanel(signature, doc, tags) {
@@ -297,7 +303,7 @@ function completionOption(entry, pos, text) {
   return {
     label: entry.name,
     type: KIND_TYPES[entry.kind] || "variable",
-    detail: shortSignature(entry.signature),
+    detail: shortSignature(entry),
     info: () => completionInfo(entry, pos, text)
   };
 }
