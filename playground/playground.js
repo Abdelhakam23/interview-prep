@@ -45,19 +45,11 @@ console.log("paid total:", paidTotal(orders));
 `
 };
 
-const PRELUDE = `declare var console: { log(...data: unknown[]): void; warn(...data: unknown[]): void; error(...data: unknown[]): void };
-declare function setTimeout(handler: (...args: unknown[]) => void, timeout?: number): number;
-declare function clearTimeout(id?: number): void;
-declare function setInterval(handler: (...args: unknown[]) => void, timeout?: number): number;
-declare function clearInterval(id?: number): void;`;
-
-const WORKER_SOURCE = `
-function describe(value) {
-  if (value === null) return "null";
-  if (value === undefined) return "undefined";
-  if (typeof value === "string") return value;
-  if (value instanceof Error) return value.name + ": " + value.message;
-  return String(value);
+const HELPERS = `
+function describe(error) {
+  if (!error) return "Unknown error";
+  if (typeof error === "string") return error;
+  return (error.name || "Error") + ": " + (error.message || String(error));
 }
 
 function fmt(value, depth, seen) {
@@ -68,7 +60,8 @@ function fmt(value, depth, seen) {
   if (type === "number" || type === "boolean" || type === "bigint") return String(value);
   if (type === "symbol") return value.toString();
   if (type === "function") return "f " + (value.name || "anonymous") + "()";
-  if (value instanceof Error) return value.name + ": " + value.message;
+  if (value instanceof Error) return describe(value);
+  if (value.nodeType === 1) return "<" + value.tagName.toLowerCase() + ">";
   if (seen.indexOf(value) !== -1) return "[Circular]";
   if (depth > 4) return Array.isArray(value) ? "[Array]" : "[Object]";
   seen = seen.concat([value]);
@@ -95,15 +88,21 @@ function fmt(value, depth, seen) {
   return name + "{" + body + "}";
 }
 
-["log", "warn", "error"].forEach(function (name) {
-  self.console[name] = function () {
-    var args = [].slice.call(arguments).map(function (item) { return fmt(item, 0, []); });
-    self.postMessage({ level: name, text: args.join(" ") });
-  };
-});
+function collectConsole(print) {
+  ["log", "warn", "error"].forEach(function (name) {
+    console[name] = function () {
+      var args = [].slice.call(arguments).map(function (item) { return fmt(item, 0, []); });
+      print(name, args.join(" "));
+    };
+  });
+}
+`;
+
+const WORKER_SOURCE = HELPERS + `
+collectConsole(function (level, text) { self.postMessage({ level: level, text: text }); });
 
 self.onerror = function (message, source, line, column, error) {
-  self.postMessage({ level: "error", text: error ? error.name + ": " + error.message : String(message) });
+  self.postMessage({ level: "error", text: error ? describe(error) : String(message) });
   return true;
 };
 
@@ -121,34 +120,62 @@ self.onmessage = function (event) {
 };
 `;
 
-const BOOTSTRAP = `<!doctype html><html><head><meta charset="utf-8"><script>
+const BOOTSTRAP = `<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0}
+body{padding:8px;font-family:system-ui,sans-serif;font-size:13px;color:#1b1a15;background:#fff}
+</style><script>
 (function () {
+  ${HELPERS}
+
   var worker = null;
   var blobUrl = null;
 
   function send(level, text) { parent.postMessage({ pg: true, level: level, text: text }, "*"); }
 
-  function stop() {
+  function stopWorker() {
     if (worker) { worker.terminate(); worker = null; }
     if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+  }
+
+  function runHere(code) {
+    collectConsole(send);
+    window.onerror = function (message, source, line, column, error) {
+      send("error", error ? describe(error) : String(message));
+      return true;
+    };
+    window.addEventListener("unhandledrejection", function (event) {
+      send("error", "Unhandled rejection: " + describe(event.reason));
+    });
+    try {
+      (0, eval)(code);
+    } catch (error) {
+      send("error", describe(error));
+    }
+    setTimeout(function () { send("done", ""); }, 40);
+  }
+
+  function runInWorker(code) {
+    blobUrl = URL.createObjectURL(new Blob([${JSON.stringify(WORKER_SOURCE)}], { type: "text/javascript" }));
+    worker = new Worker(blobUrl);
+    worker.onmessage = function (message) { send(message.data.level, message.data.text); };
+    worker.onerror = function (error) { send("error", error.message || "Script error"); };
+    worker.postMessage({ code: code });
   }
 
   window.addEventListener("message", function (event) {
     var data = event.data;
     if (!data) return;
-    if (data.pgStop === true) { stop(); return; }
+    if (data.pgStop === true) { stopWorker(); return; }
     if (data.pgRun !== true) return;
-    stop();
-    blobUrl = URL.createObjectURL(new Blob([${JSON.stringify(WORKER_SOURCE)}], { type: "text/javascript" }));
-    worker = new Worker(blobUrl);
-    worker.onmessage = function (message) { send(message.data.level, message.data.text); };
-    worker.onerror = function (error) { send("error", error.message || "Script error"); };
-    worker.postMessage({ code: data.code });
+    stopWorker();
+    if (data.useDom) { runHere(data.code); } else { runInWorker(data.code); }
   });
 
   send("ready", "");
 })();
 <\/script></head><body></body></html>`;
+
+const DOM_USAGE = /\b(document|window|alert|confirm|prompt|localStorage|sessionStorage|navigator|location|fetch|XMLHttpRequest|requestAnimationFrame|MutationObserver|IntersectionObserver|getComputedStyle|history)\b/;
 
 const editorEl = document.getElementById("editor");
 const outEl = document.getElementById("out");
@@ -279,7 +306,7 @@ window.addEventListener("message", (event) => {
   const data = event.data;
   if (!data || data.pg !== true) return;
   if (data.level === "ready") {
-    if (frame) frame.contentWindow.postMessage({ pgRun: true, code: pending }, "*");
+    if (frame) frame.contentWindow.postMessage({ pgRun: true, code: pending, useDom: DOM_USAGE.test(pending) }, "*");
     return;
   }
   if (data.level === "done") {
@@ -314,7 +341,7 @@ async function typeCheck(ts, code) {
   const options = {
     target: ts.ScriptTarget.ES2020,
     module: ts.ModuleKind.CommonJS,
-    lib: ["lib.es2020.d.ts"],
+    lib: ["lib.es2020.d.ts", "lib.dom.d.ts"],
     strict: true,
     noEmit: true,
     skipLibCheck: true
@@ -332,8 +359,8 @@ async function typeCheck(ts, code) {
   }
 
   await loadLib("lib.es2020.d.ts");
+  await loadLib("lib.dom.d.ts");
   files.set("snippet.ts", code);
-  files.set("globals.d.ts", PRELUDE);
 
   const host = {
     getSourceFile: (name) => (files.has(name) ? ts.createSourceFile(name, files.get(name), options.target, true) : undefined),
@@ -348,7 +375,7 @@ async function typeCheck(ts, code) {
     getNewLine: () => "\n"
   };
 
-  const program = ts.createProgram(["snippet.ts", "globals.d.ts"], options, host);
+  const program = ts.createProgram(["snippet.ts"], options, host);
   return ts.getPreEmitDiagnostics(program)
     .filter((diag) => diag.file && diag.file.fileName === "snippet.ts")
     .map((diag) => formatDiag(ts, diag));

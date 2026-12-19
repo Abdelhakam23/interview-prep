@@ -55,16 +55,18 @@
     </div>
   </div>
 
-  <div class="pg-editor" id="editor" aria-label="Code editor"></div>
+  <div class="pg-grid">
+    <div class="pg-editor" id="editor" aria-label="Code editor"></div>
 
-  <section class="pg-out-wrap" aria-label="Output">
-    <div class="pg-out-head">
-      <span class="pg-out-title">Output</span>
-      <span class="pg-status" id="status"></span>
-      <button type="button" class="btn-quiet btn-clear" id="clear">Clear</button>
-    </div>
-    <div class="pg-out" id="out" role="log" aria-live="polite"></div>
-  </section>
+    <section class="pg-out-wrap" aria-label="Output">
+      <div class="pg-out-head">
+        <span class="pg-out-title">Output</span>
+        <span class="pg-status" id="status"></span>
+        <button type="button" class="btn-quiet btn-clear" id="clear">Clear</button>
+      </div>
+      <div class="pg-out" id="out" role="log" aria-live="polite"></div>
+    </section>
+  </div>
 
   <div class="pg-sandbox" id="sandbox" aria-hidden="true"></div>
 </main>

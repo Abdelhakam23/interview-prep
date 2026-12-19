@@ -18,14 +18,15 @@
 .btn-quiet[disabled]{opacity:.45;cursor:default}
 .btn-clear{height:26px;padding:0 10px;border-radius:7px;font-size:11.5px;letter-spacing:.02em}
 
-.pg-editor{height:min(50vh,400px);border:1px solid var(--code-rule);border-radius:12px;background:var(--code-bg);overflow:hidden;box-shadow:var(--shadow)}
+.pg-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch;margin-top:0}
+.pg-editor{height:min(62vh,520px);border:1px solid var(--code-rule);border-radius:12px;background:var(--code-bg);overflow:hidden;box-shadow:var(--shadow)}
 .pg-editor .cm-editor{height:100%}
 
-.pg-out-wrap{margin-top:16px;border:1px solid var(--rule);border-radius:12px;background:var(--surface);overflow:hidden;box-shadow:var(--shadow)}
+.pg-out-wrap{border:1px solid var(--rule);border-radius:12px;background:var(--surface);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0;height:min(62vh,520px)}
 .pg-out-head{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--rule-2)}
 .pg-out-title{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
 .pg-status{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-left:auto}
-.pg-out{min-height:132px;max-height:min(34vh,300px);overflow:auto;padding:12px 14px;font-family:var(--mono);font-size:12.5px;line-height:1.72;color:var(--ink-2)}
+.pg-out{flex:1;min-height:0;overflow:auto;padding:12px 14px;font-family:var(--mono);font-size:12.5px;line-height:1.72;color:var(--ink-2)}
 .pg-line{white-space:pre-wrap;word-break:break-word}
 .pg-warn{color:var(--med)}
 .pg-error{color:var(--hard)}
@@ -34,6 +35,15 @@
 
 .pg-sandbox{position:absolute;width:0;height:0;overflow:hidden;left:-9999px}
 
+@media (max-width:900px){
+  .pg-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .pg-editor{height:auto;min-height:240px;max-height:62vh}
+  .pg-editor .cm-editor{height:auto;max-height:62vh}
+  .pg-editor .cm-scroller{max-height:62vh}
+  .pg-out-wrap{height:auto}
+  .pg-out{max-height:38vh;min-height:110px}
+}
+
 @media (max-width:760px){
   .pg{padding:22px 16px 70px}
   .pg-head h1{font-size:31px}
@@ -41,9 +51,6 @@
   .pg-bar{margin:16px 0 10px;gap:10px}
   .pg-actions{width:100%}
   .btn-run{flex:1}
-  .pg-editor{height:auto;min-height:240px;max-height:62vh}
-  .pg-editor .cm-editor{height:auto;max-height:62vh}
-  .pg-editor .cm-scroller{max-height:62vh}
-  .pg-out{min-height:110px;max-height:38vh;font-size:12px}
+  .pg-out{font-size:12px}
   .seg-btn{padding:6px 12px;font-size:12.5px}
 }
