@@ -652,10 +652,7 @@ function route() {
   state.cat = "all";
   const anchor = /^([qc]\d+)$/.exec(hash);
 
-  if (anchor) {
-    state.query = "";
-    $("#q").value = "";
-  } else if (hash.startsWith("c/")) {
+  if (hash.startsWith("c/")) {
     state.cat = hash.slice(2);
   } else if (hash === "coding") {
     state.view = "coding";
@@ -861,7 +858,13 @@ function bind() {
     store.set("ip.theme", next);
   });
 
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", () => {
+    if (/^#?[qc]\d+$/.test(location.hash)) {
+      state.query = "";
+      $("#q").value = "";
+    }
+    route();
+  });
 }
 
 async function load(path) {
