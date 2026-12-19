@@ -650,8 +650,12 @@ function route() {
   const hash = location.hash.replace(/^#\/?/, "");
   state.view = "questions";
   state.cat = "all";
+  const anchor = /^([qc]\d+)$/.exec(hash);
 
-  if (hash.startsWith("c/")) {
+  if (anchor) {
+    state.query = "";
+    $("#q").value = "";
+  } else if (hash.startsWith("c/")) {
     state.cat = hash.slice(2);
   } else if (hash === "coding") {
     state.view = "coding";
@@ -673,7 +677,6 @@ function route() {
     renderQuestions();
   }
   renderRail();
-  const anchor = /^([qc]\d+)$/.exec(hash);
   if (!(anchor && openAnchor(anchor[1]))) window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
 }
 
@@ -683,7 +686,8 @@ function openAnchor(id) {
   state.open.add(id);
   row.dataset.open = "true";
   $(".item-head", row)?.setAttribute("aria-expanded", "true");
-  row.scrollIntoView({ block: "start" });
+  const offset = ($(".topbar")?.offsetHeight || 0) + ($(".toolbar")?.offsetHeight || 0) + 14;
+  window.scrollTo({ top: Math.max(0, row.getBoundingClientRect().top + window.scrollY - offset) });
   return true;
 }
 
