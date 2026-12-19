@@ -222,6 +222,16 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .tok-fn{color:#8fc0d6}
 .tok-type{color:#b8aed4}
 
+/* ---------- figures ---------- */
+.fig{margin:20px 0 8px;max-width:440px}
+.fig svg{width:100%;height:auto;display:block;fill:none;stroke:none}
+.fig-box{fill:var(--surface);stroke:var(--rule);stroke-width:1}
+.fig-box.alt{fill:var(--accent-soft);stroke:var(--accent-2)}
+.fig-t{font-family:var(--sans);font-size:12.5px;font-weight:500;fill:var(--ink)}
+.fig-s{font-family:var(--mono);font-size:10px;fill:var(--ink-3)}
+.fig-line,.fig-arrow{stroke:var(--ink-3);stroke-width:1.1;fill:none}
+.fig figcaption{font-family:var(--serif);font-size:13.5px;line-height:1.55;color:var(--ink-3);margin-top:10px;max-width:52ch}
+
 /* ---------- tables ---------- */
 .gtable{margin:18px 0;border:1px solid var(--rule);border-radius:11px;overflow:hidden;background:var(--surface)}
 .gtable table{width:100%;border-collapse:collapse;font-size:13.5px}

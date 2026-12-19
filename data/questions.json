@@ -70,6 +70,10 @@
 {
 "type": "p",
 "text": "There are two queues that matter. Microtasks (promise callbacks, queueMicrotask) are drained completely after the current task, before anything else. Macrotasks (setTimeout, I/O) run one per turn. Rendering happens between turns, which is why a long synchronous loop freezes the page: the browser never gets a turn to paint."
+},
+{
+"type": "figure",
+"id": "event-loop"
 }
 ]
 },
@@ -748,6 +752,10 @@
 {
 "type": "p",
 "text": "It parses the HTML into the DOM and the CSS into the CSSOM, then combines them into a render tree that holds only the nodes that will actually be drawn. A stylesheet blocks rendering, because the browser will not paint before it can compute styles. A synchronous script blocks parsing, which is why scripts sit at the end of the body or carry defer."
+},
+{
+"type": "figure",
+"id": "render-pipeline"
 },
 {
 "type": "p",

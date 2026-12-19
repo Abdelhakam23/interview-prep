@@ -187,12 +187,77 @@ function writeClipboard(text) {
     .catch(() => toast("Copy failed"));
 }
 
-function prose(blocks) {
+const FIGURES = {
+  "event-loop": `<figure class="fig">
+<svg viewBox="0 0 360 356" role="img" aria-label="The event loop: the call stack, then microtasks, then render, then one macrotask, and back to the stack">
+  <path class="fig-arrow" d="M320 296 H338 V44 H324"/>
+  <path class="fig-arrow" d="M330 38 l-8 6 8 6"/>
+  <text class="fig-s" x="350" y="176" transform="rotate(90 350 176)" text-anchor="middle">next turn</text>
+  <rect class="fig-box" x="20" y="16" width="300" height="56" rx="10"/>
+  <text class="fig-t" x="36" y="40">Call stack</text>
+  <text class="fig-s" x="36" y="57">runs your code, one frame at a time</text>
+  <path class="fig-line" d="M170 72 V94"/>
+  <path class="fig-line" d="M164 88 l6 6 6-6"/>
+  <rect class="fig-box alt" x="20" y="100" width="300" height="56" rx="10"/>
+  <text class="fig-t" x="36" y="124">Microtasks</text>
+  <text class="fig-s" x="36" y="141">promise callbacks, queueMicrotask</text>
+  <path class="fig-line" d="M170 156 V178"/>
+  <path class="fig-line" d="M164 172 l6 6 6-6"/>
+  <rect class="fig-box" x="20" y="184" width="300" height="56" rx="10"/>
+  <text class="fig-t" x="36" y="208">Render</text>
+  <text class="fig-s" x="36" y="225">style, layout, paint, only if needed</text>
+  <path class="fig-line" d="M170 240 V262"/>
+  <path class="fig-line" d="M164 256 l6 6 6-6"/>
+  <rect class="fig-box" x="20" y="268" width="300" height="56" rx="10"/>
+  <text class="fig-t" x="36" y="292">Macrotasks</text>
+  <text class="fig-s" x="36" y="309">setTimeout, I/O, user events: one per turn</text>
+</svg>
+<figcaption>One task at a time. The microtask queue is emptied completely before the next macrotask, and the browser only gets to paint between turns.</figcaption>
+</figure>`,
+  "render-pipeline": `<figure class="fig">
+<svg viewBox="0 0 360 412" role="img" aria-label="HTML to DOM and CSS to CSSOM, then style, layout, paint and composite">
+  <rect class="fig-box" x="20" y="16" width="140" height="40" rx="9"/>
+  <text class="fig-t" x="90" y="41" text-anchor="middle">HTML</text>
+  <rect class="fig-box" x="200" y="16" width="140" height="40" rx="9"/>
+  <text class="fig-t" x="270" y="41" text-anchor="middle">CSS</text>
+  <path class="fig-line" d="M90 56 V78"/>
+  <path class="fig-line" d="M84 72 l6 6 6-6"/>
+  <path class="fig-line" d="M270 56 V78"/>
+  <path class="fig-line" d="M264 72 l6 6 6-6"/>
+  <rect class="fig-box" x="20" y="84" width="140" height="40" rx="9"/>
+  <text class="fig-t" x="90" y="109" text-anchor="middle">DOM tree</text>
+  <rect class="fig-box" x="200" y="84" width="140" height="40" rx="9"/>
+  <text class="fig-t" x="270" y="109" text-anchor="middle">CSSOM</text>
+  <path class="fig-line" d="M90 124 V146"/>
+  <path class="fig-line" d="M84 140 l6 6 6-6"/>
+  <path class="fig-line" d="M270 124 V146"/>
+  <path class="fig-line" d="M264 140 l6 6 6-6"/>
+  <rect class="fig-box" x="20" y="152" width="320" height="42" rx="9"/>
+  <text class="fig-t" x="180" y="178" text-anchor="middle">Style: rules matched to nodes</text>
+  <path class="fig-line" d="M180 194 V216"/>
+  <path class="fig-line" d="M174 210 l6 6 6-6"/>
+  <rect class="fig-box alt" x="20" y="222" width="320" height="42" rx="9"/>
+  <text class="fig-t" x="180" y="248" text-anchor="middle">Layout: geometry (reflow)</text>
+  <path class="fig-line" d="M180 264 V286"/>
+  <path class="fig-line" d="M174 280 l6 6 6-6"/>
+  <rect class="fig-box alt" x="20" y="292" width="320" height="42" rx="9"/>
+  <text class="fig-t" x="180" y="318" text-anchor="middle">Paint: pixels per layer (repaint)</text>
+  <path class="fig-line" d="M180 334 V356"/>
+  <path class="fig-line" d="M174 350 l6 6 6-6"/>
+  <rect class="fig-box" x="20" y="362" width="320" height="42" rx="9"/>
+  <text class="fig-t" x="180" y="388" text-anchor="middle">Composite: layers onto the screen</text>
+</svg>
+<figcaption>Changing width, height, font size or position sends the work back to Layout. Changing only a colour skips Layout and goes to Paint.</figcaption>
+</figure>`,
+};
+
+function prose(blocks, query = "") {
   return blocks
     .map((b) => {
       if (b.type === "code") return codeBlock(b.code);
-      if (b.type === "p") return `<p>${esc(b.text)}</p>`;
-      if (b.type === "qa") return `<p class="qa-q">${esc(b.q)}</p><p>${esc(b.a)}</p>`;
+      if (b.type === "figure") return FIGURES[b.id] || "";
+      if (b.type === "p") return `<p>${mark(b.text, query)}</p>`;
+      if (b.type === "qa") return `<p class="qa-q">${mark(b.q, query)}</p><p>${mark(b.a, query)}</p>`;
       return "";
     })
     .join("");
@@ -223,7 +288,7 @@ function questionRow(q, query) {
         <span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
       </span>
     </div>
-    <div class="answer"><div class="answer-in"><div class="answer-pad">${answerTools(id)}<div class="prose">${prose(q.blocks)}</div></div></div></div>
+    <div class="answer"><div class="answer-in"><div class="answer-pad">${answerTools(id)}<div class="prose">${prose(q.blocks, query)}</div></div></div></div>
   </article>`;
 }
 
@@ -244,7 +309,7 @@ function codingRow(c, query, badge) {
         <span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
       </span>
     </div>
-    <div class="answer"><div class="answer-in"><div class="answer-pad">${answerTools(id)}<div class="prose">${prose(codingBlocks(c))}</div></div></div></div>
+    <div class="answer"><div class="answer-in"><div class="answer-pad">${answerTools(id)}<div class="prose">${prose(codingBlocks(c), query)}</div></div></div></div>
   </article>`;
 }
 
