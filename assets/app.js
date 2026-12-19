@@ -25,6 +25,7 @@ const state = {
   guide: [],
   categories: [],
   studied: new Set(store.get("ip.studied", [])),
+  last: store.get("ip.last", null),
   open: new Set(),
   query: "",
   difficulty: "all",
@@ -372,6 +373,12 @@ function topicProgress() {
   return `${done} of ${list.length} studied`;
 }
 
+function topicCount(cat) {
+  const list = state.questions.filter((q) => cat === "all" || q.cat === cat);
+  const done = list.filter((q) => state.studied.has(q.n)).length;
+  return `${done}/${list.length}`;
+}
+
 function renderTopicProgress() {
   const el = $("#cat-progress");
   if (el) el.textContent = topicProgress();
@@ -435,6 +442,18 @@ function ensureRow(id) {
   return $(`.item[data-id="${id}"]`);
 }
 
+function resumeBar() {
+  if (!state.last || location.hash === "#" + state.last) return "";
+  const q = state.questions.find((item) => "q" + item.n === state.last);
+  if (!q) return "";
+  return `<a class="resume" href="#q${q.n}" data-resume="q${q.n}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4.2h4.2"/></svg>
+    <span class="resume-label">Continue where I left off</span>
+    <span class="resume-n">Q${q.n}</span>
+    <span class="resume-q">${esc(q.q)}</span>
+  </a>`;
+}
+
 function renderQuestions() {
   const cat = state.categories.find((c) => c.id === state.cat);
   const list = filteredQuestions();
@@ -449,6 +468,7 @@ function renderQuestions() {
 
   $("#main").innerHTML =
     head({ eyebrow: cat ? "Topic" : "Middle React Developer", title, sub, meta }) +
+    resumeBar() +
     toolbar(list.length) +
     (list.length ? `<div class="list" id="list"></div>` + listFoot() : `<div class="empty"><p>No question matches that yet.</p></div>`);
 
@@ -612,10 +632,10 @@ function renderRail() {
   $("#done-bar").style.width = total ? (done / total) * 100 + "%" : "0%";
 
   const topics = [
-    `<a class="topic" href="#/" data-cat="all" aria-current="${state.cat === "all" && state.view === "questions"}"><span class="topic-name">All questions</span><span class="topic-n">${total}</span></a>`,
+    `<a class="topic" href="#/" data-cat="all" aria-current="${state.cat === "all" && state.view === "questions"}"><span class="topic-name">All questions</span><span class="topic-n">${topicCount("all")}</span></a>`,
     ...state.categories.map(
       (c) =>
-        `<a class="topic" href="#/c/${c.id}" data-cat="${c.id}" aria-current="${state.cat === c.id}"><span class="topic-name">${esc(c.name)}</span><span class="topic-n">${state.questions.filter((q) => q.cat === c.id).length}</span></a>`
+        `<a class="topic" href="#/c/${c.id}" data-cat="${c.id}" aria-current="${state.cat === c.id}"><span class="topic-name">${esc(c.name)}</span><span class="topic-n">${topicCount(c.id)}</span></a>`
     ),
   ];
   const extra = `<p class="group label">Practice</p>
@@ -633,11 +653,10 @@ function renderPicker() {
   const sel = $("#topic-select");
   if (!sel) return;
   const value = state.view === "coding" ? "coding" : state.view === "guide" ? "guide" : state.view === "test" ? "test" : state.cat === "all" ? "all" : "c/" + state.cat;
-  const count = (id) => state.questions.filter((q) => q.cat === id).length;
   sel.innerHTML =
     `<optgroup label="Topics">` +
-    `<option value="all">All questions (${state.questions.length})</option>` +
-    state.categories.map((c) => `<option value="c/${c.id}">${esc(c.name)} (${count(c.id)})</option>`).join("") +
+    `<option value="all">All questions (${topicCount("all")})</option>` +
+    state.categories.map((c) => `<option value="c/${c.id}">${esc(c.name)} (${topicCount(c.id)})</option>`).join("") +
     `</optgroup><optgroup label="Practice">` +
     `<option value="coding">Coding tasks (${state.coding.length})</option>` +
     `<option value="guide">Redux, Query, Zustand guide</option>` +
@@ -678,6 +697,7 @@ function route() {
 }
 
 function openAnchor(id) {
+  remember(id);
   const row = ensureRow(id);
   if (!row) return false;
   state.open.add(id);
@@ -686,6 +706,21 @@ function openAnchor(id) {
   const offset = ($(".topbar")?.offsetHeight || 0) + ($(".toolbar")?.offsetHeight || 0) + 14;
   window.scrollTo({ top: Math.max(0, row.getBoundingClientRect().top + window.scrollY - offset) });
   return true;
+}
+
+function remember(id) {
+  if (!id.startsWith("q")) return;
+  state.last = id;
+  store.set("ip.last", id);
+}
+
+function openSaved(id) {
+  state.query = "";
+  state.difficulty = "all";
+  state.cat = "all";
+  $("#q").value = "";
+  if (location.hash === "#" + id) route();
+  else location.hash = "#" + id;
 }
 
 function setStudied(n, value) {
@@ -711,8 +746,12 @@ function toggleItem(head) {
   const open = row.dataset.open !== "true";
   row.dataset.open = String(open);
   head.setAttribute("aria-expanded", String(open));
-  if (open) state.open.add(id);
-  else state.open.delete(id);
+  if (open) {
+    state.open.add(id);
+    remember(id);
+  } else {
+    state.open.delete(id);
+  }
 }
 
 function bind() {
@@ -752,6 +791,13 @@ function bind() {
       startTest(test.wrong);
       renderTest();
       window.scrollTo({ top: 0 });
+      return;
+    }
+
+    const resume = e.target.closest("[data-resume]");
+    if (resume) {
+      e.preventDefault();
+      openSaved(resume.dataset.resume);
       return;
     }
 

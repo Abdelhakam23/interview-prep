@@ -153,6 +153,14 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .result-count{font-size:12.5px;color:var(--ink-3)}
 .result-count b{color:var(--ink);font-weight:500}
 
+/* ---------- continue ---------- */
+.resume{display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:11px 14px;border:1px solid var(--rule);border-radius:11px;background:var(--surface);box-shadow:var(--shadow);font-size:13px;color:var(--ink-2);transition:border-color .2s,color .2s}
+.resume:hover{border-color:var(--accent);color:var(--ink)}
+.resume svg{width:14px;height:14px;color:var(--accent);flex:none}
+.resume-label{font-weight:500;color:var(--ink)}
+.resume-n{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-3);flex:none}
+.resume-q{font-family:var(--serif);font-size:14px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
 /* ---------- list ---------- */
 .list{border-top:0}
 .list-foot{display:flex;align-items:center;justify-content:center;gap:14px;padding:24px 0 6px;border-top:1px solid var(--rule-2)}
@@ -318,6 +326,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
   .test-list a{font-size:15.5px;margin:0}
   .item-q{font-size:17.5px}
   .toolbar{top:66px}
+  .resume-q{display:none}
 }
 @media (max-width:640px){
   .item-head{grid-template-columns:30px minmax(0,1fr) 26px}
