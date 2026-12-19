@@ -1,6 +1,6 @@
 # Interview Prep
 
-A study site for a Middle React Developer interview: 137 theory questions with answers, 40 coding tasks with solutions, and a short guide to Redux, TanStack Query and Zustand. Everything is searchable, filterable by difficulty, and organised by topic.
+A study site for a Middle React Developer interview: 153 theory questions with answers, 40 coding tasks with solutions, and a short guide to Redux, TanStack Query and Zustand. Everything is searchable, filterable by difficulty, and organised by topic.
 
 ![Questions, dark theme](docs/screenshots/home-dark.png)
 
@@ -28,7 +28,7 @@ A study site for a Middle React Developer interview: 137 theory questions with a
 
 | Section | Count | What it is |
 | --- | --- | --- |
-| Questions | 137 | Theory questions with an answer under each one, grouped into 13 topics |
+| Questions | 153 | Theory questions with an answer under each one, grouped into 13 topics |
 | Coding | 40 | Tasks from a live round or a technical test, easy to hard, each with the solution and the follow-up they add |
 | Guide | 1 | Redux, TanStack Query and Zustand: the mental model, the code for each, and the questions that come after |
 
@@ -41,8 +41,8 @@ Each question carries a small code such as `T4` or `S2`. It points at the requir
 - **Search** across every question, answer, and solution. Press `/` to focus it, `Esc` to clear.
 - **Difficulty filter** for the whole list, easy to hard.
 - **Answers open under the question**, in place, with code blocks kept as code.
-- **Copy button** on every code block.
-- **Studied marks** with a progress bar per session and across reloads, kept in `localStorage`.
+- **Copy buttons** on every question, every answer, and every code block.
+- **Studied marks** on every question, with a counter of what is finished out of all questions, kept in `localStorage` across reloads.
 - **Dark and light themes**, following the system on first visit and remembered after that.
 - **Keyboard and screen-reader friendly**: real buttons, `aria-expanded`, `aria-checked`, visible focus, and no motion when the system asks for less.
 
@@ -84,7 +84,7 @@ index.html            the shell: top bar, topic rail, footer
 assets/style.css      design tokens, layout, components, themes
 assets/app.js         routing, rendering, search, highlighting, progress
 assets/fonts/         the four typefaces, woff2, latin subset
-data/questions.json   137 questions with answers, topics, difficulty
+data/questions.json   153 questions with answers, topics, difficulty
 data/coding.json      40 coding tasks with solutions and follow-ups
 data/guide.json       the Redux, TanStack Query and Zustand guide
 docs/screenshots/     the images in this README

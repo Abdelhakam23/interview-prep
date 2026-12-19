@@ -530,6 +530,191 @@
 ]
 },
 {
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "Write a generic function with a constraint. Why constrain the parameter instead of typing it as any?",
+"blocks": [
+{
+"type": "p",
+"text": "A constraint says what the type must have at minimum. The body can then use those members, the caller keeps its own type, and the return type still points at the real thing. any gives up all three: the argument is accepted, the body gets no checking, and the result comes back as any, which spreads to everything it touches."
+},
+{
+"type": "code",
+"code": "function findById<T extends { id: string }>(items: T[], id: string): T | undefined {\n  return items.find((item) => item.id === id);\n}\n\nconst story = findById(stories, \"s1\"); // Story | undefined"
+},
+{
+"type": "p",
+"text": "The same idea with a key: a function typed <T, K extends keyof T>(items: T[], key: K): T[K][] returns the type of the property you asked for, so pluck(stories, \"title\") is string[] and a misspelled key is a compile error instead of a runtime undefined."
+}
+],
+"n": 25
+},
+{
+"cat": "js-ts",
+"difficulty": "h",
+"codes": [
+"T3"
+],
+"q": "How does a conditional type work, and when do you actually need one?",
+"blocks": [
+{
+"type": "p",
+"text": "A conditional type is a type-level if: T extends U ? X : Y, decided when the code is compiled. With a bare type parameter it distributes over a union, so string | number is tested against each member and the result is a union of both branches. Wrapping the parameter in a tuple stops that, because [T] is tested once."
+},
+{
+"type": "code",
+"code": "type Nullable<T> = T extends null | undefined ? T : T | null;\ntype NonEmpty<T> = [T] extends [never] ? never : T;\ntype IsString<T> = T extends string ? true : false;\n\ntype A = IsString<string | number>; // boolean: string gives true, number gives false\ntype B = IsString<[string | number]>; // false: a tuple is not a string"
+},
+{
+"type": "p",
+"text": "I reach for one when a type depends on another instead of being written out by hand: making a prop nullable, taking the element type out of an array, or deciding what a wrapper returns. If a conditional type needs more than two branches, a union of interfaces is usually easier to read."
+}
+],
+"n": 26
+},
+{
+"cat": "js-ts",
+"difficulty": "h",
+"codes": [
+"T3"
+],
+"q": "What does infer do, and where have you used it?",
+"blocks": [
+{
+"type": "p",
+"text": "infer declares a type variable inside a conditional type and lets the compiler fill it by matching the input. It is how ReturnType, Parameters and Awaited are written: they match a shape, capture the part that varies, and hand it back as the result."
+},
+{
+"type": "code",
+"code": "type Unwrap<T> = T extends Promise<infer Value> ? Unwrap<Value> : T;\ntype Element<T> = T extends readonly (infer Item)[] ? Item : never;\ntype EventOf<T> = T extends (event: infer E) => void ? E : never;\n\ntype Stories = Unwrap<Promise<Story[]>>; // Story[]\ntype First = Element<Story[]>; // Story"
+},
+{
+"type": "p",
+"text": "I used it to type a helper around a fetch function without importing that function's own types, and to pull the item type out of a list prop so a generic component does not ask the caller for two type parameters. The rule I keep: if a type can be inferred from a value, do not make the caller write it again."
+}
+],
+"n": 27
+},
+{
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "What does satisfies give you that a type annotation and as do not?",
+"blocks": [
+{
+"type": "p",
+"text": "An annotation checks the value and widens it to the annotated type, so the literal keys and the narrow types are gone. as asserts a type and silences the error you probably wanted to see. satisfies checks the value against a type and keeps the narrow type the compiler inferred."
+},
+{
+"type": "code",
+"code": "type Route = { path: string; title: string };\n\nconst routes = {\n  home: { path: \"/\", title: \"Home\" },\n  story: { path: \"/story\", title: \"Story\" },\n} satisfies Record<string, Route>;\n\ntype RouteName = keyof typeof routes; // \"home\" | \"story\"\nroutes.home.path; // typed, and a route missing its title is a compile error"
+},
+{
+"type": "p",
+"text": "That matters in a config object or a constant map, where I want the entries checked and I also want the exact keys for a union type. With an annotation the keys become string; with as, a typo in a route field compiles and fails in the browser."
+}
+],
+"n": 28
+},
+{
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "How do you write a mapped type, and what do the modifiers do?",
+"blocks": [
+{
+"type": "p",
+"text": "A mapped type walks the keys of another type and builds a new one: { [K in keyof T]: ... }. Adding ? or readonly adds the modifier, and -? or -readonly removes it. An as clause renames the key. Partial, Required, Readonly and Pick are all mapped types with a name."
+},
+{
+"type": "code",
+"code": "type FormState<T> = { [K in keyof T]: T[K] | null };\ntype Draft<T> = { -readonly [K in keyof T]?: T[K] };\ntype Setters<T> = {\n  [K in keyof T as `set${Capitalize<string & K>}`]: (value: T[K]) => void;\n};\n\ntype StorySetters = Setters<{ title: string; cover: string }>;\n// { setTitle: (value: string) => void; setCover: (value: string) => void }"
+},
+{
+"type": "p",
+"text": "I use them for form state, where every field is nullable while typing and required once saved, for turning an entity into a patch type, and for generating setter names so a form component cannot drift from the state it edits."
+}
+],
+"n": 29
+},
+{
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "Where are template literal types actually useful?",
+"blocks": [
+{
+"type": "p",
+"text": "A template literal type builds a string type from other types, so a string that follows a pattern is checked instead of being any string. The useful cases are names that come from other names: a class name from a size, an event prop from an event, a setter from a field, and the parameters of a route parsed out of its path."
+},
+{
+"type": "code",
+"code": "type Size = \"sm\" | \"md\" | \"lg\";\ntype ButtonClass = `btn-${Size}`; // \"btn-sm\" | \"btn-md\" | \"btn-lg\"\n\ntype Params<Path extends string> = Path extends `${string}:${infer Param}/${infer Rest}`\n  ? Param | Params<`/${Rest}`>\n  : Path extends `${string}:${infer Param}`\n    ? Param\n    : never;\n\ntype StoryParams = Params<\"/stories/:id/chapters/:chapter\">; // \"id\" | \"chapter\""
+},
+{
+"type": "p",
+"text": "This is what makes a typed router possible: a path string goes in, the parameter names come out as a union, and the page gets exactly those params. Outside library code of that kind, they are mostly for a design-system component that takes a size or a variant."
+}
+],
+"n": 30
+},
+{
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3"
+],
+"q": "When do you write a declaration file, and how do you type a package that ships none?",
+"blocks": [
+{
+"type": "p",
+"text": "A declaration file describes JavaScript that already exists, so the compiler can check the calls without the implementation. You write one when the code is not TypeScript: a script from a vendor, a global that a tag adds to window, or a package published without types."
+},
+{
+"type": "code",
+"code": "// types/legacy-analytics.d.ts\ndeclare module \"legacy-analytics\" {\n  export function track(event: string, props?: Record<string, unknown>): void;\n}\n\n// types/globals.d.ts\ndeclare global {\n  interface Window {\n    dataLayer: unknown[];\n  }\n}\nexport {};"
+},
+{
+"type": "p",
+"text": "The order I try: the package's own types, then @types/name from DefinitelyTyped, then a local file with only the calls we use. Keeping it thin is the point, because a declaration that describes everything is a second copy of the library that nobody maintains. If the package is mine, the real fix is to publish it with types."
+}
+],
+"n": 31
+},
+{
+"cat": "js-ts",
+"difficulty": "m",
+"codes": [
+"T3",
+"T4"
+],
+"q": "How do you type a custom hook properly, including what it returns?",
+"blocks": [
+{
+"type": "p",
+"text": "The parameters are typed like any function's. The return is usually left inferred, because the compiler already knows it from useState and the callbacks, and an annotation written by hand is one more thing to keep in sync. When the hook returns a tuple the caller destructures, as const keeps the positions, so the first value stays boolean instead of widening to boolean | (() => void)."
+},
+{
+"type": "code",
+"code": "function useToggle(initial = false) {\n  const [on, setOn] = useState(initial);\n  const toggle = useCallback(() => setOn((value) => !value), []);\n  return [on, toggle] as const; // [boolean, () => void]\n}\n\nfunction useLocalStorage<T>(key: string, fallback: T) {\n  const [value, setValue] = useState<T>(() => {\n    const raw = localStorage.getItem(key);\n    return raw ? (JSON.parse(raw) as T) : fallback;\n  });\n  const set = useCallback(\n    (next: T) => {\n      setValue(next);\n      localStorage.setItem(key, JSON.stringify(next));\n    },\n    [key],\n  );\n  return [value, set] as const;\n}"
+},
+{
+"type": "p",
+"text": "A hook that takes a type parameter passes it through so the caller keeps its own type: useLocalStorage<Story[]>(\"drafts\", []) returns Story[]. Props follow the same rules: an interface with only what the component uses, children as ReactNode when it accepts them, and the type parameter on the function when the component is generic."
+}
+],
+"n": 32
+},
+{
 "cat": "web",
 "difficulty": "m",
 "codes": [
@@ -550,7 +735,7 @@
 "code": "// a hashed file never changes, so it can be cached forever\nCache-Control: public, max-age=31536000, immutable\n\n// the document must be revalidated, or users keep the old deploy\nCache-Control: no-cache"
 }
 ],
-"n": 25
+"n": 33
 },
 {
 "cat": "web",
@@ -577,7 +762,7 @@
 "code": "// thrashing: read, write, read, write\nfor (const el of items) {\n  el.style.width = el.parentElement.offsetWidth / 2 + \"px\";\n}\n\n// batched: read everything first, then write everything\nconst width = list.offsetWidth;\nitems.forEach((el) => (el.style.width = width / 2 + \"px\"));"
 }
 ],
-"n": 26
+"n": 34
 },
 {
 "cat": "web",
@@ -601,7 +786,7 @@
 "code": "// sent with every request to this origin, and unreadable by any script\nSet-Cookie: session=abc; HttpOnly; Secure; SameSite=Lax; Path=/\n\n// survives a refresh, dies with the tab\nsessionStorage.setItem(\"checkout-step\", \"2\");"
 }
 ],
-"n": 27
+"n": 35
 },
 {
 "cat": "web",
@@ -629,7 +814,7 @@
 "code": "app.use(\n  cors({\n    origin: \"https://app.example.com\",\n    credentials: true,\n    methods: [\"GET\", \"POST\", \"PATCH\", \"DELETE\"],\n  }),\n);"
 }
 ],
-"n": 28
+"n": 36
 },
 {
 "cat": "web",
@@ -652,7 +837,7 @@
 "text": "The codes: 200, 201 with a Location, 204 for a delete. 301 and 304. 400 for a request that does not parse, 401 for no valid identity, 403 for a known identity that is not allowed, 404, 409 for a conflict such as a duplicate email, 422 for a body that parsed but failed validation, 429 with Retry-After. Then 500 for our bug, 502 for a bad answer from an upstream, 503 for overload, 504 for an upstream timeout. The pair people confuse is 401 against 403, and 409 against 422."
 }
 ],
-"n": 29
+"n": 37
 },
 {
 "cat": "web",
@@ -680,10 +865,10 @@
 "code": "if (!session) return res.status(401).end(); // who are you\nif (user.role !== \"admin\") return res.status(403).end(); // not allowed\nif (invoice.userId !== user.id) return res.status(404).end(); // not yours, and not your business"
 }
 ],
-"n": 30
+"n": 38
 },
 {
-"n": 31,
+"n": 39,
 "cat": "react",
 "difficulty": "e",
 "codes": [
@@ -698,7 +883,7 @@
 ]
 },
 {
-"n": 32,
+"n": 40,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -713,7 +898,7 @@
 ]
 },
 {
-"n": 33,
+"n": 41,
 "cat": "react",
 "difficulty": "h",
 "codes": [
@@ -732,7 +917,7 @@
 ]
 },
 {
-"n": 34,
+"n": 42,
 "cat": "react",
 "difficulty": "e",
 "codes": [
@@ -747,7 +932,7 @@
 ]
 },
 {
-"n": 35,
+"n": 43,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -766,7 +951,7 @@
 ]
 },
 {
-"n": 36,
+"n": 44,
 "cat": "react",
 "difficulty": "e",
 "codes": [
@@ -781,7 +966,7 @@
 ]
 },
 {
-"n": 37,
+"n": 45,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -797,7 +982,7 @@
 ]
 },
 {
-"n": 38,
+"n": 46,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -812,7 +997,7 @@
 ]
 },
 {
-"n": 39,
+"n": 47,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -828,7 +1013,7 @@
 ]
 },
 {
-"n": 40,
+"n": 48,
 "cat": "react",
 "difficulty": "e",
 "codes": [
@@ -843,7 +1028,7 @@
 ]
 },
 {
-"n": 41,
+"n": 49,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -863,7 +1048,7 @@
 ]
 },
 {
-"n": 42,
+"n": 50,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -883,7 +1068,7 @@
 ]
 },
 {
-"n": 43,
+"n": 51,
 "cat": "react",
 "difficulty": "e",
 "codes": [
@@ -898,7 +1083,7 @@
 ]
 },
 {
-"n": 44,
+"n": 52,
 "cat": "react",
 "difficulty": "e",
 "codes": [
@@ -913,7 +1098,7 @@
 ]
 },
 {
-"n": 45,
+"n": 53,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -933,7 +1118,7 @@
 ]
 },
 {
-"n": 46,
+"n": 54,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -948,7 +1133,7 @@
 ]
 },
 {
-"n": 47,
+"n": 55,
 "cat": "react",
 "difficulty": "h",
 "codes": [
@@ -967,7 +1152,7 @@
 ]
 },
 {
-"n": 48,
+"n": 56,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -982,7 +1167,7 @@
 ]
 },
 {
-"n": 49,
+"n": 57,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -1006,7 +1191,7 @@
 ]
 },
 {
-"n": 50,
+"n": 58,
 "cat": "react",
 "difficulty": "h",
 "codes": [
@@ -1026,7 +1211,7 @@
 ]
 },
 {
-"n": 51,
+"n": 59,
 "cat": "react",
 "difficulty": "h",
 "codes": [
@@ -1046,7 +1231,7 @@
 ]
 },
 {
-"n": 52,
+"n": 60,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -1062,7 +1247,7 @@
 ]
 },
 {
-"n": 53,
+"n": 61,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -1077,7 +1262,7 @@
 ]
 },
 {
-"n": 54,
+"n": 62,
 "cat": "react",
 "difficulty": "h",
 "codes": [
@@ -1097,7 +1282,7 @@
 ]
 },
 {
-"n": 55,
+"n": 63,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -1113,7 +1298,7 @@
 ]
 },
 {
-"n": 56,
+"n": 64,
 "cat": "react",
 "difficulty": "m",
 "codes": [
@@ -1133,7 +1318,189 @@
 ]
 },
 {
-"n": 57,
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"q": "What is createPortal for, and when does a modal actually need it?",
+"blocks": [
+{
+"type": "p",
+"text": "A portal renders children into a different DOM node while keeping them where they are in the React tree, so context, state and event bubbling still work. A modal needs one when an ancestor would trap it: overflow: hidden clips it, a transform makes that ancestor the containing block, or a stacking context keeps its z-index under the header. Rendering into document.body takes the overlay out of that tree."
+},
+{
+"type": "code",
+"code": "function Modal({ open, onClose, children }: ModalProps) {\n  if (!open) return null;\n  return createPortal(\n    <div className=\"overlay\" onClick={onClose}>\n      <div\n        className=\"dialog\"\n        role=\"dialog\"\n        aria-modal=\"true\"\n        onClick={(event) => event.stopPropagation()}\n      >\n        {children}\n      </div>\n    </div>,\n    document.body,\n  );\n}"
+},
+{
+"type": "p",
+"text": "Two things stay true. Events still bubble through the React tree rather than the DOM tree, so a click inside the modal reaches the component that rendered it. And the portal does no accessibility work for you: the focus trap, Escape, aria-modal and returning focus to the trigger are still yours to write."
+}
+],
+"n": 65
+},
+{
+"cat": "react",
+"difficulty": "h",
+"codes": [
+"T4"
+],
+"q": "Why does forwardRef exist, and when is useImperativeHandle the right answer?",
+"blocks": [
+{
+"type": "p",
+"text": "ref is not a prop, so a function component cannot receive one and a ref pointed at it stays null. forwardRef passes the ref in as the second argument and lets the component decide what the parent gets. useImperativeHandle is that decision: instead of the whole DOM node, the parent gets focus, scrollTo, open, and nothing else."
+},
+{
+"type": "code",
+"code": "type SearchHandle = { focus: () => void; clear: () => void };\n\nconst SearchInput = forwardRef<SearchHandle, { placeholder?: string }>(\n  function SearchInput({ placeholder }, ref) {\n    const input = useRef<HTMLInputElement>(null);\n    useImperativeHandle(\n      ref,\n      () => ({\n        focus: () => input.current?.focus(),\n        clear: () => {\n          if (input.current) input.current.value = \"\";\n        },\n      }),\n      [],\n    );\n    return <input ref={input} placeholder={placeholder} />;\n  },\n);"
+},
+{
+"type": "p",
+"text": "It is an escape hatch. Props and state cover most needs, and an imperative handle is for what is genuinely imperative: focus, scroll position, a video's play and pause, a canvas. In React 19 ref is a normal prop, so forwardRef is gone from new code, but the useImperativeHandle pattern is the same."
+}
+],
+"n": 66
+},
+{
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4",
+"N3"
+],
+"q": "What causes a hydration mismatch, and how do you fix it?",
+"blocks": [
+{
+"type": "p",
+"text": "The HTML the server sent does not match what the client renders on its first pass, so React throws that tree away and renders it again. You lose the point of server rendering, and you can see a flash, a reset scroll position or lost input. The usual causes: Date.now or Math.random in render, locale and time zone formatting, a typeof window branch, state read from localStorage or matchMedia, invalid nesting that the browser repairs, and a script that changes the DOM before hydration."
+},
+{
+"type": "code",
+"code": "const [time, setTime] = useState<string | null>(null);\n\nuseEffect(() => {\n  setTime(new Date().toLocaleTimeString());\n}, []);\n\nreturn <time>{time ?? \"--:--\"}</time>;"
+},
+{
+"type": "p",
+"text": "The fix is to render the same thing on both sides and move the difference into an effect, which is what the code above does. For a value that really is different, like a build timestamp, suppressHydrationWarning on that one element is the narrow tool. For a browser-only value, useSyncExternalStore with a getServerSnapshot is the right primitive. In development React names the mismatching element in the console, so start there."
+}
+],
+"n": 67
+},
+{
+"cat": "react",
+"difficulty": "h",
+"codes": [
+"T4"
+],
+"q": "How does Suspense work with data in practice?",
+"blocks": [
+{
+"type": "p",
+"text": "Suspense renders a fallback while something below it is not ready. With a data layer that supports it, the fetch starts above the boundary and the component throws the promise; React catches it, shows the fallback, and renders the component once the promise resolves. Suspense does not fetch anything itself, which is why a component that fetches in useEffect never suspends."
+},
+{
+"type": "code",
+"code": "<Suspense fallback={<StoriesSkeleton />}>\n  <Stories />\n</Suspense>\n\nfunction Stories() {\n  const { data } = useSuspenseQuery({ queryKey: [\"stories\"], queryFn: getStories });\n  return <StoryList stories={data} />;\n}"
+},
+{
+"type": "p",
+"text": "In practice: one boundary per section rather than one for the whole page, so a slow panel does not blank the header; an error boundary next to it, because a rejected promise goes to the nearest one; and a prefetch or a transition on navigation, so the fallback does not flash on a fast response. In the App Router the boundary is loading.tsx or a Suspense around the async component, and in React 19 use(promise) reads a promise in render under the same rules."
+}
+],
+"n": 68
+},
+{
+"cat": "react",
+"difficulty": "h",
+"codes": [
+"T4"
+],
+"q": "What is useOptimistic for, and when does it go wrong?",
+"blocks": [
+{
+"type": "p",
+"text": "It shows the result of an action before the server confirms it, then drops back to the real state when the action finishes. You give it the current state and a function that produces the optimistic version, and you call that function inside an action or a transition. If the request fails, the optimistic value disappears with the action, which is the rollback."
+},
+{
+"type": "code",
+"code": "const [optimisticLikes, addOptimisticLike] = useOptimistic(\n  likes,\n  (current, id: string) => [...current, id],\n);\n\nasync function like(id: string) {\n  addOptimisticLike(id);\n  await saveLike(id);\n}"
+},
+{
+"type": "p",
+"text": "It goes wrong when the write can fail in a way the user has to see: a payment, a booking, anything with a price. The row snaps back after the person has moved on, so the failure is silent. It also does nothing outside an action or a transition, because there is no action to roll back with."
+}
+],
+"n": 69
+},
+{
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"q": "How does useActionState work, and what does it replace?",
+"blocks": [
+{
+"type": "p",
+"text": "It ties a form to an action and gives you the state that action returns: useActionState(action, initialState) returns [state, formAction, isPending]. The action receives the previous state and the FormData and returns the next state. It replaces the hand-written version of the same thing: useState for the error and the message, useTransition for pending, and an onSubmit that calls preventDefault and then the request."
+},
+{
+"type": "code",
+"code": "type FormState = { error?: string; saved?: boolean };\n\nasync function saveStory(_prev: FormState, formData: FormData): Promise<FormState> {\n  const title = String(formData.get(\"title\") ?? \"\").trim();\n  if (!title) return { error: \"A title is required\" };\n  await createStory({ title });\n  return { saved: true };\n}\n\nfunction StoryForm() {\n  const [state, formAction, isPending] = useActionState(saveStory, {});\n  return (\n    <form action={formAction}>\n      <input name=\"title\" />\n      {state.error && <p role=\"alert\">{state.error}</p>}\n      <button disabled={isPending}>Save</button>\n    </form>\n  );\n}"
+},
+{
+"type": "p",
+"text": "With a server action it also works before the JavaScript loads, because the form posts to the server. The action runs inside a transition, so isPending is accurate without any extra state. A sibling hook, useFormStatus, reads the same pending state from a child of the form, which is what a submit button component usually needs."
+}
+],
+"n": 70
+},
+{
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4",
+"S2"
+],
+"q": "How do you split a context so it does not re-render the whole tree?",
+"blocks": [
+{
+"type": "p",
+"text": "Every component that reads a context re-renders when the provider's value changes, and an object literal in the value is a new object on every render, so that change happens every render. The fix is to split by how often things change: one context for the state, one for the actions that never change, so a component that only calls an action stops re-rendering when the state moves."
+},
+{
+"type": "code",
+"code": "const StoriesContext = createContext<Story[]>([]);\nconst StoriesActionsContext = createContext<StoriesActions | null>(null);\n\nfunction StoriesProvider({ children }: { children: ReactNode }) {\n  const [stories, setStories] = useState<Story[]>([]);\n  const actions = useMemo<StoriesActions>(\n    () => ({ add: (story) => setStories((current) => [...current, story]) }),\n    [],\n  );\n  return (\n    <StoriesActionsContext.Provider value={actions}>\n      <StoriesContext.Provider value={stories}>{children}</StoriesContext.Provider>\n    </StoriesActionsContext.Provider>\n  );\n}"
+},
+{
+"type": "p",
+"text": "Where that is still not enough, the honest answer is that context is not a store: a component that reads the list re-renders when the list changes, whatever you do. That is the point where a selector-based store, Zustand or useSyncExternalStore, earns its place, because a component subscribes to one slice instead of the whole value."
+}
+],
+"n": 71
+},
+{
+"cat": "react",
+"difficulty": "m",
+"codes": [
+"T4"
+],
+"q": "Which React 19 changes replace patterns you used to write by hand?",
+"blocks": [
+{
+"type": "p",
+"text": "ref is a normal prop, so forwardRef is gone from new code. Context can be rendered as <Context value={...}> instead of <Context.Provider>. use(promise) and use(Context) read a promise or a context in render, which removes some Suspense plumbing and makes useContext optional. useActionState, form action and useFormStatus replace the manual pending and error state around a form, and useOptimistic replaces a hand-written optimistic update."
+},
+{
+"type": "p",
+"text": "Also: a ref callback can return a cleanup function, which replaces the old null check; title, meta and link tags rendered inside a component are hoisted into head; and a ref now passes as a prop, so a component can accept one without a wrapper. What has not changed: error boundaries are still class components, data fetching and caching are still a framework's or a query library's job, and the older patterns keep working, so a mixed codebase is fine."
+}
+],
+"n": 72
+},
+{
+"n": 73,
 "cat": "state",
 "difficulty": "e",
 "codes": [
@@ -1152,7 +1519,7 @@
 ]
 },
 {
-"n": 58,
+"n": 74,
 "cat": "state",
 "difficulty": "e",
 "codes": [
@@ -1171,7 +1538,7 @@
 ]
 },
 {
-"n": 59,
+"n": 75,
 "cat": "state",
 "difficulty": "e",
 "codes": [
@@ -1190,7 +1557,7 @@
 ]
 },
 {
-"n": 60,
+"n": 76,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1209,7 +1576,7 @@
 ]
 },
 {
-"n": 61,
+"n": 77,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1228,7 +1595,7 @@
 ]
 },
 {
-"n": 62,
+"n": 78,
 "cat": "state",
 "difficulty": "h",
 "codes": [
@@ -1248,7 +1615,7 @@
 ]
 },
 {
-"n": 63,
+"n": 79,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1264,7 +1631,7 @@
 ]
 },
 {
-"n": 64,
+"n": 80,
 "cat": "state",
 "difficulty": "h",
 "codes": [
@@ -1280,7 +1647,7 @@
 ]
 },
 {
-"n": 65,
+"n": 81,
 "cat": "state",
 "difficulty": "e",
 "codes": [
@@ -1295,7 +1662,7 @@
 ]
 },
 {
-"n": 66,
+"n": 82,
 "cat": "state",
 "difficulty": "e",
 "codes": [
@@ -1311,7 +1678,7 @@
 ]
 },
 {
-"n": 67,
+"n": 83,
 "cat": "state",
 "difficulty": "e",
 "codes": [
@@ -1326,7 +1693,7 @@
 ]
 },
 {
-"n": 68,
+"n": 84,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1345,7 +1712,7 @@
 ]
 },
 {
-"n": 69,
+"n": 85,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1360,7 +1727,7 @@
 ]
 },
 {
-"n": 70,
+"n": 86,
 "cat": "state",
 "difficulty": "h",
 "codes": [
@@ -1380,7 +1747,7 @@
 ]
 },
 {
-"n": 71,
+"n": 87,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1395,7 +1762,7 @@
 ]
 },
 {
-"n": 72,
+"n": 88,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1414,7 +1781,7 @@
 ]
 },
 {
-"n": 73,
+"n": 89,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1434,7 +1801,7 @@
 ]
 },
 {
-"n": 74,
+"n": 90,
 "cat": "state",
 "difficulty": "h",
 "codes": [
@@ -1451,7 +1818,7 @@
 ]
 },
 {
-"n": 75,
+"n": 91,
 "cat": "state",
 "difficulty": "m",
 "codes": [
@@ -1470,7 +1837,7 @@
 ]
 },
 {
-"n": 76,
+"n": 92,
 "cat": "next",
 "difficulty": "m",
 "codes": [
@@ -1485,7 +1852,7 @@
 ]
 },
 {
-"n": 77,
+"n": 93,
 "cat": "next",
 "difficulty": "m",
 "codes": [
@@ -1500,7 +1867,7 @@
 ]
 },
 {
-"n": 78,
+"n": 94,
 "cat": "next",
 "difficulty": "m",
 "codes": [
@@ -1515,7 +1882,7 @@
 ]
 },
 {
-"n": 79,
+"n": 95,
 "cat": "next",
 "difficulty": "h",
 "codes": [
@@ -1534,7 +1901,7 @@
 ]
 },
 {
-"n": 80,
+"n": 96,
 "cat": "next",
 "difficulty": "m",
 "codes": [
@@ -1549,7 +1916,7 @@
 ]
 },
 {
-"n": 81,
+"n": 97,
 "cat": "next",
 "difficulty": "m",
 "codes": [
@@ -1564,7 +1931,7 @@
 ]
 },
 {
-"n": 82,
+"n": 98,
 "cat": "css",
 "difficulty": "e",
 "codes": [
@@ -1583,7 +1950,7 @@
 ]
 },
 {
-"n": 83,
+"n": 99,
 "cat": "css",
 "difficulty": "e",
 "codes": [
@@ -1602,7 +1969,7 @@
 ]
 },
 {
-"n": 84,
+"n": 100,
 "cat": "css",
 "difficulty": "m",
 "codes": [
@@ -1617,7 +1984,7 @@
 ]
 },
 {
-"n": 85,
+"n": 101,
 "cat": "css",
 "difficulty": "m",
 "codes": [
@@ -1636,7 +2003,7 @@
 ]
 },
 {
-"n": 86,
+"n": 102,
 "cat": "css",
 "difficulty": "e",
 "codes": [
@@ -1651,7 +2018,7 @@
 ]
 },
 {
-"n": 87,
+"n": 103,
 "cat": "css",
 "difficulty": "e",
 "codes": [
@@ -1666,7 +2033,7 @@
 ]
 },
 {
-"n": 88,
+"n": 104,
 "cat": "css",
 "difficulty": "m",
 "codes": [
@@ -1705,10 +2072,10 @@
 "code": ".sticky-header {\n  position: sticky;\n  top: 0;\n  z-index: 10;\n  isolation: isolate;\n}\n\n.title {\n  font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem);\n}"
 }
 ],
-"n": 89
+"n": 105
 },
 {
-"n": 90,
+"n": 106,
 "cat": "testing",
 "difficulty": "m",
 "codes": [
@@ -1723,7 +2090,7 @@
 ]
 },
 {
-"n": 91,
+"n": 107,
 "cat": "testing",
 "difficulty": "m",
 "codes": [
@@ -1738,7 +2105,7 @@
 ]
 },
 {
-"n": 92,
+"n": 108,
 "cat": "testing",
 "difficulty": "m",
 "codes": [
@@ -1761,7 +2128,7 @@
 ]
 },
 {
-"n": 93,
+"n": 109,
 "cat": "testing",
 "difficulty": "m",
 "codes": [
@@ -1776,7 +2143,7 @@
 ]
 },
 {
-"n": 94,
+"n": 110,
 "cat": "testing",
 "difficulty": "m",
 "codes": [
@@ -1791,7 +2158,7 @@
 ]
 },
 {
-"n": 95,
+"n": 111,
 "cat": "testing",
 "difficulty": "h",
 "codes": [
@@ -1806,7 +2173,7 @@
 ]
 },
 {
-"n": 96,
+"n": 112,
 "cat": "testing",
 "difficulty": "h",
 "codes": [
@@ -1822,7 +2189,7 @@
 ]
 },
 {
-"n": 97,
+"n": 113,
 "cat": "a11y",
 "difficulty": "m",
 "codes": [
@@ -1837,7 +2204,7 @@
 ]
 },
 {
-"n": 98,
+"n": 114,
 "cat": "a11y",
 "difficulty": "m",
 "codes": [
@@ -1856,7 +2223,7 @@
 ]
 },
 {
-"n": 99,
+"n": 115,
 "cat": "a11y",
 "difficulty": "m",
 "codes": [
@@ -1875,7 +2242,7 @@
 ]
 },
 {
-"n": 100,
+"n": 116,
 "cat": "a11y",
 "difficulty": "m",
 "codes": [
@@ -1894,7 +2261,7 @@
 ]
 },
 {
-"n": 101,
+"n": 117,
 "cat": "a11y",
 "difficulty": "h",
 "codes": [
@@ -1914,7 +2281,7 @@
 ]
 },
 {
-"n": 102,
+"n": 118,
 "cat": "perf",
 "difficulty": "m",
 "codes": [
@@ -1930,7 +2297,7 @@
 ]
 },
 {
-"n": 103,
+"n": 119,
 "cat": "perf",
 "difficulty": "m",
 "codes": [
@@ -1946,7 +2313,7 @@
 ]
 },
 {
-"n": 104,
+"n": 120,
 "cat": "perf",
 "difficulty": "h",
 "codes": [
@@ -1962,7 +2329,7 @@
 ]
 },
 {
-"n": 105,
+"n": 121,
 "cat": "perf",
 "difficulty": "h",
 "codes": [
@@ -1977,7 +2344,7 @@
 ]
 },
 {
-"n": 106,
+"n": 122,
 "cat": "perf",
 "difficulty": "m",
 "codes": [
@@ -1996,7 +2363,7 @@
 ]
 },
 {
-"n": 107,
+"n": 123,
 "cat": "perf",
 "difficulty": "h",
 "codes": [
@@ -2012,7 +2379,7 @@
 ]
 },
 {
-"n": 108,
+"n": 124,
 "cat": "arch",
 "difficulty": "m",
 "codes": [
@@ -2035,7 +2402,7 @@
 ]
 },
 {
-"n": 109,
+"n": 125,
 "cat": "arch",
 "difficulty": "h",
 "codes": [
@@ -2051,7 +2418,7 @@
 ]
 },
 {
-"n": 110,
+"n": 126,
 "cat": "arch",
 "difficulty": "h",
 "codes": [
@@ -2071,7 +2438,7 @@
 ]
 },
 {
-"n": 111,
+"n": 127,
 "cat": "arch",
 "difficulty": "h",
 "codes": [
@@ -2087,7 +2454,7 @@
 ]
 },
 {
-"n": 112,
+"n": 128,
 "cat": "craft",
 "difficulty": "m",
 "codes": [
@@ -2102,7 +2469,7 @@
 ]
 },
 {
-"n": 113,
+"n": 129,
 "cat": "craft",
 "difficulty": "m",
 "codes": [
@@ -2118,7 +2485,7 @@
 ]
 },
 {
-"n": 114,
+"n": 130,
 "cat": "craft",
 "difficulty": "e",
 "codes": [
@@ -2133,7 +2500,7 @@
 ]
 },
 {
-"n": 115,
+"n": 131,
 "cat": "craft",
 "difficulty": "e",
 "codes": [
@@ -2148,7 +2515,7 @@
 ]
 },
 {
-"n": 116,
+"n": 132,
 "cat": "craft",
 "difficulty": "m",
 "codes": [
@@ -2163,7 +2530,7 @@
 ]
 },
 {
-"n": 117,
+"n": 133,
 "cat": "craft",
 "difficulty": "m",
 "codes": [
@@ -2178,7 +2545,7 @@
 ]
 },
 {
-"n": 118,
+"n": 134,
 "cat": "craft",
 "difficulty": "e",
 "codes": [
@@ -2193,7 +2560,7 @@
 ]
 },
 {
-"n": 119,
+"n": 135,
 "cat": "craft",
 "difficulty": "m",
 "codes": [
@@ -2208,7 +2575,7 @@
 ]
 },
 {
-"n": 120,
+"n": 136,
 "cat": "people",
 "difficulty": "e",
 "codes": [
@@ -2225,7 +2592,7 @@
 ]
 },
 {
-"n": 121,
+"n": 137,
 "cat": "people",
 "difficulty": "e",
 "codes": [
@@ -2242,7 +2609,7 @@
 ]
 },
 {
-"n": 122,
+"n": 138,
 "cat": "people",
 "difficulty": "m",
 "codes": [
@@ -2262,7 +2629,7 @@
 ]
 },
 {
-"n": 123,
+"n": 139,
 "cat": "people",
 "difficulty": "m",
 "codes": [
@@ -2283,7 +2650,7 @@
 ]
 },
 {
-"n": 124,
+"n": 140,
 "cat": "people",
 "difficulty": "e",
 "codes": [
@@ -2299,7 +2666,7 @@
 ]
 },
 {
-"n": 125,
+"n": 141,
 "cat": "people",
 "difficulty": "e",
 "codes": [
@@ -2314,7 +2681,7 @@
 ]
 },
 {
-"n": 126,
+"n": 142,
 "cat": "people",
 "difficulty": "e",
 "codes": [
@@ -2330,7 +2697,7 @@
 ]
 },
 {
-"n": 127,
+"n": 143,
 "cat": "people",
 "difficulty": "e",
 "codes": [
@@ -2346,7 +2713,7 @@
 ]
 },
 {
-"n": 128,
+"n": 144,
 "cat": "scenario",
 "difficulty": "h",
 "codes": [
@@ -2367,7 +2734,7 @@
 ]
 },
 {
-"n": 129,
+"n": 145,
 "cat": "scenario",
 "difficulty": "h",
 "codes": [
@@ -2387,7 +2754,7 @@
 ]
 },
 {
-"n": 130,
+"n": 146,
 "cat": "scenario",
 "difficulty": "h",
 "codes": [
@@ -2403,7 +2770,7 @@
 ]
 },
 {
-"n": 131,
+"n": 147,
 "cat": "scenario",
 "difficulty": "m",
 "codes": [
@@ -2423,7 +2790,7 @@
 ]
 },
 {
-"n": 132,
+"n": 148,
 "cat": "scenario",
 "difficulty": "h",
 "codes": [
@@ -2439,7 +2806,7 @@
 ]
 },
 {
-"n": 133,
+"n": 149,
 "cat": "scenario",
 "difficulty": "h",
 "codes": [
@@ -2459,7 +2826,7 @@
 ]
 },
 {
-"n": 134,
+"n": 150,
 "cat": "scenario",
 "difficulty": "m",
 "codes": [
@@ -2479,7 +2846,7 @@
 ]
 },
 {
-"n": 135,
+"n": 151,
 "cat": "scenario",
 "difficulty": "m",
 "codes": [
@@ -2503,7 +2870,7 @@
 ]
 },
 {
-"n": 136,
+"n": 152,
 "cat": "scenario",
 "difficulty": "m",
 "codes": [
@@ -2527,7 +2894,7 @@
 ]
 },
 {
-"n": 137,
+"n": 153,
 "cat": "scenario",
 "difficulty": "h",
 "codes": [
