@@ -2,7 +2,8 @@ import {
   EditorView, EditorState, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter,
   drawSelection, dropCursor, history, historyKeymap, defaultKeymap, indentWithTab,
   bracketMatching, indentOnInput, closeBrackets, closeBracketsKeymap, syntaxHighlighting,
-  HighlightStyle, javascript, tags
+  HighlightStyle, javascript, tags, autocompletion, completionKeymap, startCompletion,
+  hoverTooltip, linter, setDiagnostics, forEachDiagnostic
 } from "./cm.js";
 
 const TS_URL = "https://cdn.jsdelivr.net/npm/typescript@5.6.3/lib/typescript.js";
@@ -177,6 +178,223 @@ body{padding:8px;font-family:system-ui,sans-serif;font-size:13px;color:#1b1a15;b
 
 const DOM_USAGE = /\b(document|window|alert|confirm|prompt|localStorage|sessionStorage|navigator|location|fetch|XMLHttpRequest|requestAnimationFrame|MutationObserver|IntersectionObserver|getComputedStyle|history)\b/;
 
+const KIND_TYPES = {
+  property: "property",
+  method: "method",
+  function: "function",
+  "local function": "function",
+  constructor: "function",
+  call: "function",
+  var: "variable",
+  "local var": "variable",
+  let: "variable",
+  const: "constant",
+  alias: "variable",
+  parameter: "variable",
+  class: "class",
+  interface: "interface",
+  type: "type",
+  enum: "enum",
+  "enum member": "enum",
+  module: "namespace",
+  keyword: "keyword"
+};
+
+const tsWorkerUrl = new URL("./tsworker.js", import.meta.url);
+
+let tsWorker = null;
+let tsCallId = 0;
+const tsCalls = new Map();
+
+function settleCalls() {
+  tsCalls.forEach((finish) => finish(null));
+  tsCalls.clear();
+}
+
+function startWorker() {
+  const worker = new Worker(tsWorkerUrl);
+  worker.onmessage = (event) => {
+    const data = event.data;
+    const finish = tsCalls.get(data.id);
+    if (!finish) return;
+    tsCalls.delete(data.id);
+    finish(data.error ? null : data.result);
+  };
+  worker.onerror = () => {
+    worker.terminate();
+    if (tsWorker === worker) tsWorker = null;
+    settleCalls();
+  };
+  tsWorker = worker;
+}
+
+function tsRequest(type, payload) {
+  if (!tsWorker) startWorker();
+  const worker = tsWorker;
+  const id = ++tsCallId;
+  const body = Object.assign(
+    { id: id, type: type, text: view ? view.state.doc.toString() : "", lang: lang },
+    payload || {}
+  );
+  return new Promise((resolve) => {
+    const finish = (value) => {
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const timer = setTimeout(() => {
+      if (!tsCalls.has(id)) return;
+      tsCalls.delete(id);
+      finish(null);
+    }, 20000);
+    tsCalls.set(id, finish);
+    worker.postMessage(body);
+  });
+}
+
+function shortSignature(text) {
+  if (!text) return "";
+  return text.replace(/^\([^)]*\)\s*/, "");
+}
+
+function docPanel(signature, doc, tags) {
+  const box = document.createElement("div");
+  box.className = "pg-doc";
+  if (signature) {
+    const head = document.createElement("div");
+    head.className = "pg-doc-sig";
+    head.textContent = signature;
+    box.appendChild(head);
+  }
+  if (doc) {
+    const body = document.createElement("div");
+    body.className = "pg-doc-text";
+    body.textContent = doc;
+    box.appendChild(body);
+  }
+  if (tags && tags.length) {
+    const meta = document.createElement("div");
+    meta.className = "pg-doc-tag";
+    meta.textContent = tags.join(" ");
+    box.appendChild(meta);
+  }
+  return box.childNodes.length ? box : null;
+}
+
+async function completionInfo(entry, pos, text) {
+  let signature = entry.signature;
+  let doc = entry.doc;
+  if (!signature) {
+    const found = await tsRequest("detail", { pos: pos, name: entry.name, source: entry.source, text: text });
+    if (found) {
+      signature = found.signature;
+      doc = found.doc;
+    }
+  }
+  return docPanel(signature, doc);
+}
+
+function completionOption(entry, pos, text) {
+  return {
+    label: entry.name,
+    type: KIND_TYPES[entry.kind] || "variable",
+    detail: shortSignature(entry.signature),
+    info: () => completionInfo(entry, pos, text)
+  };
+}
+
+async function tsCompletions(context) {
+  const word = context.matchBefore(/[#\w$]*/);
+  if (!word) return null;
+  if (!context.explicit && word.from === word.to) return null;
+  const text = context.state.doc.toString();
+  const result = await tsRequest("complete", { pos: context.pos, text: text });
+  if (!result || !result.options.length) return null;
+  return {
+    from: word.from,
+    options: result.options.map((entry) => completionOption(entry, context.pos, text)),
+    validFor: /^[#\w$]*$/
+  };
+}
+
+async function tsHover(editorView, pos) {
+  let blocked = false;
+  forEachDiagnostic(editorView.state, (item) => {
+    if (item.from <= pos && pos <= item.to) blocked = true;
+  });
+  if (blocked) return null;
+  const info = await tsRequest("hover", { pos: pos });
+  if (!info || (!info.signature && !info.doc)) return null;
+  if (info.start > editorView.state.doc.length) return null;
+  return {
+    pos: info.start,
+    end: Math.min(info.end, editorView.state.doc.length),
+    above: true,
+    create: () => ({ dom: docPanel(info.signature, info.doc, info.tags) })
+  };
+}
+
+let diagTimer = 0;
+
+function toDiagnostic(item, length) {
+  const from = Math.min(item.from, Math.max(length - 1, 0));
+  const end = item.to > item.from ? item.to : from + 1;
+  return {
+    from: from,
+    to: Math.min(Math.max(end, from + 1), length),
+    severity: item.severity,
+    message: item.message
+  };
+}
+
+async function runDiagnostics() {
+  if (!view) return;
+  const text = view.state.doc.toString();
+  const items = await tsRequest("diagnostics", { text: text });
+  if (!view || view.state.doc.toString() !== text) return;
+  view.dispatch(setDiagnostics(view.state, (items || []).map((item) => toDiagnostic(item, text.length))));
+}
+
+function scheduleDiagnostics() {
+  clearTimeout(diagTimer);
+  diagTimer = setTimeout(runDiagnostics, 700);
+}
+
+const completionExtension = autocompletion({
+  override: [tsCompletions],
+  activateOnTyping: true,
+  icons: true,
+  maxRenderedOptions: 60,
+  defaultKeymap: false
+});
+
+const lintExtension = linter(null);
+
+const hoverExtension = hoverTooltip(tsHover, { hoverTime: 250, hideOnChange: true });
+
+const typingExtensions = [
+  EditorView.contentAttributes.of({
+    autocapitalize: "off",
+    autocorrect: "off",
+    autocomplete: "off",
+    spellcheck: "false"
+  }),
+  EditorView.updateListener.of((update) => {
+    if (!update.docChanged) return;
+    let dot = false;
+    update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
+      if (inserted.toString().slice(-1) === ".") dot = true;
+    });
+    if (dot) startCompletion(update.view);
+    scheduleDiagnostics();
+  }),
+  EditorView.domEventHandlers({
+    focus: () => {
+      scheduleDiagnostics();
+      return false;
+    }
+  })
+];
+
 const editorEl = document.getElementById("editor");
 const outEl = document.getElementById("out");
 const statusEl = document.getElementById("status");
@@ -261,11 +479,15 @@ function mount(content) {
         indentOnInput(),
         bracketMatching(),
         closeBrackets(),
+        completionExtension,
+        lintExtension,
+        hoverExtension,
+        typingExtensions,
         EditorView.lineWrapping,
         syntaxHighlighting(highlight),
         editorTheme,
         javascript({ typescript: lang === "ts" }),
-        keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab])
+        keymap.of([...completionKeymap, ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab])
       ]
     }),
     parent: editorEl
