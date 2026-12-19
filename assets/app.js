@@ -525,6 +525,85 @@ function renderGuide() {
     `<div class="guide prose" style="margin-top:8px">${parts.join("")}</div>`;
 }
 
+const test = { queue: [], i: 0, revealed: false, right: 0, wrong: [] };
+
+function startTest(ids) {
+  const pool = ids ? ids.map((n) => state.questions.find((q) => q.n === n)).filter(Boolean) : state.questions;
+  test.queue = pool.map((q) => q);
+  for (let i = test.queue.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [test.queue[i], test.queue[j]] = [test.queue[j], test.queue[i]];
+  }
+  test.i = 0;
+  test.revealed = false;
+  test.right = 0;
+  test.wrong = [];
+}
+
+function testHead(meta) {
+  return head({
+    eyebrow: "Test yourself",
+    title: "Test me",
+    sub: "One question at a time. Say the answer out loud, then open it and mark yourself honestly. The ones you miss come back in a list at the end.",
+    meta,
+  });
+}
+
+function missedList(numbers) {
+  return `<ol class="test-list">${numbers
+    .map((n) => {
+      const q = state.questions.find((x) => x.n === n);
+      return q ? `<li><a href="#q${n}"><span class="n">${String(n).padStart(2, "0")}</span><span>${esc(q.q)}</span></a></li>` : "";
+    })
+    .join("")}</ol>`;
+}
+
+function renderTest() {
+  if (!test.queue.length) startTest();
+  const total = test.queue.length;
+
+  if (test.i >= total) {
+    const missed = test.wrong;
+    $("#main").innerHTML =
+      testHead(
+        `<span><i></i>${total} questions</span><span><i></i>${test.right} right</span><span><i></i>${missed.length} missed</span>`
+      ) +
+      `<div class="test">
+        <div class="test-bar"><span class="test-count">Finished</span><span class="test-score">${test.right} right · ${missed.length} missed</span></div>
+        <p class="test-q">${missed.length ? "These are the ones to go back to." : "Nothing missed. All of them landed."}</p>
+        ${missed.length ? missedList(missed) : ""}
+        <div class="test-actions">
+          <button class="test-btn primary" type="button" data-test-again>Start again</button>
+          ${missed.length ? `<button class="test-btn" type="button" data-test-retry>Review missed (${missed.length})</button>` : ""}
+        </div>
+      </div>`;
+    return;
+  }
+
+  const q = test.queue[test.i];
+  $("#main").innerHTML =
+    testHead(
+      `<span><i></i>${test.i + 1} of ${total}</span><span><i></i>${test.right} right</span><span><i></i>${test.wrong.length} missed</span>`
+    ) +
+    `<div class="test">
+      <div class="test-bar">
+        <span class="test-count">${test.i + 1} / ${total}</span>
+        <span class="test-score">${test.right} right · ${test.wrong.length} missed</span>
+        <span class="spacer"></span>
+        <button class="ghost" type="button" data-test-end>End test</button>
+      </div>
+      <p class="test-q">${esc(q.q)}</p>
+      <div class="test-answer"${test.revealed ? "" : " hidden"}><div class="prose">${prose(q.blocks)}</div></div>
+      <div class="test-actions">
+        ${
+          test.revealed
+            ? `<button class="test-btn primary" type="button" data-test-mark="right">I knew it</button><button class="test-btn" type="button" data-test-mark="wrong">Missed it</button>`
+            : `<button class="test-btn primary" type="button" data-test-reveal>Show answer</button>`
+        }
+      </div>
+    </div>`;
+}
+
 function renderRail() {
   const total = state.questions.length;
   const done = state.questions.filter((q) => state.studied.has(q.n)).length;
@@ -541,7 +620,8 @@ function renderRail() {
   ];
   const extra = `<p class="group label">Practice</p>
     <a class="topic" href="#/coding" aria-current="${state.view === "coding"}"><span class="topic-name">Coding tasks</span><span class="topic-n">${state.coding.length}</span></a>
-    <a class="topic" href="#/guide" aria-current="${state.view === "guide"}"><span class="topic-name">Redux, Query, Zustand</span><span class="topic-n">Guide</span></a>`;
+    <a class="topic" href="#/guide" aria-current="${state.view === "guide"}"><span class="topic-name">Redux, Query, Zustand</span><span class="topic-n">Guide</span></a>
+    <a class="topic" href="#/test" aria-current="${state.view === "test"}"><span class="topic-name">Test me</span><span class="topic-n">Quiz</span></a>`;
 
   $("#topics").innerHTML = topics.join("") + extra;
 
@@ -552,7 +632,7 @@ function renderRail() {
 function renderPicker() {
   const sel = $("#topic-select");
   if (!sel) return;
-  const value = state.view === "coding" ? "coding" : state.view === "guide" ? "guide" : state.cat === "all" ? "all" : "c/" + state.cat;
+  const value = state.view === "coding" ? "coding" : state.view === "guide" ? "guide" : state.view === "test" ? "test" : state.cat === "all" ? "all" : "c/" + state.cat;
   const count = (id) => state.questions.filter((q) => q.cat === id).length;
   sel.innerHTML =
     `<optgroup label="Topics">` +
@@ -561,6 +641,7 @@ function renderPicker() {
     `</optgroup><optgroup label="Practice">` +
     `<option value="coding">Coding tasks (${state.coding.length})</option>` +
     `<option value="guide">Redux, Query, Zustand guide</option>` +
+    `<option value="test">Test me</option>` +
     `</optgroup>`;
   sel.value = value;
 }
@@ -576,6 +657,8 @@ function route() {
     state.view = "coding";
   } else if (hash === "guide") {
     state.view = "guide";
+  } else if (hash === "test") {
+    state.view = "test";
   }
 
   if (state.query.trim().length > 1) {
@@ -584,6 +667,8 @@ function route() {
     renderCoding();
   } else if (state.view === "guide") {
     renderGuide();
+  } else if (state.view === "test") {
+    renderTest();
   } else {
     renderQuestions();
   }
@@ -631,6 +716,44 @@ function toggleItem(head) {
 
 function bind() {
   document.addEventListener("click", (e) => {
+    const reveal = e.target.closest("[data-test-reveal]");
+    if (reveal) {
+      test.revealed = true;
+      renderTest();
+      return;
+    }
+
+    const markBtn = e.target.closest("[data-test-mark]");
+    if (markBtn) {
+      if (markBtn.dataset.testMark === "right") test.right++;
+      else test.wrong.push(test.queue[test.i].n);
+      test.i++;
+      test.revealed = false;
+      renderTest();
+      window.scrollTo({ top: 0 });
+      return;
+    }
+
+    if (e.target.closest("[data-test-end]")) {
+      test.i = test.queue.length;
+      renderTest();
+      return;
+    }
+
+    if (e.target.closest("[data-test-again]")) {
+      startTest();
+      renderTest();
+      window.scrollTo({ top: 0 });
+      return;
+    }
+
+    if (e.target.closest("[data-test-retry]")) {
+      startTest(test.wrong);
+      renderTest();
+      window.scrollTo({ top: 0 });
+      return;
+    }
+
     const studiedBtn = e.target.closest("[data-studied-btn]");
     if (studiedBtn) {
       const n = Number(studiedBtn.dataset.studiedBtn);
