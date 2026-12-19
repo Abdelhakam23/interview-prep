@@ -41,6 +41,9 @@ Topics: JavaScript & TypeScript, Browser & Web, React, State & Data, Next.js, HT
 - **Answers open under the question**, in place, with code blocks kept as code.
 - **Copy buttons** on every question, every answer, and every code block.
 - **Studied marks** on every question, with a counter of what is finished out of all questions, kept in `localStorage` across reloads.
+- **A test mode**: one question at a time with the answer hidden, marked right or wrong, and the missed ones listed at the end.
+- **A link for every question** (`#q25`), which opens the page with that question open and scrolled to it.
+- **Loaded in batches** as you scroll, so a phone only renders what it needs.
 - **Dark and light themes**, following the system on first visit and remembered after that.
 - **Keyboard and screen-reader friendly**: real buttons, `aria-expanded`, `aria-checked`, visible focus, and no motion when the system asks for less.
 
