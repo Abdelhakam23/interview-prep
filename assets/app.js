@@ -25,6 +25,7 @@ const state = {
   guide: [],
   categories: [],
   studied: new Set(store.get("ip.studied", [])),
+  codingDone: new Set(store.get("ip.codingDone", [])),
   last: store.get("ip.last", null),
   open: new Set(),
   query: "",
@@ -348,7 +349,8 @@ function questionRow(q, query) {
 function codingRow(c, query, badge) {
   const id = "c" + c.n;
   const open = state.open.has(id);
-  return `<article class="item" data-id="${id}" data-open="${open}">
+  const done = state.codingDone.has(c.n);
+  return `<article class="item" data-id="${id}" data-open="${open}" data-studied="${done}">
     <div class="item-head" role="button" tabindex="0" aria-expanded="${open}" data-toggle="${id}">
       <span class="item-n">${String(c.n).padStart(2, "0")}</span>
       <span class="item-body">
@@ -359,6 +361,10 @@ function codingRow(c, query, badge) {
         </span>
       </span>
       <span class="item-side">
+        <button class="studied" type="button" aria-pressed="${done}" aria-label="${done ? "Done" : "Mark done"}" data-coding-done-btn="${c.n}">
+          <span class="studied-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+          <span class="studied-label">${done ? "Done" : "Mark done"}</span>
+        </button>
         <span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
       </span>
     </div>
@@ -451,6 +457,10 @@ function topicCount(cat) {
   const list = state.questions.filter((q) => cat === "all" || q.cat === cat);
   const done = list.filter((q) => state.studied.has(q.n)).length;
   return `${done}/${list.length}`;
+}
+
+function codingDoneCount() {
+  return state.coding.filter((c) => state.codingDone.has(c.n)).length;
 }
 
 function renderTopicProgress() {
@@ -713,7 +723,7 @@ function renderRail() {
     ),
   ];
   const extra = `<p class="group label">Practice</p>
-    <a class="topic" href="#/coding" aria-current="${state.view === "coding"}"><span class="topic-name">Coding tasks</span><span class="topic-n">${state.coding.length}</span></a>
+    <a class="topic" href="#/coding" aria-current="${state.view === "coding"}"><span class="topic-name">Coding tasks</span><span class="topic-n">${codingDoneCount()}/${state.coding.length}</span></a>
     <a class="topic" href="#/guide" aria-current="${state.view === "guide"}"><span class="topic-name">Redux, Query, Zustand</span><span class="topic-n">Guide</span></a>
     <a class="topic" href="#/test" aria-current="${state.view === "test"}"><span class="topic-name">Test me</span><span class="topic-n">Quiz</span></a>`;
 
@@ -885,6 +895,22 @@ function setStudied(n, value) {
   renderTopicProgress();
 }
 
+function setCodingDone(n, value) {
+  if (value) state.codingDone.add(n);
+  else state.codingDone.delete(n);
+  store.set("ip.codingDone", [...state.codingDone]);
+  const row = $(`.item[data-id="c${n}"]`);
+  if (row) {
+    row.dataset.studied = String(value);
+    const btn = $(".studied", row);
+    btn?.setAttribute("aria-pressed", String(value));
+    btn?.setAttribute("aria-label", value ? "Done" : "Mark done");
+    const label = $(".studied-label", row);
+    if (label) label.textContent = value ? "Done" : "Mark done";
+  }
+  renderRail();
+}
+
 function toggleItem(head) {
   const id = head.dataset.toggle;
   const row = head.closest(".item");
@@ -950,6 +976,13 @@ function bind() {
     if (resume) {
       e.preventDefault();
       openSaved(resume.dataset.resume);
+      return;
+    }
+
+    const codingDoneBtn = e.target.closest("[data-coding-done-btn]");
+    if (codingDoneBtn) {
+      const n = Number(codingDoneBtn.dataset.codingDoneBtn);
+      setCodingDone(n, !state.codingDone.has(n));
       return;
     }
 
