@@ -59,9 +59,23 @@
   }
 
   function bubble(text, kind) {
-    const line = document.createElement("p");
+    const line = document.createElement("div");
     line.className = "chat-msg " + kind;
-    line.textContent = text;
+    if (kind.startsWith("bot")) {
+      const fence = /```[a-zA-Z0-9]*\n?([\s\S]*?)```/g;
+      let at = 0;
+      let match;
+      while ((match = fence.exec(text))) {
+        if (match.index > at) line.appendChild(document.createTextNode(text.slice(at, match.index)));
+        const pre = document.createElement("pre");
+        pre.textContent = match[1].replace(/\n$/, "");
+        line.appendChild(pre);
+        at = match.index + match[0].length;
+      }
+      if (at < text.length) line.appendChild(document.createTextNode(text.slice(at)));
+    } else {
+      line.textContent = text;
+    }
     log.appendChild(line);
     log.scrollTop = log.scrollHeight;
     return line;
