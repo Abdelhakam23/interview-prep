@@ -69,10 +69,15 @@ export function setupAuth(onSignedIn) {
     }
   });
 
+  const pages = dialog.querySelectorAll("a[data-page]");
+
   return {
     ask() {
       mode = "login";
       paint();
+      pages.forEach((link) => {
+        link.href = link.dataset.page + "?next=" + encodeURIComponent(location.pathname + location.hash);
+      });
       if (!dialog.open) dialog.showModal();
       email.focus();
     }
