@@ -67,49 +67,51 @@
 "type": "parts",
 "parts": [
 {
-"label": "What it is",
 "lines": [
-"JavaScript runs your code on one call stack, one function at a time. Work that takes time, like a timer or a network request, is handled outside that stack by the browser, and the callback is queued to run when the stack is empty."
+"JavaScript runs on one call stack, one function at a time. The engine parses and runs my code; anything slow, like a timer, a `fetch` or a DOM event, is handled by browser APIs outside the stack, and when it finishes its callback is queued. The event loop checks whether the stack is empty, and if it is, it drains every `microtask` (promise callbacks, `queueMicrotask`, `MutationObserver`) and then takes one `task` (timers, I/O, UI events). Rendering happens between tasks, never in the middle of my synchronous code."
 ]
 },
 {
-"label": "Why it exists",
+"label": "Why it matters",
 "lines": [
-"One thread means two pieces of your code never change the same variable at the same moment, so there are no locks to think about. The queues are how the engine gets back to your callbacks after the current code finishes, so a slow request never freezes a click."
-]
-},
-{
-"label": "The order things run in",
-"rows": [
-{
-"term": "Synchronous code",
-"text": "runs immediately, to the end of the current script."
-},
-{
-"term": "Microtasks",
-"text": "promise callbacks and queueMicrotask callbacks. All of them drain before anything else."
-},
-{
-"term": "Tasks",
-"text": "setTimeout callbacks, click handlers and network responses, one at a time."
-},
-{
-"term": "Rendering",
-"text": "the browser can paint between tasks, never in the middle of your synchronous code."
-}
-]
-},
-{
-"label": "Example",
-"lines": [
-"This logs start, end, promise, timer: the promise callback is a microtask, so it jumps ahead of the zero-delay timer, which is a task."
+"Because rendering waits for the stack, one long synchronous loop freezes the page: clicks queue up and nothing paints. The fix is to chunk the work, move it to a Web Worker, or defer it."
 ]
 }
 ]
 },
 {
 "type": "code",
-"code": "console.log(\"start\");\nsetTimeout(() => console.log(\"timer\"), 0);\nPromise.resolve().then(() => {\n  console.log(\"promise\");\n});\nconsole.log(\"end\");\n\n// Output: start, end, promise, timer"
+"code": "console.log(\"start\");          // synchronous\nsetTimeout(() => console.log(\"timer\"), 0); // task\nPromise.resolve().then(() => console.log(\"promise\")); // microtask\nconsole.log(\"end\");            // synchronous\n\n// Output: start, end, promise, timer\n// The whole script runs first, then microtasks, then the timer task."
+},
+{
+"type": "table",
+"head": [
+"Queue",
+"What goes in it",
+"When it runs"
+],
+"rows": [
+[
+"Call stack",
+"the function running now, plus its callers",
+"immediately, one frame at a time"
+],
+[
+"Microtask queue",
+"promise callbacks, `queueMicrotask`, `MutationObserver`",
+"after the current task, all of them, before rendering"
+],
+[
+"Task queue",
+"`setTimeout`, network responses, UI events",
+"one task per loop turn, after microtasks"
+],
+[
+"Render step",
+"style, layout, paint",
+"between tasks, when a frame is due"
+]
+]
 },
 {
 "type": "figure",
@@ -118,6 +120,10 @@
 {
 "type": "mistake",
 "text": "A zero-delay timer does not run immediately. It still waits for the current code and any queued microtasks to finish."
+},
+{
+"type": "recap",
+"text": "الكود المتزامن بيخلص الأول، بعدين كل الميكروتاسك، بعدين تاسك واحدة، وبعدها الريندر. عشان كده البروميس بتسبق التايمر."
 }
 ]
 },
@@ -134,55 +140,70 @@
 "type": "parts",
 "parts": [
 {
-"label": "What it is",
 "lines": [
-"var, let and const all declare a variable. They differ in where the name is visible and what you are allowed to do with it afterwards."
+"`var` is function-scoped: it is hoisted and initialised to `undefined`, so reading it before its line gives `undefined`, and it can be redeclared. `let` and `const` are block-scoped. They are hoisted too, but not initialised, so the time between entering the block and reaching the declaration is the temporal dead zone, and touching the name there throws a `ReferenceError`. `const` stops re-binding, not mutation: a const object's properties still change. My default is `const`, `let` only when I must reassign, and never `var`."
 ]
 },
 {
-"label": "Why it exists",
+"label": "The classic trap",
 "lines": [
-"var was the original declaration, and its scope leaks out of the block it is written in, which caused real bugs. let and const were added so a variable stays inside its block, and so reading it before its line is an error instead of a silent undefined."
-]
-},
-{
-"label": "The three declarations",
-"rows": [
-{
-"term": "var",
-"text": "visible through the whole function, even outside the block it is written in. Reading it before its line gives undefined."
-},
-{
-"term": "let",
-"text": "visible only inside its block. Can be reassigned."
-},
-{
-"term": "const",
-"text": "visible only inside its block. Needs a value where it is declared and cannot be reassigned."
-}
-]
-},
-{
-"label": "The temporal dead zone",
-"lines": [
-"The gap between entering a block and reaching a let or const declaration is the temporal dead zone. Reading the name in that gap throws a ReferenceError, which turns a moved line or a typo into a loud failure instead of undefined flowing through the app."
-]
-},
-{
-"label": "Example",
-"lines": [
-"The first log prints undefined because var is already initialized to undefined. The second throws a ReferenceError, which the catch prints by name."
+"A `for (var i = 0; i < 3; i++)` loop with `setTimeout` inside prints `3, 3, 3`, because all three callbacks share the one function-scoped `i`. With `let` each iteration gets a fresh binding, so it prints `0, 1, 2`."
 ]
 }
 ]
 },
 {
 "type": "code",
-"code": "function readEarly() {\n  console.log(total);\n  try {\n    console.log(count);\n  } catch (error) {\n    console.log(error.name);\n  }\n  var total = 1;\n  let count = 2;\n}\nreadEarly();\n\n// Output: undefined, ReferenceError"
+"code": "console.log(a); // undefined: var is hoisted and initialised\nvar a = 1;\n\ntry {\n  console.log(b); // ReferenceError: b is in the dead zone\n} catch (error) {\n  console.log(error.name); // ReferenceError\n}\nlet b = 2;\n\nif (true) {\n  var leaks = \"escapes the block\";\n  let stays = \"stays inside\";\n}\nconsole.log(leaks); // escapes the block\n// console.log(stays); // ReferenceError: stays is not defined\n\nconst user = { name: \"Ali\" };\nuser.name = \"Omar\"; // fine: mutation\n// user = {};       // TypeError: re-binding a const\n\nfor (var i = 0; i < 3; i++) setTimeout(() => console.log(i)); // 3, 3, 3\nfor (let j = 0; j < 3; j++) setTimeout(() => console.log(j)); // 0, 1, 2"
+},
+{
+"type": "table",
+"head": [
+"",
+"`var`",
+"`let`",
+"`const`"
+],
+"rows": [
+[
+"Scope",
+"function",
+"block",
+"block"
+],
+[
+"Hoisted",
+"yes, value `undefined`",
+"yes, but in the dead zone",
+"yes, but in the dead zone"
+],
+[
+"Redeclare",
+"yes",
+"no",
+"no"
+],
+[
+"Reassign",
+"yes",
+"yes",
+"no"
+],
+[
+"Classic bug",
+"loop closures share one binding",
+"dead-zone errors",
+"assuming the object is frozen"
+]
+]
 },
 {
 "type": "mistake",
 "text": "A const object is not frozen. The name cannot point somewhere else, but its properties can still change."
+},
+{
+"type": "recap",
+"text": "فار بتتسرب برا البلوك وبتتقرا undefined، وليت وكونست محبوسين جوه البلوك وبيضربوا لو لمستهم قبل سطر التعريف، وكونست بتمنع تغيير المرجع مش تغيير المحتوى."
 }
 ]
 },
@@ -200,49 +221,58 @@
 "type": "parts",
 "parts": [
 {
-"label": "What it is",
 "lines": [
-"A closure is a function together with the variables it was created around. The function keeps access to those variables after the outer function has returned."
+"A closure is a function that remembers the variables of the scope where it was created, even after that outer function has returned. It does not copy the values, it keeps a reference to the variables, so later changes are visible. I use closures for private state, factories, memoisation, debounce and event handlers. In React every render creates new closures, which is why a handler or an effect sees the props and state of the render that created it, and that is the source of the stale value bug."
 ]
 },
 {
-"label": "Why it exists",
+"label": "The classic trap",
 "lines": [
-"It is how a function keeps private state without a global variable, and it is why a callback still sees the values from the call or the render that created it, even when it runs much later."
-]
-},
-{
-"label": "Where it shows up",
-"rows": [
-{
-"term": "Private state",
-"text": "a factory function returns a counter. Each call to the factory gets its own variable."
-},
-{
-"term": "Callbacks",
-"text": "a handler defined inside a component reads that render’s variables when it eventually runs."
-},
-{
-"term": "Loops",
-"text": "a function created in a loop closes over the same variable, unless let gives each pass its own binding."
-}
-]
-},
-{
-"label": "Example",
-"lines": [
-"Both calls update the same count created by the single call to createCounter, so it prints 1 then 2."
+"A `useEffect` with an empty dependency array closes over the first render's state, so it keeps reading the old value. The fix is to list the value, or read it from a ref."
 ]
 }
 ]
 },
 {
 "type": "code",
-"code": "function createCounter() {\n  let count = 0;\n  return () => ++count;\n}\nconst next = createCounter();\nconsole.log(next());\nconsole.log(next());\n\n// Output: 1, 2"
+"code": "function createCounter() {\n  let count = 0;          // private: nothing outside can reach it\n  return {\n    inc: () => ++count,   // closes over count\n    get: () => count,\n  };\n}\nconst c = createCounter();\nc.inc();\nc.inc();\nconsole.log(c.get()); // 2\nconsole.log(c.count); // undefined: not exposed\n\nconst a = createCounter();\nconst b = createCounter();\na.inc();\nconsole.log(a.get(), b.get()); // 1 0: separate environments"
+},
+{
+"type": "table",
+"head": [
+"Where it shows up",
+"What the closure gives you"
+],
+"rows": [
+[
+"Private state",
+"a factory returns functions that share one variable nobody else can reach"
+],
+[
+"Memoisation",
+"the cache object stays alive between calls"
+],
+[
+"Debounce and throttle",
+"the pending timer id survives between events"
+],
+[
+"Event handlers",
+"the handler keeps the element or data it was created for"
+],
+[
+"React renders",
+"each render’s handler sees that render’s props and state"
+]
+]
 },
 {
 "type": "mistake",
 "text": "A closure does not copy a variable when it is created. Later changes to that variable are visible the next time the function runs."
+},
+{
+"type": "recap",
+"text": "الكلوزر هي الفانكشن مع المتغيرات اللي حواليها، وبتشوف قيمتها الحالية مش نسخة وقت الإنشاء، وكل نداء للمصنع بيعمل بيئة جديدة."
 }
 ]
 },
@@ -259,53 +289,62 @@
 "type": "parts",
 "parts": [
 {
-"label": "What it is",
 "lines": [
-"this is the object a function is called on. A regular function gets it from the call. An arrow function has no this of its own: it uses the this of the place where it was written."
+"`this` is decided by how a function is called, not where it is written. A regular function called as `box.get()` gets `box`; the same function passed as a bare callback gets `undefined` in strict mode, which is why methods lose their receiver when they are passed around. An arrow function has no `this` of its own: it uses the `this` of the place where it was written, so an arrow inside a method keeps that method's `this` wherever it is called. If I have to pass a method, I bind it, wrap it in an arrow, or use a class field arrow."
 ]
 },
 {
-"label": "Why it exists",
+"label": "How to fix a lost receiver",
 "lines": [
-"Arrow functions were added so a callback inside a method keeps the method’s this without saving const self = this or calling bind."
-]
-},
-{
-"label": "The cases",
-"rows": [
-{
-"term": "Regular function called as box.get()",
-"text": "this is box."
-},
-{
-"term": "Regular function passed bare",
-"text": "this is undefined in strict mode, the global object otherwise."
-},
-{
-"term": "Arrow inside a method",
-"text": "this is the method’s this, wherever the arrow is later called."
-},
-{
-"term": "Arrow at the top of a module",
-"text": "this is undefined."
-}
-]
-},
-{
-"label": "Example",
-"lines": [
-"box.get() returns 4 because the method is called on box. The arrow ignores the object it is called with and still reads box, so it returns 4 again."
+"`const get = box.get.bind(box)` binds once, and `onClick={() => box.get()}` wraps the call so the receiver is restored."
 ]
 }
 ]
 },
 {
 "type": "code",
-"code": "const box = {\n  value: 4,\n  get() { return this.value; },\n  reader() { return () => this.value; }\n};\nconst read = box.reader();\nconsole.log(box.get());\nconsole.log(read.call({ value: 9 }));\n\n// Output: 4, 4"
+"code": "const box = {\n  value: 4,\n  get() { return this.value; },          // regular method\n  reader() { return () => this.value; }, // arrow keeps reader's this\n};\n\nconst read = box.reader();\nconsole.log(box.get());              // 4\nconsole.log(read.call({ value: 9 })); // 4: the arrow ignores the new receiver\n\nconst loose = box.get;\nconsole.log(loose()); // undefined in strict mode: the receiver is gone\nconsole.log(box.get.call({ value: 7 })); // 7: call sets the receiver"
+},
+{
+"type": "table",
+"head": [
+"How it is called",
+"What `this` is"
+],
+"rows": [
+[
+"`box.get()`",
+"`box`"
+],
+[
+"bare call, strict mode",
+"`undefined`"
+],
+[
+"`fn.call(obj)` / `fn.apply(obj)`",
+"`obj`"
+],
+[
+"`fn.bind(obj)`",
+"`obj`, permanently"
+],
+[
+"arrow written inside a method",
+"the method’s `this`, wherever the arrow is called"
+],
+[
+"arrow at the top of a module",
+"`undefined`"
+]
+]
 },
 {
 "type": "mistake",
 "text": "An arrow stored in an object property does not get that object as this. Only a regular function reads its receiver from the call."
+},
+{
+"type": "recap",
+"text": "الثيس بتتحدد من طريقة النداء مش من مكان الكتابة، والارو بتاخد الثيس من مكان كتابتها، فلو هتبعت ميثود ككولباك اربطها أو لفها في ارو."
 }
 ]
 },
@@ -322,45 +361,44 @@
 "type": "parts",
 "parts": [
 {
-"label": "What it is",
 "lines": [
-"Every object has a link to another object, its prototype. Reading a property looks on the object itself first, then follows that link until the property is found or the chain reaches null."
+"Every object has an internal link to another object, its prototype. When I read a property, the engine looks on the object itself first, then follows that link up the chain until it finds the property or reaches `null`, and then the answer is `undefined`. That is how instances share methods: class methods live on the prototype, not on each instance. A write always creates or changes an own property on the object I am writing to, never on the prototype."
+]
+}
 ]
 },
 {
-"label": "Why it exists",
-"lines": [
-"It lets many objects share one copy of a method instead of each instance carrying its own. That is also how class methods work: they live on the prototype, not on each instance."
-]
+"type": "code",
+"code": "const base = { greet() { return \"hi\"; } };\nconst obj = Object.create(base);\n\nconsole.log(obj.greet());                  // hi: found on the prototype\nconsole.log(Object.hasOwn(obj, \"greet\"));  // false: not an own property\n\nobj.greet = () => \"yo\";                    // own property shadows the prototype\nconsole.log(obj.greet());                  // yo\nconsole.log(Object.hasOwn(obj, \"greet\"));  // true\n\ndelete obj.greet;\nconsole.log(obj.greet());                  // hi again: the prototype is still there"
 },
 {
-"label": "The lookup",
+"type": "table",
+"head": [
+"Step in the lookup",
+"Result"
+],
 "rows": [
-{
-"term": "Own property",
-"text": "found on the object, returned straight away."
-},
-{
-"term": "Prototype",
-"text": "found further up the chain, returned without being copied onto the object."
-},
-{
-"term": "End of the chain",
-"text": "nothing matched, so the result is undefined."
-}
+[
+"own property",
+"found on the object, returned straight away"
+],
+[
+"prototype",
+"found up the chain, returned without being copied down"
+],
+[
+"end of the chain",
+"nothing matched, so `undefined`"
 ]
-},
-{
-"label": "What it means in practice",
-"lines": [
-"A class method is shared by every instance. If one instance sets a property with the same name, that own property wins for that instance and the shared one is untouched."
-]
-}
 ]
 },
 {
 "type": "mistake",
 "text": "Reading an inherited property does not copy it onto the instance. Use Object.hasOwn to check whether a property is defined directly on the object."
+},
+{
+"type": "recap",
+"text": "قراءة البروبيرتي بتمشي على الكائن الأول وبعدين على البروتوتايب لحد ما تلاقيها أو توصل لـ null، والكتابة بتحصل على الكائن نفسه مش على البروتوتايب."
 }
 ]
 },
@@ -377,49 +415,63 @@
 "type": "parts",
 "parts": [
 {
-"label": "What it is",
 "lines": [
-"Both operators compare two values. === is true only when the types and the values match. == first converts the operands to a common type, then compares."
-]
-},
-{
-"label": "Why it exists",
-"lines": [
-"== is the original operator, and its conversions surprise people: \"0\" == false is true. === was added so a comparison means what it looks like, and it is the default choice in modern code."
-]
-},
-{
-"label": "Where coercion actually bites",
-"rows": [
-{
-"term": "Form input",
-"text": "input.value is always a string, so input.value === 0 is false even when the user typed 0. Convert with Number() first."
-},
-{
-"term": "null and undefined",
-"text": "null == undefined is true. Only those two are loosely equal to each other."
-},
-{
-"term": "Objects",
-"text": "neither operator compares contents. Two separate objects with identical fields are unequal."
-}
-]
-},
-{
-"label": "Example",
-"lines": [
-"Loose equality converts both sides to zero and returns true. Strict equality sees a string and a boolean and returns false."
+"`==` converts both sides to a common type before comparing, so `'0' == false` is true and the results are not even transitive. `===` compares type and value, so different types are never equal. I use `===` everywhere, with one deliberate exception: `x == null` is true for both `null` and `undefined` and nothing else, which is a compact null check. Coercion bites with form values, because `input.value` is always a string, and with arrays and objects being turned into primitives."
 ]
 }
 ]
 },
 {
 "type": "code",
-"code": "console.log(\"0\" == false);\nconsole.log(\"0\" === false);\n\n// Output: true, false"
+"code": "console.log(\"0\" == false);        // true: both sides become 0\nconsole.log(\"0\" === false);       // false: string versus boolean\nconsole.log(null == undefined);   // true\nconsole.log(null === undefined);  // false\nconsole.log(NaN === NaN);         // false: use Number.isNaN\nconsole.log(Object.is(NaN, NaN)); // true\n\nconst qty = document.querySelector(\"#qty\").value; // \"0\"\nconsole.log(qty == 0);            // true, but only by luck\nconsole.log(qty === 0);           // false\nconsole.log(Number(qty) === 0);   // true: convert first"
+},
+{
+"type": "table",
+"head": [
+"Expression",
+"Result",
+"Why"
+],
+"rows": [
+[
+"`\"0\" == false`",
+"`true`",
+"both sides convert to `0`"
+],
+[
+"`\"0\" === false`",
+"`false`",
+"string versus boolean"
+],
+[
+"`\"\" == \"0\"`",
+"`false`",
+"coercion is not transitive"
+],
+[
+"`null == undefined`",
+"`true`",
+"the one useful loose check"
+],
+[
+"`[] == false`",
+"`true`",
+"the array becomes `\"\"`, then `0`"
+],
+[
+"`NaN === NaN`",
+"`false`",
+"NaN never equals itself; use `Object.is`"
+]
+]
 },
 {
 "type": "mistake",
-"text": "Switching to === does not fix comparisons of objects by value. Compare the fields you care about instead."
+"text": "Neither operator compares objects by their contents. Two separate objects with identical fields are unequal."
+},
+{
+"type": "recap",
+"text": "الاتنين يساوي بيحول الأنواع قبل المقارنة فنتايجه غريبة، والتلاتة يساوي بيقارن النوع والقيمة، فاستخدم === دايمًا ما عدا x == null."
 }
 ]
 },
@@ -436,43 +488,58 @@
 "type": "parts",
 "parts": [
 {
-"label": "What it is",
 "lines": [
-"A promise is an object that stands for a result that is not ready yet. It settles once, with a value or with a reason. async/await is syntax over promises: an async function always returns a promise, and await pauses that function until the promise settles."
+"A promise is an object that stands for a result that is not ready yet. It is pending, then settles once, either fulfilled with a value or rejected with a reason. `async/await` is syntax on top of promises: an `async` function always returns a promise, and `await` pauses that function until the promise settles, without blocking the thread. A rejection becomes a throw at the `await`, so an ordinary `try/catch` handles it. The trap is that two `await`s run one after the other, so I start independent work first and await both."
+]
+}
 ]
 },
 {
-"label": "Why it exists",
-"lines": [
-"Promise chains nest callbacks and make errors easy to drop. await lets asynchronous steps read from top to bottom while the values underneath are still promises."
-]
+"type": "code",
+"code": "async function load() {\n  const a = fetch(\"/a\"); // started, not awaited yet\n  const b = fetch(\"/b\"); // started in parallel\n  const [ra, rb] = await Promise.all([a, b]);\n  return [ra.status, rb.status]; // both done\n}\n\nasync function slow() {\n  const a = await fetch(\"/a\"); // waits for a before starting b\n  const b = await fetch(\"/b\");\n  return [a.status, b.status];\n}\n\nasync function safe() {\n  try {\n    await fetch(\"/missing\"); // a 404 does not reject, but a network failure does\n  } catch (error) {\n    console.log(error.message); // network errors land here\n  }\n}"
 },
 {
-"label": "What changes and what does not",
+"type": "table",
+"head": [
+"",
+"Promise with `.then`",
+"`async/await`"
+],
 "rows": [
-{
-"term": "Return value",
-"text": "an async function always returns a promise, even when you return a plain value."
-},
-{
-"term": "Pausing",
-"text": "await pauses that one function, not the thread. Other code keeps running."
-},
-{
-"term": "Errors",
-"text": "a rejection becomes a throw at the await, so an ordinary try/catch handles it."
-},
-{
-"term": "Sequencing",
-"text": "two awaits run one after the other. Start independent work first if it can run together."
-}
+[
+"What it returns",
+"the promise itself",
+"always a promise, even for a plain return"
+],
+[
+"Reading the value",
+"`.then(value => ...)`",
+"`const value = await p`"
+],
+[
+"Errors",
+"`.catch`, or the second argument of `then`",
+"`try/catch` around the `await`"
+],
+[
+"Pausing",
+"only that chain continues later",
+"only that function pauses, the thread keeps running"
+],
+[
+"Sequencing",
+"chained steps run in order",
+"consecutive `await`s run in order too"
 ]
-}
 ]
 },
 {
 "type": "mistake",
 "text": "Awaiting two independent operations one after the other makes them slower than they need to be. Start both, then await both."
+},
+{
+"type": "recap",
+"text": "البروميس هي القيمة اللي لسه مش جاهزة، والـ async/await طريقة تقراها بالترتيب من غير ما توقف الـ thread، وخلي بالك من الاتنين await ورا بعض."
 }
 ]
 },
@@ -489,59 +556,53 @@
 "type": "parts",
 "parts": [
 {
-"label": "What it is",
 "lines": [
-"These four methods take several promises and give you one promise that settles by a rule you choose."
-]
-},
-{
-"label": "Why it exists",
-"lines": [
-"They express what the caller actually needs, such as all results, any success, or the first outcome, without hand-written counters and flags."
-]
-},
-{
-"label": "The four rules",
-"rows": [
-{
-"term": "all",
-"text": "fulfills with every value in input order, or rejects as soon as one rejects."
-},
-{
-"term": "allSettled",
-"text": "always fulfills, with each outcome in input order. It never rejects."
-},
-{
-"term": "race",
-"text": "settles with the first promise to settle, whether that is a success or a failure."
-},
-{
-"term": "any",
-"text": "fulfills with the first success, and rejects with an AggregateError if all of them fail."
-}
-]
-},
-{
-"label": "What it does not do",
-"lines": [
-"Settling the combined promise does not stop the other work. A request only stops if it is given an abort signal."
-]
-},
-{
-"label": "Example",
-"lines": [
-"Both inputs are already settled, so race takes the rejection and any skips it to return the fulfillment."
+"These four take several promises and give me one promise, by a rule I choose. `Promise.all` is for when I need every result: it fulfils with all values in input order, or rejects on the first failure. `allSettled` is for when partial results are fine: it always fulfils, with each outcome. `race` settles with whatever settles first, success or failure. `any` fulfils with the first success, and rejects with an `AggregateError` only if every input fails. None of them cancels the other work; that needs an abort signal."
 ]
 }
 ]
 },
 {
 "type": "code",
-"code": "async function demo() {\n  const inputs = [\n    Promise.reject(\"failed\"),\n    Promise.resolve(\"ok\")\n  ];\n  try {\n    await Promise.race(inputs);\n  } catch (error) {\n    console.log(error);\n  }\n  console.log(await Promise.any(inputs));\n}\ndemo();\n\n// Output: failed, ok"
+"code": "const inputs = [Promise.reject(\"failed\"), Promise.resolve(\"ok\")];\n\nPromise.all(inputs)\n  .catch((error) => console.log(\"all:\", error)); // all: failed\n\nPromise.allSettled(inputs)\n  .then((results) => console.log(\"allSettled:\", results.map((r) => r.status)));\n// allSettled: [\"rejected\", \"fulfilled\"]\n\nPromise.race(inputs)\n  .catch((error) => console.log(\"race:\", error)); // race: failed\n\nPromise.any(inputs)\n  .then((value) => console.log(\"any:\", value)); // any: ok"
+},
+{
+"type": "table",
+"head": [
+"Method",
+"Settles when",
+"Result"
+],
+"rows": [
+[
+"`all`",
+"every input fulfils, or one rejects",
+"array of values in input order, or the first rejection"
+],
+[
+"`allSettled`",
+"every input settles",
+"array of `{status, value | reason}` in input order"
+],
+[
+"`race`",
+"the first input settles",
+"that value, or that rejection"
+],
+[
+"`any`",
+"the first input fulfils",
+"that value, or `AggregateError` if all reject"
+]
+]
 },
 {
 "type": "mistake",
 "text": "Racing a request against a timer does not cancel the request when the timer wins. The request keeps running unless it is aborted."
+},
+{
+"type": "recap",
+"text": "الـ all محتاجة كل النتايج، والـ allSettled بترجع حالة كل واحدة، والـ race بتاخد أول واحدة تخلص، والـ any بتاخد أول نجاح، ومفيش واحدة فيهم بتلغي الشغل التاني."
 }
 ]
 },
@@ -558,49 +619,53 @@
 "type": "parts",
 "parts": [
 {
-"label": "What it is",
 "lines": [
-"This is the event loop rule applied to one snippet. The current script runs to the end first, then queued microtasks, then the next task."
-]
-},
-{
-"label": "Why it matters",
-"lines": [
-"Predicting the order is how you spot a race before it reaches production, and how you explain why a spinner clears before the data is rendered."
-]
-},
-{
-"label": "The order, line by line",
-"rows": [
-{
-"term": "one, four",
-"text": "the two synchronous logs, in the order the script reaches them."
-},
-{
-"term": "three",
-"text": "the promise callback. The promise is already fulfilled, so its callback is queued as a microtask."
-},
-{
-"term": "two",
-"text": "the timer callback, which is a task and waits until the microtask queue is empty."
-}
-]
-},
-{
-"label": "Example",
-"lines": [
-"Run it: one and four print in the script, three prints at the microtask checkpoint, two prints in the timer task."
+"The synchronous lines run first, in order, because the script runs to the end before the event loop gets a turn. The promise is already resolved, so its callback is queued as a microtask, and the timer is a task. Microtasks drain before the next task, so the promise logs before the timer even though the timer delay is zero."
 ]
 }
 ]
 },
 {
 "type": "code",
-"code": "console.log(\"one\");\nsetTimeout(() => console.log(\"two\"), 0);\nPromise.resolve().then(() => {\n  console.log(\"three\");\n});\nconsole.log(\"four\");\n\n// Output: one, four, three, two"
+"code": "console.log(\"one\");        // synchronous\nsetTimeout(() => console.log(\"two\"), 0); // task\nPromise.resolve().then(() => console.log(\"three\")); // microtask\nconsole.log(\"four\");       // synchronous\n\n// Output: one, four, three, two"
+},
+{
+"type": "table",
+"head": [
+"Line",
+"When it runs",
+"Why"
+],
+"rows": [
+[
+"`one`",
+"during the script",
+"plain synchronous call"
+],
+[
+"`four`",
+"during the script",
+"the last synchronous line"
+],
+[
+"`three`",
+"at the microtask checkpoint",
+"the promise was already fulfilled"
+],
+[
+"`two`",
+"in the next task",
+"a timer callback waits its turn"
+]
+]
 },
 {
 "type": "mistake",
 "text": "A promise that settles after the timer has already run cannot put its callback ahead of that timer."
+},
+{
+"type": "recap",
+"text": "السطر المتزامن بيخلص كله الأول، بعدين الميكروتاسك كلها، بعدين التايمر، فمفيش تايمر بصفر بيسبق بروميس جاهزة."
 }
 ]
 },
@@ -617,49 +682,59 @@
 "type": "parts",
 "parts": [
 {
-"label": "What it is",
 "lines": [
-"A shallow copy makes a new object with the same top-level properties, but nested objects are still shared. A deep copy makes new objects all the way down."
+"A shallow copy duplicates the top level; nested objects are still shared, so changing a nested value changes both. A deep copy duplicates the whole tree. Today I use `structuredClone` for a real deep copy: it handles `Date`, `Map`, `Set` and circular references, but it throws on functions and drops class prototypes. The old JSON round trip loses dates and `undefined` and fails on cycles. In React I usually avoid deep copying at all: I copy only the path I change."
 ]
 },
 {
-"label": "Why it exists",
+"label": "Why it matters in state",
 "lines": [
-"React and most state libraries notice a change by the object being new. A new top-level object is enough for that, and copying deep data that nobody will change costs time and breaks identity checks."
-]
-},
-{
-"label": "The cases",
-"rows": [
-{
-"term": "Spread or Object.assign",
-"text": "shallow. Nested objects are shared, so editing them changes both copies."
-},
-{
-"term": "structuredClone",
-"text": "deep. Handles Date, Map, Set and circular references, but cannot clone functions."
-},
-{
-"term": "JSON round trip",
-"text": "deep-ish. Turns dates into strings, drops undefined and functions, and fails on circular references."
-}
-]
-},
-{
-"label": "Example",
-"lines": [
-"Changing shallow.settings.size also changes original, because both point at one settings object. The deep copy keeps its own, so it still reports 1."
+"A reducer must return new objects along the path it changes, or React will not see the change. Copying the whole tree is slower and breaks identity checks that should stay stable."
 ]
 }
 ]
 },
 {
 "type": "code",
-"code": "const original = { settings: { size: 1 } };\nconst shallow = { ...original };\nconst deep = structuredClone(original);\nshallow.settings.size = 3;\nconsole.log(original.settings.size);\nconsole.log(deep.settings.size);\n\n// Output: 3, 1"
+"code": "const original = { settings: { size: 1 } };\nconst shallow = { ...original };        // same nested object\nconst deep = structuredClone(original); // separate tree\n\nshallow.settings.size = 3;\nconsole.log(original.settings.size); // 3: shared\nconsole.log(deep.settings.size);     // 1: independent\n\n// what a reducer does: copy the path, not the tree\nconst next = { ...original, settings: { ...original.settings, size: 5 } };\nconsole.log(original.settings.size, next.settings.size); // 3 5\n\n// JSON round trip loses information\nconst withDate = { at: new Date(), skip: undefined };\nconsole.log(JSON.parse(JSON.stringify(withDate))); // { at: \"2026-...\" }"
+},
+{
+"type": "table",
+"head": [
+"Method",
+"Depth",
+"Watch out for"
+],
+"rows": [
+[
+"spread or `Object.assign`",
+"shallow",
+"nested objects stay shared"
+],
+[
+"`structuredClone`",
+"deep",
+"throws on functions, drops class prototypes"
+],
+[
+"JSON round trip",
+"deep-ish",
+"dates become strings, `undefined` and functions vanish, cycles throw"
+],
+[
+"manual spread of the path",
+"partial",
+"fastest, and what reducers normally do"
+]
+]
 },
 {
 "type": "mistake",
 "text": "JSON round-tripping is not a general clone. It changes dates to strings, drops some values and fails on circular references."
+},
+{
+"type": "recap",
+"text": "الكوبي السطحي بيشارك الأوبجكتس الجوه بعضها، والعميق بيعمل نسخة كاملة، وفي رياكت انسخ الجزء اللي بتغيره بس."
 }
 ]
 },
