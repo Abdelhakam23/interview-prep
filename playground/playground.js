@@ -517,7 +517,9 @@ async function flush() {
     }
     markSaved("Saved");
   } catch (error) {
-    markSaved("Not saved");
+    const blocked = /confirm your email/i.test(error.message || "");
+    markSaved(blocked ? "Confirm your email to save" : "Not saved");
+    if (blocked) savedEl.title = error.message;
   }
 }
 
