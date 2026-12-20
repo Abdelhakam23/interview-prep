@@ -5511,28 +5511,63 @@
    "q": "Where does async work belong in Redux: thunks, listener middleware or RTK Query?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Thunks when a request is a one-off side effect that dispatches start and success actions, and the logic is simple. Listener middleware when an action should trigger something without the component knowing: refetch after a save, log an event, navigate after a delete. RTK Query when the data is server state that needs caching, invalidation and loading flags, because then you are not writing any of that by hand.",
-      "My default today: RTK Query for server data, a slice for client state, and listener middleware for cross-slice reactions."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "RTK Query for fetching and caching server data: it generates the hooks and handles the cache, the invalidation and the loading states. `createAsyncThunk` for a one-off async flow a user triggers that changes client state. Listener middleware for side effects that react to an action or a state change, such as analytics, or \"after login, do X\", or debounced work."
+       ]
+      },
+      {
+       "label": "What replaced sagas",
+       "lines": [
+        "Listener middleware covers most of what sagas were used for, with plain async functions. Sagas or observables are for orchestration complex enough to need them."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Putting a fetch in a thunk when RTK Query already owns that endpoint: two caches, and the invalidation in one does not reach the other."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "export const login = createAsyncThunk(\n  \"auth/login\",\n  async (creds, { rejectWithValue }) => {\n    try {\n      return await api.login(creds);\n    } catch (e) {\n      return rejectWithValue(e.message);\n    }\n  });\n\nlistener.startListening({\n  actionCreator: login.fulfilled,\n  effect: async () => {\n    analytics.track(\"login\");\n  },\n});"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Tool",
+      "Use it for"
+     ],
      "rows": [
-      {
-       "term": "Thunk",
-       "text": "Runs one-off async logic and can dispatch actions."
-      },
-      {
-       "term": "Listener middleware",
-       "text": "Reacts to store actions or state changes."
-      },
-      {
-       "term": "RTK Query",
-       "text": "Fetches, caches, and invalidates server data."
-      }
+      [
+       "RTK Query",
+       "server data, cache, invalidation"
+      ],
+      [
+       "`createAsyncThunk`",
+       "a one-off async flow from an action"
+      ],
+      [
+       "listener middleware",
+       "side effects on an action"
+      ],
+      [
+       "sagas or observables",
+       "complex orchestration"
+      ],
+      [
+       "a plain thunk",
+       "logic with no request"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Fetching an endpoint through a thunk while RTK Query also owns it: two caches, and invalidating one leaves the other stale."
     }
    ]
   },
@@ -5547,15 +5582,63 @@
    "q": "Selectors and memoized selectors: how do you stop a component re-rendering?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "A selector reads a slice of the store. React Redux normally triggers a store-driven render when the selected value fails a strict equality check. So a selector that builds a new array or object on every call re-renders every time, which is what createSelector fixes: it memoizes the result and returns the previous reference when the inputs are unchanged. React Redux’s useSelector defaults to strict equality, so returning a fresh object is the common bug."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "`useSelector` re-renders the component when the selected value changes by reference. A selector that builds a new array or object every call, such as `state.items.filter(...)` or `{ a, b }`, produces a new reference on every store update, so the component re-renders for changes it does not care about. Selecting the smallest primitive fixes most of it."
+       ]
+      },
+      {
+       "label": "When a derived value is needed",
+       "lines": [
+        "A memoised selector from Reselect, which is built into Redux Toolkit: it recomputes only when its inputs change and otherwise returns the same reference. `shallowEqual` does the same job for an object result."
+       ]
+      },
+      {
+       "label": "Parameterised selectors",
+       "lines": [
+        "A memoised selector shared by every component instance with different arguments thrashes its single cache. Make one per component, or keep the memo inside the slice."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const selectFavouriteStories = createSelector(\n  (state: RootState) => state.stories.items,\n  (state: RootState) => state.favourites.ids,\n  (items, ids) => items.filter((story) => ids.includes(story.id)),\n);",
-     "text": "A memoized selector can reuse its previous result when its inputs are unchanged."
+     "type": "code",
+     "code": "// bad: a new array on every store update\nconst active = useSelector(\n  (s) => s.todos.filter((t) => !t.done));\n\n// good: a primitive\nconst count = useSelector(\n  (s) => s.todos.items.length);\n\n// good: memoised derivation\nconst selectTodos = (s) => s.todos.items;\nconst selectActive = createSelector(\n  [selectTodos],\n  (todos) => todos.filter((t) => !t.done));\nconst active2 = useSelector(selectActive);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Selector",
+      "Re-renders when"
+     ],
+     "rows": [
+      [
+       "`s.items.length`",
+       "the length changes"
+      ],
+      [
+       "`s.items`",
+       "the array reference changes"
+      ],
+      [
+       "`s.items.filter(...)`",
+       "any store update"
+      ],
+      [
+       "`createSelector`",
+       "its inputs change"
+      ],
+      [
+       "`shallowEqual`",
+       "a field of the object changes"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Selecting `state.items.filter(...)` straight in `useSelector`: the new array is never equal to the last one, so the component re-renders on every action."
     }
    ]
   },
@@ -5570,10 +5653,69 @@
    "q": "Why normalize state instead of nesting entities?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Because nested entities duplicate data and make updates expensive: changing a title means finding every copy, and a stale copy shows the old value in one place and the new one in another. Normalised state keeps one record per entity keyed by id, plus arrays of ids for order and relationships. Updating is one write, selecting is a lookup, and a list subscribed to just its IDs can avoid store-driven renders when its ID array stays the same. createEntityAdapter does the bookkeeping for you."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Nested data duplicates entities: the same user inside every post, so an update has to find and change every copy, and a lookup scans the tree. Normalised state stores each entity once, in a table by id, and refers to it by id everywhere else. Updates become one write, lookups are direct, and a component watching one entity is not disturbed by changes to another."
+       ]
+      },
+      {
+       "label": "The shape",
+       "lines": [
+        "`byId` for the records and `ids` for the order, per entity type. Redux Toolkit's `createEntityAdapter` generates that shape and the reducers for it."
+       ]
+      },
+      {
+       "label": "When not to bother",
+       "lines": [
+        "A small tree that arrives and is replaced whole, such as one screen's payload, does not need normalising. The cost shows up when the same entity appears in several places."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// nested: the user is copied into each post\n{ posts: [\n  { id: 1, author: { id: 7, name: \"Sara\" } },\n  { id: 2, author: { id: 7, name: \"Sara\" } },\n] }\n\n// normalised: one copy, referenced by id\n{\n  users: { byId: { 7: { id: 7, name: \"Sara\" } },\n           ids: [7] },\n  posts: { byId: { 1: { id: 1, authorId: 7 } },\n           ids: [1] },\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Nested",
+      "Normalised"
+     ],
+     "rows": [
+      [
+       "Copies of one entity",
+       "one per parent",
+       "one"
+      ],
+      [
+       "Rename a user",
+       "every copy",
+       "one record"
+      ],
+      [
+       "Find by id",
+       "scan the tree",
+       "direct lookup"
+      ],
+      [
+       "Unrelated re-renders",
+       "common",
+       "rare"
+      ],
+      [
+       "Cost",
+       "simpler to read",
+       "a join at read time"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Renaming a user in nested state and updating one copy: the other copies keep the old name, and the screen shows both."
     }
    ]
   },
@@ -5588,31 +5730,67 @@
    "q": "What belongs in a store, what belongs in the URL, and what belongs in a server cache?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The URL owns anything that should survive a refresh, be shareable or be bookmarkable: filters, sort, page, the selected tab. The server cache owns anything the server produced, with its own freshness rules: TanStack Query or RTK Query. The store owns client-only state that several places need: a draft, a theme, a wizard step, a selection that is not in the URL. Local state owns everything else, which is most things."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I ask who owns the data and how long it lives. Server data belongs in a server cache, because the server owns it and it needs freshness rules. Anything shareable belongs in the URL, so it survives a refresh, the back button and a pasted link. Global client state that the server does not have yet goes in a store. Ephemeral UI state stays local."
+       ]
+      },
+      {
+       "label": "Why the split matters",
+       "lines": [
+        "Each place has its own lifetime and its own way of being restored. Copying server data into a store, or duplicating URL state in `useState`, creates two sources that drift apart."
+       ]
+      },
+      {
+       "label": "The join",
+       "lines": [
+        "The URL is the input, the server cache is keyed by it, and local state holds what is open on screen."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "// the URL owns the list view\n// /products?q=shoes&sort=price&page=2\n\n// the server cache is keyed by the URL\nuseQuery({\n  queryKey: [\"products\", { q, sort, page }],\n  queryFn: () =>\n    fetchProducts({ q, sort, page }),\n});\n\n// the store holds what the server has not seen\nconst cartDraft = useCart((s) => s.draft);\n\n// local state holds what is on screen\nconst [panelOpen, setPanelOpen] =\n  useState(false);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Kind of state",
+      "Where"
+     ],
      "rows": [
-      {
-       "term": "URL",
-       "text": "Shareable or bookmarkable navigation state."
-      },
-      {
-       "term": "Server cache",
-       "text": "Fetched data with freshness and invalidation rules."
-      },
-      {
-       "term": "Client store",
-       "text": "Shared client-only state that does not belong in the URL."
-      },
-      {
-       "term": "Local state",
-       "text": "Values used by a component or nearby subtree."
-      }
+      [
+       "server data",
+       "server cache"
+      ],
+      [
+       "filters, sort, page, tab",
+       "the URL"
+      ],
+      [
+       "auth session, theme, cart draft",
+       "a store or context"
+      ],
+      [
+       "modal open, input text",
+       "local state"
+      ],
+      [
+       "a draft the server has not seen",
+       "a store"
+      ],
+      [
+       "a value derived from the above",
+       "computed, not stored"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Copying the query string into `useState` on mount: the two drift, and the back button no longer changes what the screen shows."
     }
    ]
   },
@@ -5997,15 +6175,63 @@
    "q": "Walk me through an optimistic update with useMutation, including rollback.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "useMutation wraps the write. In onMutate you cancel outgoing queries for the affected key, snapshot the current cache, and write the optimistic value with setQueryData. onError you roll back to the snapshot. onSettled you invalidate so the server truth replaces the guess. The point is that the UI responds immediately while the request is in flight, and a failure can restore the snapshot. If mutations overlap, avoid rolling back one write over a newer one."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Four steps. In `onMutate` I cancel in-flight queries for that key so a late response cannot overwrite the optimistic value, snapshot the current cache, write the optimistic value, and return the snapshot as the context. In `onError` I put the snapshot back. In `onSettled` I invalidate the query so the cache syncs with the server either way."
+       ]
+      },
+      {
+       "label": "Why cancel first",
+       "lines": [
+        "A refetch already in flight resolves after the optimistic write and replaces it with the old data, which looks like the update was ignored."
+       ]
+      },
+      {
+       "label": "Why invalidate in onSettled",
+       "lines": [
+        "The optimistic value is a guess. Invalidation asks the server what is true, on success and on failure alike."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const key = [\"favourites\"];\nuseMutation({\n  mutationFn: saveFavourites,\n  onMutate: async (next) => {\n    await queryClient.cancelQueries({ queryKey: key });\n    const previous = queryClient.getQueryData(key);\n    queryClient.setQueryData(key, next);\n    return { previous };\n  },\n  onError: (_error, _next, snapshot) => {\n    if (snapshot?.previous !== undefined) {\n      queryClient.setQueryData(key, snapshot.previous);\n    } else {\n      queryClient.removeQueries({ queryKey: key, exact: true });\n    }\n  },\n  onSettled: () => queryClient.invalidateQueries({ queryKey: key })\n});",
-     "text": "The optimistic write happens immediately, and the error path restores the previous data before the revalidation."
+     "type": "code",
+     "code": "const qc = useQueryClient();\n\nconst toggle = useMutation({\n  mutationFn: (todo) => api.updateTodo({\n    ...todo, done: !todo.done,\n  }),\n\n  onMutate: async (todo) => {\n    await qc.cancelQueries({\n      queryKey: [\"todos\"] });\n    const previous = qc.getQueryData([\"todos\"]);\n    qc.setQueryData([\"todos\"], (old) =>\n      old.map((t) => t.id === todo.id\n        ? { ...t, done: !t.done } : t));\n    // the rollback context\n    return { previous };\n  },\n\n  onError: (_e, _todo, ctx) => {\n    qc.setQueryData([\"todos\"], ctx.previous);\n    toast.error(\"Could not update\");\n  },\n\n  onSettled: () => qc.invalidateQueries({\n    queryKey: [\"todos\"],\n  }),\n});"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Step",
+      "What it does"
+     ],
+     "rows": [
+      [
+       "`onMutate`",
+       "cancel, snapshot, write the guess"
+      ],
+      [
+       "the returned context",
+       "the snapshot to roll back to"
+      ],
+      [
+       "`onError`",
+       "restore the snapshot"
+      ],
+      [
+       "`onSettled`",
+       "invalidate, on success or failure"
+      ],
+      [
+       "the user sees",
+       "instant change, or the old value plus an error"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Skipping the cancel in `onMutate`: a refetch already in flight lands after the optimistic write and puts the old value back."
     }
    ]
   },
@@ -6019,23 +6245,74 @@
    "q": "Pagination and infinite queries: how do you model each with TanStack Query?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "For numbered pages I keep the page in the query key and let each page be its own cache entry, with placeholderData to keep the previous page on screen while the next loads. For a feed I use useInfiniteQuery with an initialPageParam and a getNextPageParam that returns the next cursor or undefined when there is no more; data.pages holds the pages and fetchNextPage appends. Infinite queries are a good fit for accumulating pages in one result. Separate page keys are usually easier when users jump directly to a page."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Pagination: the page number is part of the query key, and `placeholderData: keepPreviousData` keeps the current page on screen while the next one loads. Infinite: `useInfiniteQuery` with `initialPageParam` and `getNextPageParam`, where the cache holds every page fetched so far and `fetchNextPage` appends."
+       ]
+      },
+      {
+       "label": "Which to use",
+       "lines": [
+        "Page numbers when the user needs to jump, infinite scroll when they read downwards. Infinite scroll makes the URL and the back button harder, because the position is not in the URL."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Keeping the page in component state instead of the URL: a refresh sends the user back to page one, and the link cannot be shared."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "const { data, isPlaceholderData } = useQuery({\n  queryKey: [\"projects\", page],\n  queryFn: () => fetchProjects(page),\n  placeholderData: keepPreviousData,\n});\n\nconst feed = useInfiniteQuery({\n  queryKey: [\"feed\"],\n  queryFn: ({ pageParam }) =>\n    fetchFeed(pageParam),\n  initialPageParam: 0,\n  getNextPageParam: (last) =>\n    last.nextCursor ?? undefined,\n});"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Pagination",
+      "Infinite"
+     ],
      "rows": [
-      {
-       "term": "Numbered pagination",
-       "text": "Use a separate cache key per page when the user can jump between pages."
-      },
-      {
-       "term": "Infinite query",
-       "text": "Keep accumulated pages in one query for load more or a feed."
-      }
+      [
+       "Key holds",
+       "the page number",
+       "the feed, plus a cursor"
+      ],
+      [
+       "Cache holds",
+       "one page",
+       "every page so far"
+      ],
+      [
+       "Next",
+       "set the page",
+       "`fetchNextPage`"
+      ],
+      [
+       "Keeps the old page",
+       "`keepPreviousData`",
+       "the list stays"
+      ],
+      [
+       "Jump to a page",
+       "yes",
+       "no"
+      ],
+      [
+       "URL friendly",
+       "yes",
+       "harder"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Holding the page number in local state: a refresh resets to page one, and a link to page four cannot exist."
     }
    ]
   },
@@ -6049,28 +6326,63 @@
    "q": "Dependent and parallel queries. What is the enabled option for?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Dependent queries are when the second request needs a value from the first: pass enabled with the condition, so it does not fire with an undefined id. Parallel queries are independent requests that should run together; two useQuery calls in the same component already run in parallel, and useQueries does it for a dynamic list of keys. The mistake to avoid is chaining requests in a useEffect when they are actually independent."
-     ]
-    },
-    {
-     "type": "example",
-     "code": "const story = useQuery({\n  queryKey: [\"story\", id],\n  queryFn: () => getStory(id),\n});\nconst audio = useQuery({\n  queryKey: [\"audio\", story.data?.audioId],\n  queryFn: () => getAudio(story.data!.audioId),\n  enabled: Boolean(story.data?.audioId),\n});",
-     "text": "The dependent query stays disabled until the required ID is available."
-    },
-    {
-     "type": "terms",
-     "rows": [
+     "type": "parts",
+     "parts": [
       {
-       "term": "Dependent",
-       "text": "Wait until an earlier query provides the input."
+       "lines": [
+        "Independent queries run in parallel on their own, and `useQueries` does the same for a list whose length is not known ahead of time. A dependent query needs a value from another query, so `enabled: !!dependency` keeps it idle until that value exists, instead of firing a request with `undefined`."
+       ]
       },
       {
-       "term": "Parallel",
-       "text": "Start independent queries together."
+       "label": "Watch the waterfall",
+       "lines": [
+        "A dependent chain costs a round trip per step. If one endpoint can return both, ask for both and drop the dependency."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Forgetting `enabled` and guarding inside `queryFn`: the query still runs, still caches an entry for the empty key, and the loading state lies."
+       ]
       }
      ]
+    },
+    {
+     "type": "code",
+     "code": "const user = useQuery({\n  queryKey: [\"user\", email],\n  queryFn: () => getUser(email),\n});\n\nconst projects = useQuery({\n  queryKey: [\"projects\", user.data?.id],\n  queryFn: () => getProjects(user.data.id),\n  // waits for the user\n  enabled: !!user.data?.id,\n});\n\n// a list of independent queries\nconst results = useQueries({\n  queries: ids.map((id) => ({\n    queryKey: [\"post\", id],\n    queryFn: () => getPost(id),\n  })),\n});"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Situation",
+      "How to model it"
+     ],
+     "rows": [
+      [
+       "two independent queries",
+       "two `useQuery` calls"
+      ],
+      [
+       "a list of unknown length",
+       "`useQueries`"
+      ],
+      [
+       "one query needs another's value",
+       "`enabled: !!value`"
+      ],
+      [
+       "the same request twice",
+       "the cache deduplicates it"
+      ],
+      [
+       "a chain of three",
+       "three round trips, or one endpoint"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Guarding inside `queryFn` and leaving `enabled` out: the query runs with `undefined`, caches an empty result, and refetches as soon as the id arrives."
     }
    ]
   },
@@ -6085,15 +6397,63 @@
    "q": "How do you handle errors and retries without repeating yourself in every component?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "For rendering, a default error component per route plus a global onError on the QueryCache supplied to the QueryClient for logging, so each component only handles the cases it cares about. For retries, client queries default to three retries with backoff; server queries default to no retries, which I keep for reads and turn off for mutations and for 4xx errors, since retrying a 401 or a 422 just repeats the failure. QueryCache onError is where a toast or a report to the error tracker goes."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I centralise it. Defaults on the `QueryClient` decide the retry count and the backoff, and never retry a 4xx, because the request will fail the same way. A global `QueryCache` and `MutationCache` `onError` handle toasts, logging and a 401 that should log the user out. An error boundary with `throwOnError` covers a page that cannot render at all, and `QueryErrorResetBoundary` gives it a retry."
+       ]
+      },
+      {
+       "label": "What is left for the component",
+       "lines": [
+        "Only what is specific to that screen: a message in place of a table, a disabled button, a redirect after a successful mutation."
+       ]
+      },
+      {
+       "label": "Why not retry a 4xx",
+       "lines": [
+        "A 400 or a 404 is an answer, not a failure to deliver. Retrying it three times only delays the error the user needs to see."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "new QueryClient({\n  defaultOptions: {\n    queries: {\n      retry: (count, error) => {\n        if (count >= 3) return false;\n        if (!(error instanceof HttpError)) return true;\n        return error.status >= 500 || error.status === 429;\n      }\n    }\n  }\n});",
-     "text": "This example caps retries and avoids retrying most client errors."
+     "type": "code",
+     "code": "const queryClient = new QueryClient({\n  defaultOptions: {\n    queries: {\n      retry: (count, err) =>\n        err.status >= 500 && count < 3,\n      retryDelay: (n) =>\n        Math.min(1000 * 2 ** n, 30_000),\n    },\n  },\n  queryCache: new QueryCache({\n    onError: (err) => {\n      if (err.status === 401) logout();\n      else toast.error(err.message);\n    },\n  }),\n});"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Failure",
+      "Handled where"
+     ],
+     "rows": [
+      [
+       "a 500, transient",
+       "default retry with backoff"
+      ],
+      [
+       "a 401",
+       "the global cache handler"
+      ],
+      [
+       "a 404 the screen explains",
+       "the component"
+      ],
+      [
+       "the page cannot render",
+       "an error boundary"
+      ],
+      [
+       "a failed mutation",
+       "its `onError`, with a toast"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Retrying every error three times: a 404 or a 400 is a real answer, and the user waits for three round trips before seeing it."
     }
    ]
   },
