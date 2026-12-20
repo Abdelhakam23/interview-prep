@@ -128,7 +128,7 @@ const state = new URLSearchParams(location.search).get("verify");
 
 if (state === "ok") {
   notice.hidden = false;
-  notice.textContent = "Email confirmed. Sign in and your files and boards are there.";
+  notice.textContent = "Email confirmed. Your files and boards are ready.";
 } else if (state === "done") {
   notice.hidden = false;
   notice.textContent = "That address is already confirmed. Sign in and everything is there.";
