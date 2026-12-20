@@ -139,12 +139,16 @@ export async function onRequestPost({ request, env }) {
   const failed = done[done.length - 1];
   if (failed.ok) return json({ ...base, verdict: "accepted", test: total, message: "All " + total + " tests passed." });
 
-  return json({
-    ...base,
-    verdict: "wrong",
-    test: failed.i + 1,
-    message: failed.error ? "Runtime error on test " + (failed.i + 1) + ": " + failed.error : "Wrong answer on test " + (failed.i + 1) + ".",
-  });
+  if (failed.error) {
+    return json({
+      ...base,
+      verdict: "error",
+      test: failed.i + 1,
+      message: "Runtime error on test " + (failed.i + 1) + ": " + failed.error,
+    });
+  }
+
+  return json({ ...base, verdict: "wrong", test: failed.i + 1, message: "Wrong answer on test " + (failed.i + 1) + "." });
 }
 
 export async function onRequestGet() {
