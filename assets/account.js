@@ -44,6 +44,7 @@ export function setupAuth(onSignedIn) {
     swap.textContent = mode === "login" ? "Create account" : "Sign in instead";
     password.autocomplete = mode === "login" ? "current-password" : "new-password";
     error.textContent = "";
+    if (pageLink) pageLink.dataset.page = mode === "login" ? "/login/" : "/signup/";
   }
 
   swap.addEventListener("click", () => {
@@ -69,15 +70,15 @@ export function setupAuth(onSignedIn) {
     }
   });
 
-  const pages = dialog.querySelectorAll("a[data-page]");
+  const pageLink = dialog.querySelector("a[data-page]");
 
   return {
     ask() {
       mode = "login";
       paint();
-      pages.forEach((link) => {
-        link.href = link.dataset.page + "?next=" + encodeURIComponent(location.pathname + location.hash);
-      });
+      if (pageLink) {
+        pageLink.href = pageLink.dataset.page + "?next=" + encodeURIComponent(location.pathname + location.hash);
+      }
       if (!dialog.open) dialog.showModal();
       email.focus();
     }
