@@ -3926,10 +3926,71 @@
    "q": "What changed in React 19 that a team should care about?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "React 19 added Actions: async functions wired into forms with useActionState, useOptimistic and useFormStatus, so pending and error states stop being hand-written. use() reads a promise or a context inside render. ref is a normal prop on function components, so forwardRef is no longer needed. The separately enabled React Compiler can reduce manual memoization. Document metadata can be rendered from components. The practical effect is less boilerplate around forms and data, and fewer useMemo calls."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "React 19 is mostly about forms and about removing ceremony. Actions let an async function run inside a transition, with `useActionState` for the result and the pending flag, `useFormStatus` for the submitting state, and `useOptimistic` for an instant UI. A `<form>` can take `action={fn}` directly, and `use` reads a promise or context, even inside a condition."
+       ]
+      },
+      {
+       "label": "The ceremony that went away",
+       "lines": [
+        "`ref` is a normal prop, so new code does not need `forwardRef`; a context can be rendered as `<Context value>` instead of `<Context.Provider>`; `<title>` and `<meta>` render anywhere and are hoisted to the head."
+       ]
+      },
+      {
+       "label": "What a team has to do",
+       "lines": [
+        "Run the codemods, check the third-party libraries, and drop the removed APIs: `propTypes`, `defaultProps` on function components, legacy context, and string refs. The React Compiler is separate and opt-in."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "function Form() {\n  const [error, submit, pending] =\n    useActionState(\n    async (_prev, formData) => {\n      const res = await save(formData);\n      return res.ok ? null : res.message;\n    }, null);\n\n  return (\n    <form action={submit}>\n      <input name=\"title\" />\n      <button disabled={pending}>Save</button>\n      {error && <p role=\"alert\">{error}</p>}\n    </form>\n  );\n}\n\n// ref is a plain prop now: no forwardRef\nfunction Input({ ref, ...props }) {\n  return <input ref={ref} {...props} />;\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "React 19",
+      "Replaces"
+     ],
+     "rows": [
+      [
+       "`useActionState`",
+       "hand-written pending and error state"
+      ],
+      [
+       "`<form action={fn}>`",
+       "`onSubmit` with `preventDefault`"
+      ],
+      [
+       "`useOptimistic`",
+       "manual optimistic updates"
+      ],
+      [
+       "`use(promise)`",
+       "a suspense wrapper per resource"
+      ],
+      [
+       "`ref` as a prop",
+       "`forwardRef` in new code"
+      ],
+      [
+       "`<Context value>`",
+       "`<Context.Provider value>`"
+      ],
+      [
+       "metadata anywhere",
+       "a head library"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Upgrading without the codemods: `defaultProps` on a function component is ignored in React 19, so a component that relied on it renders with `undefined`."
     }
    ]
   },
@@ -3944,16 +4005,67 @@
    "q": "What makes a good custom hook? Give one you wrote and the rules it follows.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "A custom hook is a function starting with use that calls other hooks and returns what a component needs. A good one hides a piece of behaviour behind a small API and has a clear contract: what it returns, what it subscribes to, and how it cleans up. It must be called at the top level of a component or another hook, never conditionally.",
-      "Mine: a useDebouncedValue that takes a value and a delay and returns the settled value, with the timer cleaned up on change and unmount."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "A good custom hook does one job and has a small, predictable API. It starts with `use`, follows the rules of hooks, hides its implementation, cleans up after itself, and returns a stable shape. If it needs three parameters and returns six values, it is probably two hooks."
+       ]
+      },
+      {
+       "label": "What I check before extracting",
+       "lines": [
+        "The same effect and state logic appears in two places, and the name says what it returns rather than how it works: `useDebounce`, not `useTimerSetup`."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "A hook that returns a new object or function on every render makes every consumer re-render, and breaks their dependency arrays. Return primitives, or memoise the object."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "function useDebouncedValue<T>(value: T, delay = 300) {\n  const [settled, setSettled] = useState(value);\n\n  useEffect(() => {\n    const id = setTimeout(() => setSettled(value), delay);\n    return () => clearTimeout(id);\n  }, [value, delay]);\n  return settled;\n}",
-     "text": "A new value cancels the old timer, so the hook returns the last settled value."
+     "type": "code",
+     "code": "function useDebounce(value, delay = 300) {\n  const [debounced, setDebounced] =\n    useState(value);\n\n  useEffect(() => {\n    const id = setTimeout(\n      () => setDebounced(value), delay);\n    // cleanup is part of the contract\n    return () => clearTimeout(id);\n  }, [value, delay]);\n\n  return debounced;\n}\n\n// the caller sees one value, not the timer\nconst debouncedQuery = useDebounce(query, 400);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Rule",
+      "Why"
+     ],
+     "rows": [
+      [
+       "starts with `use`",
+       "the linter can check the rules"
+      ],
+      [
+       "one responsibility",
+       "it composes and it is testable"
+      ],
+      [
+       "small typed API",
+       "callers read the signature"
+      ],
+      [
+       "cleans up",
+       "timers and subscriptions do not leak"
+      ],
+      [
+       "stable returns",
+       "no new object every render"
+      ],
+      [
+       "no hidden globals",
+       "it works in a test and on the server"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Returning a fresh object from a hook on every render: every consumer re-renders and every dependency array sees a change."
     }
    ]
   },
@@ -3968,19 +4080,74 @@
    "q": "What is useSyncExternalStore, and why do external stores need it?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "useSyncExternalStore subscribes a component to a store outside React and lets React read a consistent store snapshot even if the store changes during rendering. Without it, a store that changes mid-render can produce tearing: two components in the same tree showing different versions of the same data. A React binding can use it to subscribe to an external store. The store itself, such as Redux, does not have to depend on React."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "`useSyncExternalStore` is the official way to subscribe to a store outside React: Redux, Zustand, `matchMedia`, `navigator.onLine`, or a small store of my own. A manual `useEffect` plus `useState` subscription breaks under concurrent rendering: React can paint parts of the tree from different versions of the store, which is tearing, and there is a flash on mount. The hook forces one consistent snapshot."
+       ]
+      },
+      {
+       "label": "The two snapshots",
+       "lines": [
+        "`getSnapshot` returns the current value on the client, and `getServerSnapshot` returns it during server rendering and hydration. Both must return a cached, referentially stable value; a new object on every call makes React loop."
+       ]
+      },
+      {
+       "label": "When I write it by hand",
+       "lines": [
+        "Almost never. A store library uses it internally; I use it for browser APIs that change outside React."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const snapshot = useSyncExternalStore(\n  store.subscribe,\n  store.getSnapshot,\n  store.getServerSnapshot,\n);",
-     "text": "React subscribes and reads a snapshot; the server callback provides the first snapshot when rendering on the server."
+     "type": "code",
+     "code": "function useOnlineStatus() {\n  return useSyncExternalStore(\n    (cb) => {\n      window.addEventListener(\"online\", cb);\n      window.addEventListener(\"offline\", cb);\n      return () => {\n        window.removeEventListener(\"online\", cb);\n        window.removeEventListener(\n          \"offline\", cb);\n      };\n    },\n    () => navigator.onLine,  // client snapshot\n    () => true               // server snapshot\n  );\n}\n\nconst online = useOnlineStatus();\n// render <p>{online ? \"Online\" : \"Offline\"}</p>"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "`useEffect` + `useState`",
+      "`useSyncExternalStore`"
+     ],
+     "rows": [
+      [
+       "Tearing",
+       "possible",
+       "prevented"
+      ],
+      [
+       "Flash on mount",
+       "yes",
+       "no"
+      ],
+      [
+       "Reads in render",
+       "from state",
+       "from the store"
+      ],
+      [
+       "Server render",
+       "needs manual work",
+       "`getServerSnapshot`"
+      ],
+      [
+       "Snapshot rule",
+       "none",
+       "cached and stable"
+      ],
+      [
+       "Use for",
+       "React state",
+       "stores and browser APIs"
+      ]
+     ]
     },
     {
      "type": "mistake",
-     "text": "Do not build a new snapshot object on every read if the store has not changed. Reuse the previous snapshot."
+     "text": "Returning a new object from `getSnapshot`: React compares with `Object.is`, sees a change every time, and re-renders forever."
     }
    ]
   },
@@ -3995,15 +4162,69 @@
    "q": "How do compound components work, and when do you reach for them?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Compound components are a set of components that work together and share state through context, so the caller composes them: a Tabs with Tabs.List, Tabs.Trigger and Tabs.Panel. The parent owns the state, the children read it from context and stay free of prop plumbing. It is worth it when the layout must stay flexible, and it is overkill for a component with three fixed parts."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "A compound component is a set of components that work together and share state through context, giving an API like `<select>` and `<option>`. The parent owns the state and the children read it, so the caller decides the order, which parts to render, and where to put them. I reach for it when a component has several related parts that users must arrange freely: tabs, accordion, menu, modal."
+       ]
+      },
+      {
+       "label": "What it replaces",
+       "lines": [
+        "A giant props API: `headerContent`, `footerButtons`, `showCloseIcon`. Each new arrangement adds a prop, and the component keeps growing."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Using a child outside its parent: the context is `null`, and the component either crashes or renders nothing useful. I throw a clear error in that case."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const TabsContext = createContext<{\n  active: string;\n  setActive: (id: string) => void;\n} | null>(null);\nfunction Tabs({\n  children,\n  initial,\n}: {\n  children: React.ReactNode;\n  initial: string;\n}) {\n  const [active, setActive] = useState(initial);\n  const value = useMemo(() => ({ active, setActive }), [active]);\n  return (\n    <TabsContext.Provider value={value}>{children}</TabsContext.Provider>\n  );\n}\nfunction Trigger({\n  id,\n  children,\n}: {\n  id: string;\n  children: React.ReactNode;\n}) {\n  const tabs = useContext(TabsContext)!;\n  return (\n    <button\n      role=\"tab\"\n      aria-selected={tabs.active === id}\n      onClick={() => tabs.setActive(id)}\n    >\n      {children}\n    </button>\n  );\n}",
-     "text": "Tabs and Trigger share selection through context. A complete tabs widget also needs the keyboard behavior and associated panels."
+     "type": "code",
+     "code": "const TabsCtx = createContext(null);\n\nfunction Tabs({ defaultValue, children }) {\n  const [active, setActive] =\n    useState(defaultValue);\n  const value = useMemo(\n    () => ({ active, setActive }), [active]);\n  return (\n    <TabsCtx.Provider value={value}>\n      {children}\n    </TabsCtx.Provider>\n  );\n}\n\nfunction Tab({ id, children }) {\n  const ctx = useContext(TabsCtx);\n  if (!ctx) throw new Error(\"Tab needs Tabs\");\n  const selected = ctx.active === id;\n  return (\n    <button\n      aria-selected={selected}\n      onClick={() => ctx.setActive(id)}>\n      {children}\n    </button>\n  );\n}\n\n<Tabs defaultValue=\"one\">\n  <Tab id=\"one\">One</Tab>\n  <Tab id=\"two\">Two</Tab>\n</Tabs>"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Compound component",
+      "Props API"
+     ],
+     "rows": [
+      [
+       "Arrangement",
+       "the caller decides",
+       "fixed by the component"
+      ],
+      [
+       "Adding a part",
+       "compose it in JSX",
+       "add another prop"
+      ],
+      [
+       "Shared state",
+       "context",
+       "props threaded down"
+      ],
+      [
+       "Typical use",
+       "tabs, menu, modal",
+       "a card with slots"
+      ],
+      [
+       "Cost",
+       "context and a null check",
+       "a prop per variation"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Rendering a compound child outside its parent: the context is `null`, so it either crashes or silently renders nothing."
     }
    ]
   },
@@ -4018,28 +4239,75 @@
    "q": "Render props, higher-order components and hooks: what replaced what, and why?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Hooks replaced most of both. A render prop passes a function that returns UI, which is flexible but nests badly and is awkward to read. A higher-order component wraps a component and injects props, which hides where props come from and creates wrapper hell in DevTools. A hook gives the same logic reuse without changing the component tree, so today I reach for a hook first, a render prop when the caller needs to control markup, and an HOC almost never, except for cross-cutting wrappers like a provider or an error boundary."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "All three share logic between components. A higher-order component wraps a component and injects props, which brings wrapper hell, prop-name collisions and weak types. A render prop passes a function as children, which is flexible but nests. Hooks replaced both for most cases: the logic moves into a function, with no extra tree layers, and it composes and types cleanly."
+       ]
+      },
+      {
+       "label": "What still uses them",
+       "lines": [
+        "Render props survive in components that must control what is rendered, such as virtualised lists and headless UI libraries. HOCs survive as cross-cutting wrappers like `connect` or `memo`."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "A HOC that renders the wrapped component inside its own function body creates a new component type on every render, so the subtree remounts and loses state."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
-     "rows": [
-      {
-       "term": "Render prop",
-       "text": "A function prop the component calls to render part of its UI."
-      },
-      {
-       "term": "Higher-order component",
-       "text": "A function that takes a component and returns a wrapped component."
-      },
-      {
-       "term": "Hook",
-       "text": "A function that shares React logic without adding a wrapper to the tree."
-      }
+     "type": "code",
+     "code": "// HOC: wraps and injects props\nconst withUser = (C) => (props) => {\n  const user = useUser();\n  return <C {...props} user={user} />;\n};\n\n// render prop: a function as children\n<MouseTracker>\n  {({ x, y }) => <p>{x},{y}</p>}\n</MouseTracker>\n\n// hook: no extra layer\nfunction Profile() {\n  const user = useUser();\n  const { x, y } = useMouse();\n  return (\n    <p>{user.name} {x},{y}</p>\n  );\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "HOC",
+      "Render prop",
+      "Hook"
      ],
-     "roomy": true
+     "rows": [
+      [
+       "Extra tree layer",
+       "yes",
+       "yes",
+       "no"
+      ],
+      [
+       "Name collisions",
+       "possible",
+       "no",
+       "no"
+      ],
+      [
+       "Compose",
+       "awkward",
+       "nests",
+       "naturally"
+      ],
+      [
+       "Types",
+       "hard",
+       "ok",
+       "straightforward"
+      ],
+      [
+       "Still used for",
+       "`connect`, `memo`",
+       "headless UI, virtual lists",
+       "most logic sharing"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Defining the wrapped component inside the HOC's render: every render makes a new component type, so React remounts the subtree and its state is lost."
     }
    ]
   },
