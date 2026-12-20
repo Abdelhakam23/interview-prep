@@ -1,8 +1,9 @@
 const MODEL = "gemini-3.5-flash-lite";
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 const WINDOW = 600;
-const LIMIT = 20;
+const LIMIT = 8;
 const ORIGIN = /^https:\/\/([a-z0-9-]+\.)?react-interview-prep\.pages\.dev$/;
+const TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 const SYSTEM =
@@ -24,6 +25,23 @@ async function allowed(ip) {
   return true;
 }
 
+async function human(request, env, token) {
+  if (!env.TURNSTILE_SECRET) return true;
+  if (!token) return false;
+  const body = new FormData();
+  body.append("secret", env.TURNSTILE_SECRET);
+  body.append("response", String(token));
+  const ip = request.headers.get("cf-connecting-ip");
+  if (ip) body.append("remoteip", ip);
+  try {
+    const response = await fetch(TURNSTILE, { method: "POST", body });
+    const data = await response.json();
+    return !!data.success;
+  } catch (error) {
+    return false;
+  }
+}
+
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("origin") || "";
   if (!ORIGIN.test(origin) && !LOCAL.test(origin)) return json({ error: "Not allowed" }, 403);
@@ -38,6 +56,8 @@ export async function onRequestPost({ request, env }) {
   } catch {
     return json({ error: "Bad request" }, 400);
   }
+
+  if (!(await human(request, env, body.token))) return json({ error: "Finish the quick check and try again." }, 403);
 
   const message = String(body.message || "").slice(0, 1000).trim();
   if (!message) return json({ error: "Ask something first." }, 400);
