@@ -108,16 +108,37 @@
 "q": "What is the difference between var, let and const, and what does the temporal dead zone mean?",
 "blocks": [
 {
-"type": "p",
-"text": "var is function-scoped and hoisted with the value undefined, so you can read it before its line and get undefined. let and const are block-scoped and hoisted but not initialised, so reading them before the declaration throws a ReferenceError. That window between the start of the block and the declaration is the temporal dead zone."
+"type": "lines",
+"lines": [
+"Scope decides where a name can be used. A block is a region inside braces, such as the body of an if statement. The temporal dead zone is the time from entering a block until a declaration in that block is initialized. Reading the variable during that time throws a ReferenceError.",
+"With let, the name exists but stays uninitialized until the declaration runs. The same restriction applies to const."
+]
 },
 {
-"type": "p",
-"text": "const only stops reassignment of the binding, not mutation of the value: a const object can still have its properties changed."
+"type": "example",
+"code": "function readEarly() {\n  console.log(total);\n  try {\n    console.log(count);\n  } catch (error) {\n    console.log(error.name);\n  }\n  var total = 1;\n  let count = 2;\n}\nreadEarly();\n\n// Output: undefined, ReferenceError",
+"text": "The first name is already initialized to undefined; the second is still in the dead zone."
 },
 {
-"type": "code",
-"code": "console.log(a); // undefined\n// console.log(b); // ReferenceError: Cannot access before initialization\nvar a = 1;\nlet b = 2;\nconst user = { name: \"Mona\" };\nuser.name = \"Ali\"; // fine\n// user = {}; // TypeError"
+"type": "terms",
+"rows": [
+{
+"term": "var",
+"text": "Visible throughout the function that declares it, even outside an inner block. Reads as undefined before an assigned value is reached."
+},
+{
+"term": "let",
+"text": "Scoped to its block. Can be reassigned after initialization."
+},
+{
+"term": "const",
+"text": "Scoped to its block. Requires an initial value and cannot be reassigned."
+}
+]
+},
+{
+"type": "mistake",
+"text": "A const object is not frozen. Its contents can still change unless something else prevents it."
 }
 ]
 },
@@ -132,12 +153,19 @@
 "q": "Explain a closure. Give one place a closure shows up in code you have written.",
 "blocks": [
 {
-"type": "p",
-"text": "A closure is a function plus the scope it was created in. The inner function keeps a reference to the outer variables, so they stay alive after the outer function returns. Every callback you pass in React is a closure over the render it was created in, which is exactly why a stale value shows up when you capture state in a setTimeout or an interval."
+"type": "lines",
+"lines": [
+"A closure is a function together with access to the variables around it. That access survives after the outer function returns. Each call to the outer function can create a separate set of variables. A counter is a simple way to keep state private between calls. A delayed React callback can likewise keep reading an older render's state if that is the variable it closed over."
+]
 },
 {
-"type": "code",
-"code": "function createCounter() {\n  let count = 0;\n  return () => ++count;\n}\nconst next = createCounter();\nnext(); // 1\nnext(); // 2"
+"type": "example",
+"code": "function createCounter() {\n  let count = 0;\n  return () => ++count;\n}\nconst next = createCounter();\nconsole.log(next());\nconsole.log(next());\n\n// Output: 1, 2",
+"text": "Both calls update the same count from the original createCounter call."
+},
+{
+"type": "mistake",
+"text": "A closure does not copy a variable at creation time. Later calls see updates to the same variable."
 }
 ]
 },
@@ -151,16 +179,32 @@
 "q": "How does this behave in an arrow function compared with a regular function?",
 "blocks": [
 {
-"type": "p",
-"text": "A regular function gets its own this, decided by how it is called: the object before the dot, or undefined in strict mode when called bare. An arrow function has no this of its own; it closes over the this of the scope where it was written."
+"type": "lines",
+"lines": [
+"A regular method gets its receiver from the call, so box.get() gives get the object box as this. Passing that method as a bare callback can lose the receiver. An arrow defined inside a method keeps that method's this, even if the arrow is called somewhere else. Use box.get.bind(box) when passing the method somewhere that would otherwise call it without box."
+]
 },
 {
-"type": "p",
-"text": "That is why arrow functions are the default inside a component or a class method where you want the surrounding this, and why you should not use an arrow as an object method you expect to be bound to that object."
+"type": "example",
+"code": "const box = {\n  value: 4,\n  get() { return this.value; },\n  reader() { return () => this.value; }\n};\nconst read = box.reader();\nconsole.log(box.get());\nconsole.log(read.call({ value: 9 }));\n\n// Output: 4, 4",
+"text": "The method receives box, and the arrow keeps the this from box.reader()."
 },
 {
-"type": "code",
-"code": "const timer = {\n  seconds: 0,\n  start() {\n    setInterval(() => {\n      this.seconds += 1; // works: arrow keeps start's this\n    }, 1000);\n  },\n};"
+"type": "terms",
+"rows": [
+{
+"term": "Regular function",
+"text": "Gets its own this from the call. A bare strict-mode call gets undefined."
+},
+{
+"term": "Arrow function",
+"text": "Uses this from the surrounding scope. Calling it through an object cannot change that."
+}
+]
+},
+{
+"type": "mistake",
+"text": "An arrow stored in an object property does not automatically get that object as this."
 }
 ]
 },
@@ -174,8 +218,15 @@
 "q": "How does prototypal inheritance work when you read a property off an object?",
 "blocks": [
 {
-"type": "p",
-"text": "Every object has an internal link to another object, its prototype. When you read a property, the engine checks the object, then its prototype, then that prototype's prototype, up the chain until it finds the property or reaches null. Writing a property always writes on the object itself unless you define a setter. Classes are sugar over this: methods live on the prototype, so every instance shares one copy instead of one per instance."
+"type": "lines",
+"lines": [
+"A property read starts on the object itself. A prototype is an object linked from that object. JavaScript checks the prototype only if it does not find the property on the original object. The lookup keeps following prototypes until it finds the property or reaches null. If nothing matches, the result is undefined.",
+"Class methods normally live on the prototype. That lets instances share one method. If an instance defines a property with the same name, its own property wins."
+]
+},
+{
+"type": "mistake",
+"text": "Reading an inherited property does not copy it onto the instance. Use Object.hasOwn to check where it is defined."
 }
 ]
 },
@@ -189,12 +240,32 @@
 "q": "What is the difference between == and ===, and where does coercion actually bite you?",
 "blocks": [
 {
-"type": "p",
-"text": "=== compares type and value with no conversion. == converts operands to a common type first, so \"0\" == false is true and null == undefined is true. In application code I use === everywhere; the one place == earns its place is the null check, because value == null covers both null and undefined in one test."
+"type": "lines",
+"lines": [
+"Strict equality rejects operands of different types. Loose equality follows conversion rules, so a string can compare equal to a number or a boolean. For example, form input often arrives as text even if it looks numeric. Convert it explicitly when the comparison is meant to be numeric."
+]
 },
 {
-"type": "code",
-"code": "0 == \"\"; // true\n0 === \"\"; // false\nnull == undefined; // true\nNaN === NaN; // false"
+"type": "example",
+"code": "console.log(\"0\" == false);\nconsole.log(\"0\" === false);\n\n// Output: true, false",
+"text": "Loose equality converts both operands to zero; strict equality sees two different types."
+},
+{
+"type": "terms",
+"rows": [
+{
+"term": "==",
+"text": "Loose equality. Applies type conversion in some cases."
+},
+{
+"term": "===",
+"text": "Strict equality. Does not convert types, and different types compare unequal."
+}
+]
+},
+{
+"type": "mistake",
+"text": "Neither operator compares objects by their contents. Two separate objects can have identical fields and still compare unequal."
 }
 ]
 },
@@ -208,8 +279,27 @@
 "q": "Promises and async/await: what really changes between them?",
 "blocks": [
 {
-"type": "p",
-"text": "A promise is the value; async/await is syntax over it. async makes a function return a promise, await pauses that function until the promise settles, without blocking the thread, and a rejected promise becomes a thrown error you can catch with try/catch instead of .catch. The behaviour is the same underneath: await is promise.then in a nicer shape. The practical difference is error handling reads like synchronous code, and a forgotten await is now a real bug class, because the function returns a promise nobody awaited."
+"type": "lines",
+"lines": [
+"A promise represents a result that may not be ready yet. It fulfills with a value or rejects with a reason. An async function always returns a promise. Waiting inside that function pauses only its continuation, not the whole thread. If the waited-on promise rejects, the wait throws and a surrounding try/catch can handle it."
+]
+},
+{
+"type": "terms",
+"rows": [
+{
+"term": "Promise methods",
+"text": "Use then and catch to handle fulfillment and rejection."
+},
+{
+"term": "async/await",
+"text": "Write asynchronous code in sequence while still working with promises."
+}
+]
+},
+{
+"type": "mistake",
+"text": "Starting two independent operations one after the other with await can make them unnecessarily sequential. Start both before waiting if they can run together."
 }
 ]
 },
@@ -223,12 +313,40 @@
 "q": "Promise.all, allSettled, race and any: when do you reach for each?",
 "blocks": [
 {
-"type": "p",
-"text": "Promise.all fails fast: the first rejection rejects the whole thing, so use it when every result is required. allSettled never rejects; you get status and value or reason per item, which is what you want for independent requests where one failure should not blank the page. race settles with the first promise to settle, either way, which is how you build a timeout. any resolves with the first success and only rejects if all fail."
+"type": "lines",
+"lines": [
+"These methods combine several promises into one. Choose based on what information the caller needs and when it can move on. Settling the combined promise does not stop the remaining work. Cancellation has to be built into the operations themselves. For example, a fetch request needs an abort signal if it should stop when a timeout wins."
+]
 },
 {
-"type": "code",
-"code": "const withTimeout = (p, ms) =>\n  Promise.race([\n    p,\n    new Promise((_, reject) =>\n      setTimeout(() => reject(new Error(\"timeout\")), ms),\n    ),\n  ]);"
+"type": "example",
+"code": "async function demo() {\n  const inputs = [\n    Promise.reject(\"failed\"),\n    Promise.resolve(\"ok\")\n  ];\n  try {\n    await Promise.race(inputs);\n  } catch (error) {\n    console.log(error);\n  }\n  console.log(await Promise.any(inputs));\n}\ndemo();\n\n// Output: failed, ok",
+"text": "For these already-settled inputs, race takes the first rejection; any skips it and returns the fulfillment."
+},
+{
+"type": "terms",
+"rows": [
+{
+"term": "all",
+"text": "Use when every result is needed. It returns values in input order or rejects on the first rejection."
+},
+{
+"term": "allSettled",
+"text": "Use when partial results matter. It waits for every input and reports each outcome in input order."
+},
+{
+"term": "race",
+"text": "Use when the first outcome decides what to do, even if that outcome is a rejection."
+},
+{
+"term": "any",
+"text": "Use when any success is enough. If none fulfills, AggregateError collects the failures."
+}
+]
+},
+{
+"type": "mistake",
+"text": "Racing a request against a timer does not stop the request when the timer wins."
 }
 ]
 },
@@ -242,12 +360,36 @@
 "q": "Predict the output order of a setTimeout, a promise callback and a console.log, and explain why.",
 "blocks": [
 {
-"type": "p",
-"text": "Synchronous code first, then microtasks, then macrotasks. So the logs come out: one, four, three, two in the example below. Inside an async function everything after an await is scheduled as a microtask, so it still runs before the timer."
+"type": "lines",
+"lines": [
+"The current script runs before the event loop moves on. In this example the promise is already fulfilled, so its callback is queued as a microtask. The timer callback runs in a later task. The browser drains the queued microtasks before starting that next task."
+]
 },
 {
-"type": "code",
-"code": "console.log(\"one\");\nsetTimeout(() => console.log(\"two\"));\nPromise.resolve().then(() => console.log(\"three\"));\nconsole.log(\"four\");\n// one, four, three, two"
+"type": "example",
+"code": "console.log(\"one\");\nsetTimeout(() => console.log(\"two\"), 0);\nPromise.resolve().then(() => {\n  console.log(\"three\");\n});\nconsole.log(\"four\");\n\n// Output: one, four, three, two",
+"text": "One and four run in the script, three runs at the microtask checkpoint, and two runs in the timer task."
+},
+{
+"type": "terms",
+"rows": [
+{
+"term": "Synchronous code",
+"text": "Runs immediately as part of the current script."
+},
+{
+"term": "Microtask",
+"text": "Runs at the checkpoint before the browser starts another task."
+},
+{
+"term": "Task",
+"text": "A separate unit of work, such as running a timer callback after its delay is up."
+}
+]
+},
+{
+"type": "mistake",
+"text": "A promise that settles after the timer has already run cannot put its callback ahead of that timer."
 }
 ]
 },
@@ -261,12 +403,32 @@
 "q": "Shallow copy versus deep copy. How do you copy a nested object safely today?",
 "blocks": [
 {
-"type": "p",
-"text": "A shallow copy takes the top level and shares every nested reference; a deep copy duplicates the whole tree. Spread and Object.assign are shallow, which is why mutating a nested object after a spread copy still changes both. For a real deep copy today I use structuredClone, which handles dates, maps, sets and cycles. JSON.parse(JSON.stringify(x)) drops dates into strings, throws on cycles and loses undefined, so it is not a deep copy in practice."
+"type": "lines",
+"lines": [
+"Choose how much needs to be independent. A top-level spread is enough if nested data will not be changed. If the copy needs independent nested data, structuredClone can copy supported values such as Date, Map, Set and cyclic objects. It cannot clone functions."
+]
 },
 {
-"type": "code",
-"code": "const copy = structuredClone(state);"
+"type": "example",
+"code": "const original = { settings: { size: 1 } };\nconst shallow = { ...original };\nconst deep = structuredClone(original);\nshallow.settings.size = 3;\nconsole.log(original.settings.size);\nconsole.log(deep.settings.size);\n\n// Output: 3, 1",
+"text": "The spread shares the settings object; the deep copy has a separate one."
+},
+{
+"type": "terms",
+"rows": [
+{
+"term": "Shallow copy",
+"text": "Copies the top-level properties but keeps the same nested object references."
+},
+{
+"term": "Deep copy",
+"text": "Copies nested data so changes to a cloned object do not affect the original."
+}
+]
+},
+{
+"type": "mistake",
+"text": "JSON round-tripping is not a general clone. It changes dates to strings, drops some values and fails on circular references."
 }
 ]
 },
@@ -280,16 +442,36 @@
 "q": "map, forEach and reduce: what does each one actually return, and when do you use it?",
 "blocks": [
 {
-"type": "p",
-"text": "map returns a new array of the same length and is for transforming. forEach returns undefined and is for side effects. reduce folds the array into one value: a total, a lookup object, a grouped map. In JSX you use map, because the render needs the array back."
+"type": "lines",
+"lines": [
+"Pick an array method based on the result the caller needs. In JSX, transforming data into a list of elements calls for a returned array. When an operation only sends a log or updates an external system, no array needs to come back. A total or lookup object can be built one item at a time."
+]
 },
 {
-"type": "p",
-"text": "If I catch myself building an array inside forEach with push, that is a map or a reduce that has not been written yet."
+"type": "example",
+"code": "const nums = [2, 3];\nconst doubled = nums.map(n => n * 2);\nconsole.log(JSON.stringify(doubled));\nconsole.log(nums.forEach(n => n * 2));\nconst sum = nums.reduce((a,n) => a+n, 0);\nconsole.log(sum);\n\n// Output: [4,6], undefined, 5",
+"text": "One call collects transformed values, one discards the callback results, and one adds them into a total."
 },
 {
-"type": "code",
-"code": "const byId = stories.reduce(\n  (acc, story) => ({ ...acc, [story.id]: story }),\n  {},\n);"
+"type": "terms",
+"rows": [
+{
+"term": "map",
+"text": "Returns a new array the same length, with each visited element transformed."
+},
+{
+"term": "forEach",
+"text": "Runs a callback for each visited element and returns undefined."
+},
+{
+"term": "reduce",
+"text": "Carries one running result from item to item and returns the final result."
+}
+]
+},
+{
+"type": "mistake",
+"text": "Returning a value from a forEach callback does not collect it. The method still returns undefined."
 }
 ]
 },
@@ -303,12 +485,32 @@
 "q": "Write a debounce function. What is the difference between debounce and throttle?",
 "blocks": [
 {
-"type": "p",
-"text": "Debounce waits until calls stop for a delay, then runs once: right for a search input. Throttle runs at most once per interval: right for scroll or resize. Both return a new function that closes over a timer."
+"type": "lines",
+"lines": [
+"A trailing debounce restarts its timer on each call, so work starts after the calls pause. That fits a search input that only needs the final text. A throttle limits how often work runs even if calls never stop. That fits a scroll update that still needs to run while the page is moving."
+]
 },
 {
-"type": "code",
-"code": "function debounce(fn, delay) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), delay);\n  };\n}"
+"type": "example",
+"code": "function debounce(fn, delay) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => {\n      fn(...args);\n    }, delay);\n  };\n}\nconst search = debounce(console.log, 20);\nsearch(\"r\");\nsearch(\"react\");\n\n// Output: react",
+"text": "The second call cancels the first timer and schedules a new one with the latest text."
+},
+{
+"type": "terms",
+"rows": [
+{
+"term": "Debounce",
+"text": "Waits for a pause; the trailing version runs once with the latest arguments."
+},
+{
+"term": "Throttle",
+"text": "Allows work during repeated calls, but limits how often it can run."
+}
+]
+},
+{
+"type": "mistake",
+"text": "Create the debounced function once per stream of calls. Recreating it on every event loses the timer shared between calls."
 }
 ]
 },
@@ -322,12 +524,31 @@
 "q": "How does event delegation work, and what are the phases of event propagation?",
 "blocks": [
 {
-"type": "p",
-"text": "Events travel down from the root to the target in the capture phase, then bubble back up. Event delegation puts one listener on a container instead of one per child, and uses event.target to work out which child fired. It survives re-renders and dynamic lists, and it costs one listener instead of hundreds."
+"type": "lines",
+"lines": [
+"Event delegation puts one listener on a container instead of one listener on each child. Start at the clicked element. Use closest to find the nearest matching item, even when the click lands on an icon inside it. Check that the match belongs to the container before acting. Newly added children can use the same listener. Choose an event that bubbles if the container listens in the bubble phase."
+]
 },
 {
-"type": "p",
-"text": "React does this for you: since React 17 listeners are attached at the root container, not document, and the synthetic event still exposes currentTarget and target."
+"type": "terms",
+"rows": [
+{
+"term": "Capture",
+"text": "The event travels from outer ancestors towards the target."
+},
+{
+"term": "Target",
+"text": "The event reaches the element it was dispatched to."
+},
+{
+"term": "Bubble",
+"text": "If the event bubbles, it travels from the target back through its ancestors."
+}
+]
+},
+{
+"type": "mistake",
+"text": "event.target is where the event started; event.currentTarget is where the listener is attached. They can be different."
 }
 ]
 },
@@ -342,12 +563,15 @@
 "q": "What causes memory leaks in a single-page app, and how would you find one?",
 "blocks": [
 {
-"type": "p",
-"text": "The usual causes are listeners or timers that are never removed, subscriptions that outlive the component, and closures holding big objects alive. In a SPA the ones I see most are setInterval in an effect without cleanup, a WebSocket that is never closed, and a growing array in a module-level cache."
+"type": "lines",
+"lines": [
+"A leak keeps objects reachable after the app no longer needs them. Common causes include intervals, subscriptions and caches with no size limit. In React, an Effect can return cleanup to remove a listener, clear a timer or close a connection.",
+"Take a heap snapshot after opening the page, repeat the suspect action a few times, then take another snapshot. Look for objects that keep accumulating. Follow the retainer chain, the references keeping an object alive, back to the timer, listener or cache holding it."
+]
 },
 {
-"type": "p",
-"text": "To find one I take two heap snapshots in DevTools, do the action a few times, and compare the retained size and the detached DOM nodes. If a component is still in the retainer path after unmount, something is still holding it."
+"type": "mistake",
+"text": "A detached DOM node is a clue, not proof of a leak. Check whether the same action keeps leaving more nodes reachable."
 }
 ]
 },
@@ -362,12 +586,27 @@
 "q": "ES modules and CommonJS: how do they differ, and why does it matter in a bundler?",
 "blocks": [
 {
-"type": "p",
-"text": "ES modules are the language standard: static imports, hoisted, one live binding per export, tree-shakeable because the bundler can see the graph before running. CommonJS is the Node convention: require at runtime, synchronous, exports is a mutable object."
+"type": "lines",
+"lines": [
+"A bundler needs to know which modules and exports a page uses. Static imports let it see much of that graph without running the program. It can remove unused code when doing so will not remove needed side effects, such as a listener registered as soon as a module loads. That removal is called tree shaking. Runtime module loading can make that analysis harder."
+]
 },
 {
-"type": "p",
-"text": "It matters in a bundler because static ESM lets the tool drop unused code and know what to include up front. In a Vite or Next project I keep ESM everywhere, and when a CommonJS package has to come in, the bundler wraps it and I check the bundle for the interop shim."
+"type": "terms",
+"rows": [
+{
+"term": "ES modules",
+"text": "Use import and export. Importing a live binding means reading the current exported value, not a frozen copy."
+},
+{
+"term": "CommonJS",
+"text": "In Node, require normally loads synchronously. Calls can depend on runtime logic, and module.exports is what the module returns."
+}
+]
+},
+{
+"type": "mistake",
+"text": "Using ESM does not automatically make every unused import disappear. A module might do important work when it loads."
 }
 ]
 },
@@ -381,12 +620,27 @@
 "q": "interface or type: how do you choose between them?",
 "blocks": [
 {
-"type": "p",
-"text": "interface describes the shape of an object and can be extended and merged, which is useful for augmenting a library's types. type is an alias for anything: a union, a tuple, a function, a mapped type. It cannot be reopened."
+"type": "lines",
+"lines": [
+"An object shape can be described either way. Choose based on what the declaration must express and whether other declarations need to augment it. An extendable public object contract is a common reason to choose an interface. For an ordinary object shape, follow the codebase convention."
+]
 },
 {
-"type": "p",
-"text": "My rule: interface for public object shapes and props, type for everything a union or a computed type needs. In practice the choice rarely changes the code, so consistency inside a codebase matters more than the rule."
+"type": "terms",
+"rows": [
+{
+"term": "interface",
+"text": "Describes an object shape and can extend it. Multiple declarations of the same interface can add members to it."
+},
+{
+"term": "type",
+"text": "Names a type, including an object, union, tuple or function. Does not merge by redeclaration."
+}
+]
+},
+{
+"type": "mistake",
+"text": "An alias cannot be reopened by declaring it a second time. An intersection can still build a new type from that alias."
 }
 ]
 },
@@ -400,12 +654,36 @@
 "q": "any, unknown and never: what is the difference and when does each appear?",
 "blocks": [
 {
-"type": "p",
-"text": "any switches type checking off and spreads silently. unknown also accepts anything, but you cannot use it until you narrow it, so it is the right type for data you do not trust yet: JSON, an API payload, a catch variable. never means no value is possible: a function that always throws, or the branch left after you have handled every case in a union."
+"type": "lines",
+"lines": [
+"Use unknown at an untrusted boundary, then check the value before accessing its properties. Using any there would let unsafe access pass the compiler. Use never to represent the branch left after all members of a union have been handled. The compiler can then flag a member that was missed."
+]
 },
 {
-"type": "code",
-"code": "function assertNever(value: never): never {\n  throw new Error(\"Unhandled case: \" + JSON.stringify(value));\n}"
+"type": "example",
+"code": "function printName(value: unknown) {\n  if (typeof value === \"string\") {\n    const upper: string =\n      value.toUpperCase();\n    console.log(upper);\n  }\n}\nprintName(\"mona\");\nprintName(42);\n\n// Output: MONA",
+"text": "Only the first argument passes the string check, so the second call prints nothing."
+},
+{
+"type": "terms",
+"rows": [
+{
+"term": "any",
+"text": "Allows most operations without checking whether they fit the value."
+},
+{
+"term": "unknown",
+"text": "Accepts any value but usually must be narrowed before it can be used."
+},
+{
+"term": "never",
+"text": "Represents a value that cannot occur, such as an exhausted union branch."
+}
+]
+},
+{
+"type": "mistake",
+"text": "Telling TypeScript to treat a value as a type does not validate it. Check the value before using it as a known shape."
 }
 ]
 },
@@ -420,12 +698,32 @@
 "q": "Write a generic wrapper type for an API response that can be a success or an error.",
 "blocks": [
 {
-"type": "p",
-"text": "A generic keeps the relationship between input and output instead of widening to any. For an API result I want the caller to get either data or an error, and TypeScript to force the check before touching data, which a discriminated union does better than a wrapper with optional fields."
+"type": "lines",
+"lines": [
+"A generic result keeps the successful data type specific to each API call. Use a literal flag to distinguish the two possible outcomes. This is a discriminated union: the same flag appears in both shapes with different values. Checking the flag tells TypeScript which fields are available. The result type describes the contract; it does not validate the server response."
+]
 },
 {
-"type": "code",
-"code": "type ApiResult<T> =\n  | { ok: true; data: T }\n  | { ok: false; error: { message: string; status: number } };\nasync function getJson<T>(url: string): Promise<ApiResult<T>> {\n  const response = await fetch(url);\n  if (!response.ok)\n    return {\n      ok: false,\n      error: { message: response.statusText, status: response.status },\n    };\n  return { ok: true, data: (await response.json()) as T };\n}"
+"type": "example",
+"code": "type ApiResult<T> =\n  | { ok: true; data: T }\n  | { ok: false; error: string };\n\nfunction show(result: ApiResult<number>) {\n  if (result.ok) console.log(result.data);\n  else console.log(result.error);\n}\nshow({ ok: true, data: 7 });\nshow({ ok: false, error: \"Not found\" });\n\n// Output: 7, Not found",
+"text": "Each call checks ok and then prints the field available for that outcome."
+},
+{
+"type": "terms",
+"rows": [
+{
+"term": "ok: true",
+"text": "Success with typed data."
+},
+{
+"term": "ok: false",
+"text": "Failure with an error message instead of data."
+}
+]
+},
+{
+"type": "mistake",
+"text": "Do not make both data and error optional in a single object type. That would allow both fields or neither, even when the contract forbids it."
 }
 ]
 },
@@ -440,12 +738,36 @@
 "q": "Union and intersection types. How do you use a discriminated union to model UI state?",
 "blocks": [
 {
-"type": "p",
-"text": "A union means one of these; an intersection means all of these at once. The useful one in UI code is the discriminated union: every variant carries a literal tag, so a switch on that tag narrows the rest of the fields and the compiler tells you if you missed a case."
+"type": "lines",
+"lines": [
+"A tagged union makes each UI state explicit. Give every variant the same field with a different literal value, such as a status. A switch on that field narrows the rest of the object. After every state is handled, no possible state remains. Assigning the remaining value to never turns a missing case into a compile-time error."
+]
 },
 {
-"type": "code",
-"code": "type LoadState<T> =\n  | { status: \"idle\" }\n  | { status: \"loading\" }\n  | { status: \"error\"; message: string }\n  | { status: \"ready\"; data: T };"
+"type": "example",
+"code": "type LoadState =\n  | { status: \"loading\" }\n  | { status: \"ready\"; count: number };\n\nfunction label(state: LoadState) {\n  switch (state.status) {\n    case \"loading\": return \"Loading\";\n    case \"ready\": return state.count;\n  }\n  const unhandled: never = state;\n  return unhandled;\n}\nconsole.log(label({ status: \"loading\" }));\nconsole.log(label({\n  status: \"ready\", count: 3\n}));\n\n// Output: Loading, 3",
+"text": "The status picks one branch, and only the ready branch has count."
+},
+{
+"type": "terms",
+"rows": [
+{
+"term": "Union (|)",
+"text": "Accepts a value that fits at least one member."
+},
+{
+"term": "Intersection (&)",
+"text": "Requires a value to satisfy all the member types."
+},
+{
+"term": "Discriminated union",
+"text": "Uses a shared literal field to tell variants apart."
+}
+]
+},
+{
+"type": "mistake",
+"text": "A switch alone does not always report missing states. Add an explicit exhaustiveness check when that guarantee matters."
 }
 ]
 },
@@ -459,16 +781,44 @@
 "q": "Name the utility types you actually use: Partial, Pick, Omit, Record, ReturnType. Show one each.",
 "blocks": [
 {
-"type": "p",
-"text": "Partial<T> makes every field optional, which is what I use for patch payloads and form drafts. Pick and Omit build a narrower shape from an existing one, so a list item type can come from the full entity. Record<K, V> types a lookup object by key. ReturnType extracts what a"
+"type": "lines",
+"lines": [
+"Derive a patch type from the original model so new fields stay in sync. Use a smaller shape when a caller only needs certain properties, and a lookup type when it needs to find a value by key. A function's return type can also be reused: if it returns a promise, the extracted type is that promise, not the value it eventually gives you. These changes only affect the type checker, not the runtime object."
+]
 },
 {
-"type": "p",
-"text": "function returns, which is how I type a helper around a library function without importing its internals."
+"type": "example",
+"code": "type Story = { id: number; title: string };\nconst patch: Partial<Story> = { id: 2 };\nconst picked: Pick<Story, \"id\"> = { id: 1 };\nconst draft: Omit<Story, \"id\"> = {\n  title: \"Intro\"\n};\nconst byId: Record<number, string> = {\n  1: draft.title\n};\nconst getTitle = () => byId[1];\nconst title: ReturnType<typeof getTitle> =\n  getTitle();\nconsole.log(patch.id, picked.id, title);\n\n// Output: 2 1 Intro",
+"text": "The types check the values, while the final log prints two IDs and the stored title."
 },
 {
-"type": "code",
-"code": "type StoryPatch = Partial<Pick<Story, \"title\" | \"cover\">>;\ntype StoriesById = Record<string, Story>;\ntype Fetcher = ReturnType<typeof getStories>;"
+"type": "terms",
+"rows": [
+{
+"term": "Partial",
+"text": "Makes every top-level property optional."
+},
+{
+"term": "Pick",
+"text": "Keeps only the named properties in the type."
+},
+{
+"term": "Omit",
+"text": "Leaves the named properties out of the type."
+},
+{
+"term": "Record",
+"text": "Maps a set of keys to a value type."
+},
+{
+"term": "ReturnType",
+"text": "Gets the return type of a function type."
+}
+]
+},
+{
+"type": "mistake",
+"text": "Omit does not delete a property from a JavaScript object. Build a new object if the actual output must exclude that field."
 }
 ]
 },
