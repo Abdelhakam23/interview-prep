@@ -2,6 +2,25 @@ import { me, signOut } from "./account.js";
 
 const tools = document.querySelector(".topbar-tools");
 const email = await me();
+const onAuthPage = /^\/(login|signup)\b/.test(location.pathname);
+
+if (tools && !email && !onAuthPage) {
+  const wrap = document.createElement("div");
+  wrap.className = "acct-guest";
+
+  const login = document.createElement("a");
+  login.className = "acct-login";
+  login.href = "/login/";
+  login.textContent = "Log in";
+
+  const join = document.createElement("a");
+  join.className = "acct-join";
+  join.href = "/signup/";
+  join.textContent = "Sign up";
+
+  wrap.append(login, join);
+  tools.insertBefore(wrap, tools.firstChild);
+}
 
 if (tools && email) {
   const wrap = document.createElement("div");
