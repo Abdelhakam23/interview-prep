@@ -79,6 +79,14 @@
           <button class="auth-submit" type="submit" id="submit">Create account</button>
           <p class="auth-alt">Already have an account? <a href="/login/" id="alt">Sign in</a></p>
         </form>
+      <div class="auth-card" id="done" hidden>
+        <p class="auth-done-kicker">One more step</p>
+        <p class="auth-done-title">Confirm your email</p>
+        <p class="auth-done-text">We sent a confirmation link to <b id="done-mail"></b>. Open it and the account is ready to keep files and boards.</p>
+        <p class="auth-done-note">Studying needs no account, so everything stays readable while you wait.</p>
+        <button class="auth-submit" type="button" id="resend">Send the link again</button>
+        <p class="auth-alt" id="resend-note" hidden>Link sent. Give it a minute to arrive.</p>
+      </div>
     </div>
   </section>
 </main>
@@ -89,7 +97,7 @@
 <script src="/assets/chat.js" defer></script>
 <script type="module" src="/assets/nav.js"></script>
 <script type="module">
-import { authenticate, me } from "/assets/account.js";
+import { authenticate, me, resendVerification } from "/assets/account.js";
 
 const next = new URLSearchParams(location.search).get("next") || "/playground/";
 const form = document.getElementById("form");
@@ -97,6 +105,17 @@ const submit = document.getElementById("submit");
 const error = document.getElementById("error");
 
 document.getElementById("alt").href = "/login/?next=" + encodeURIComponent(next);
+
+const done = document.getElementById("done");
+const note = document.getElementById("resend-note");
+document.getElementById("resend").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  await resendVerification(document.getElementById("done-mail").textContent);
+  note.hidden = false;
+  note.textContent = "Link sent. Give it a minute to arrive.";
+  button.disabled = false;
+});
 
 const saved = localStorage.getItem("ip.theme");
 let theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
@@ -120,8 +139,15 @@ form.addEventListener("submit", async (event) => {
   submit.disabled = true;
   error.textContent = "";
   try {
-    await authenticate("signup", document.getElementById("email").value, document.getElementById("password").value);
-    location.replace(next);
+    const data = await authenticate("signup", document.getElementById("email").value, document.getElementById("password").value);
+    form.hidden = true;
+    document.getElementById("done").hidden = false;
+    document.getElementById("done-mail").textContent = data.email;
+    if (!data.sent) {
+      const note = document.getElementById("resend-note");
+      note.hidden = false;
+      note.textContent = "We could not send the message just now. Use the button below to try again.";
+    }
   } catch (problem) {
     error.textContent = problem.message;
     submit.disabled = false;
