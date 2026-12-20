@@ -9,7 +9,8 @@ export async function onRequestGet({ request, env }) {
   const row = await env.DB.prepare("SELECT user_id AS id, expires_at AS expires FROM tokens WHERE id = ? AND kind = 'verify'")
     .bind(token)
     .first();
-  if (!row || row.expires < Date.now()) return redirect("/login/?verify=expired");
+  if (!row) return redirect("/login/?verify=done");
+  if (row.expires < Date.now()) return redirect("/login/?verify=expired");
   await env.DB.prepare("UPDATE users SET verified = 1 WHERE id = ?").bind(row.id).run();
   await env.DB.prepare("DELETE FROM tokens WHERE user_id = ? AND kind = 'verify'").bind(row.id).run();
   return redirect("/login/?verify=ok");
