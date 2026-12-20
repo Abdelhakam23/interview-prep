@@ -4321,10 +4321,69 @@
    "q": "Is the container and presentational split still useful?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "As a hard rule, no: splitting every component into a container and a presentational twin doubles the files for little gain once hooks exist. As a principle, yes: keep data fetching and side effects in a route or feature component, and keep the pieces below it taking props and rendering. That is the part worth keeping, and it is what makes the leaf components testable without a network or a provider."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "As a separation of concerns, yes: fetching and logic stay apart from markup. As a rigid two-files-per-component pattern, not really, because a hook extracts the logic and the component stays presentational without a second file. I still like presentational components that take data and callbacks as props: they are easy to test, reuse and document in isolation."
+       ]
+      },
+      {
+       "label": "What changed",
+       "lines": [
+        "Before hooks, the container existed because logic had to live in a class. Now `useProducts(filter)` holds the fetching, and the container is a thin component that wires the hook to the markup. With Server Components the server fetches and the client presents, which is the same split in a new form."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Treating it as a rule. A component that fetches and renders twenty lines of markup does not need a container file; splitting it adds a layer that only forwards props."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "function useProducts(filter) {\n  // fetch, filter, loading state\n  return { products, isPending };\n}\n\n// presentational: props in, markup out\nfunction ProductList({ products, onSelect }) {\n  return products.map((p) => (\n    <ProductCard\n      key={p.id} product={p}\n      onSelect={onSelect} />\n  ));\n}\n\n// the thin glue that used to be a class\nfunction ProductListContainer() {\n  const { products, isPending } =\n    useProducts(filter);\n  if (isPending) return <Spinner />;\n  return (\n    <ProductList\n      products={products} onSelect={open} />\n  );\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Container and presentational",
+      "Hook and component"
+     ],
+     "rows": [
+      [
+       "Files",
+       "two per component",
+       "one, plus a hook"
+      ],
+      [
+       "Logic lives in",
+       "a class or a container",
+       "the hook"
+      ],
+      [
+       "Testing",
+       "render the container",
+       "test the hook and the markup"
+      ],
+      [
+       "Still worth it",
+       "data-heavy screens",
+       "reusable presentational parts"
+      ],
+      [
+       "Server Components",
+       "the server is the container",
+       "the client presents"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Applying the split mechanically: a container that only calls a hook and forwards props adds a file without separating anything."
     }
    ]
   },
@@ -4339,15 +4398,69 @@
    "q": "How do you model complex UI state so it cannot be in an impossible state?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "By making the states explicit and the transitions named. A discriminated union with a status field covers most screens, and a reducer with named actions covers multi-step flows: a checkout that can be idle, editing, validating, submitting, failed or done, where each action is only valid from certain states. For genuinely complex UI, an actual state machine, XState or a small hand-written one, removes the class of bug where two booleans disagree."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Make the impossible states unrepresentable. Three booleans, `isLoading`, `isError` and `isSuccess`, allow combinations that mean nothing, and every render has to guess which one wins. One explicit state, a discriminated union, has exactly the shapes the screen can be in, and a reducer makes only the legal transitions possible."
+       ]
+      },
+      {
+       "label": "Why a reducer",
+       "lines": [
+        "The transition table lives in one pure function I can test, and an event that does not belong to the current step is simply ignored. For a long flow such as checkout or an upload wizard, that is worth more than any library."
+       ]
+      },
+      {
+       "label": "When to reach for a state machine",
+       "lines": [
+        "When the flow has parallel states, guards or history, XState documents it better than a switch. For most screens a union and a reducer are enough."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "type Checkout =\n  | { status: \"editing\" }\n  | { status: \"submitting\" }\n  | { status: \"done\"; orderId: string };\nfunction label(state: Checkout) {\n  return state.status === \"done\"\n    ? state.orderId : state.status;\n}\nconsole.log(label({ status: \"submitting\" }));\nconsole.log(label({ status: \"done\", orderId: \"42\" }));\n\n// Output:\n// submitting\n// 42",
-     "text": "Only the done state carries an order ID, so the first call shows the status and the second shows the ID."
+     "type": "code",
+     "code": "// one state, only the legal shapes\ntype Checkout =\n  | { step: \"cart\" }\n  | { step: \"shipping\" }\n  | { step: \"done\"; orderId: string };\n\nfunction reducer(s, e) {\n  switch (s.step) {\n    case \"cart\":\n      return e.type === \"NEXT\"\n        ? { step: \"shipping\" } : s;\n    case \"shipping\":\n      return e.type === \"PAY\"\n        ? { step: \"done\", orderId: e.id } : s;\n    default:\n      return s;\n  }\n}\n\nlet s = { step: \"cart\" };\ns = reducer(s, { type: \"NEXT\" });\nconsole.log(s.step);   // shipping\ns = reducer(s, { type: \"NEXT\" });\nconsole.log(s.step);   // shipping: ignored"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Booleans",
+      "One union"
+     ],
+     "rows": [
+      [
+       "States possible",
+       "8, most meaningless",
+       "exactly the real ones"
+      ],
+      [
+       "Render logic",
+       "if chains that guess",
+       "a switch on one field"
+      ],
+      [
+       "Illegal transition",
+       "needs a guard each time",
+       "not representable"
+      ],
+      [
+       "Testing",
+       "every flag combination",
+       "the transition table"
+      ],
+      [
+       "Reads well in review",
+       "no",
+       "yes"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Keeping `isLoading`, `isError` and `isSuccess` as separate booleans: the moment two are true, every component has to decide which one to trust."
     }
    ]
   },
@@ -4362,10 +4475,69 @@
    "q": "How do you share state across a feature without prop drilling or a global store?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "First check whether the state is really shared: often only two levels need it, and passing it through one intermediate component is fine. If it is genuinely shared by a subtree, a context scoped to that feature is enough, with the value memoized and the context split by concern. Consider a global store when unrelated features need the state or the team needs shared tooling. State can also survive navigation in a mounted parent or layout."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "In order: composition first, passing elements as children so the middle components never see the props. Then context with `useReducer`, scoped to the feature with a provider at its root. Then compound components for a family of parts. And the URL for anything that should be shareable, such as filters, tabs and page."
+       ]
+      },
+      {
+       "label": "Why scoped",
+       "lines": [
+        "A provider at the feature root keeps the state local, and it is discarded when the feature unmounts. A global store keeps it for the life of the app, which is a different promise."
+       ]
+      },
+      {
+       "label": "Re-renders",
+       "lines": [
+        "Split the context into state and dispatch. Components that only dispatch do not re-render when the state changes, because the dispatch identity is stable."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "const CartState = createContext(null);\nconst CartDispatch = createContext(null);\n\nfunction CartProvider({ children }) {\n  const [state, dispatch] = useReducer(\n    cartReducer, { items: [] });\n\n  return (\n    <CartDispatch.Provider value={dispatch}>\n      <CartState.Provider value={state}>\n        {children}\n      </CartState.Provider>\n    </CartDispatch.Provider>\n  );\n}\n\n// composition instead of drilling\n<Layout sidebar={<Filters />}>\n  <Results />\n</Layout>"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Option",
+      "Good for",
+      "Cost"
+     ],
+     "rows": [
+      [
+       "composition",
+       "layout and slots",
+       "none"
+      ],
+      [
+       "context plus reducer",
+       "one feature's state",
+       "a provider, split contexts"
+      ],
+      [
+       "compound components",
+       "tabs, menus, modals",
+       "a context per family"
+      ],
+      [
+       "the URL",
+       "filters, tabs, page",
+       "serialise the state"
+      ],
+      [
+       "a global store",
+       "many distant readers",
+       "a new dependency"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Putting feature state in a global store because drilling is annoying: the state then outlives the feature and has to be reset by hand."
     }
    ]
   },
@@ -4380,15 +4552,63 @@
    "q": "How do you split a React app into chunks, and what do you split first?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "By route first: each route is a lazy import, so a visitor downloads the page they asked for. Then by weight inside a route: a heavy chart, editor or map loads on interaction or when it scrolls into view, using dynamic import with a Suspense fallback. I avoid splitting tiny components unless measurement shows a benefit. The measure is the bundle report, not a feeling."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "With `import()` and `React.lazy` behind a `Suspense` boundary. I split by route first, because users rarely need every page, then heavy components that are not visible at first paint: modals, charts, rich text editors, maps. Rarely used heavy libraries come last, loaded when the feature opens."
+       ]
+      },
+      {
+       "label": "How I check",
+       "lines": [
+        "The bundle analyzer, not a guess. If the initial bundle did not shrink, the split did not happen where I thought."
+       ]
+      },
+      {
+       "label": "What to avoid",
+       "lines": [
+        "Splitting a component that is on screen at first paint: it adds a request and a fallback flash for no gain. Prefetch the likely next route on hover or when the browser is idle."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const Editor = lazy(() => import(\"./Editor\"));\n<Suspense fallback={<EditorSkeleton />}>\n  <Editor />\n</Suspense>;",
-     "text": "The editor’s module is loaded when the lazy component is first rendered."
+     "type": "code",
+     "code": "const Dashboard = lazy(\n  () => import(\"./pages/Dashboard\"));\nconst Chart = lazy(\n  () => import(\"./components/Chart\"));\n\n<Suspense fallback={<Skeleton />}>\n  <Dashboard />\n</Suspense>\n\n// load on interaction instead\nconst openEditor = async () => {\n  const { Editor } = await import(\"./Editor\");\n  setEditor(() => Editor);\n};"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Split first",
+      "Why"
+     ],
+     "rows": [
+      [
+       "routes",
+       "most pages are not opened"
+      ],
+      [
+       "modals and dialogs",
+       "not needed until opened"
+      ],
+      [
+       "charts, maps, editors",
+       "heavy and often below the fold"
+      ],
+      [
+       "rare libraries",
+       "large, used by one feature"
+      ],
+      [
+       "not the header or hero",
+       "needed at first paint"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Lazy-loading a component that renders at first paint: the user waits for a second request and sees a fallback where content should be."
     }
    ]
   },
@@ -4401,20 +4621,67 @@
    "q": "What is createPortal for, and when does a modal actually need it?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "A portal renders children into a different DOM node while keeping them where they are in the React tree, so context, state and event bubbling still work. A custom overlay often uses one when an ancestor would clip or trap it: overflow: hidden clips it, a transform makes that ancestor the containing block, or a stacking context keeps its z-index under the header. Rendering into document.body takes the overlay out of that tree.",
-      "Two things stay true. Events still bubble through the React tree rather than the DOM tree, so a click inside the modal reaches the component that rendered it. And the portal does no accessibility work for you: the focus trap, Escape, aria-modal and returning focus to the trigger are still yours to write."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "`createPortal` renders children into a different DOM node, usually `document.body`, while they stay in the same React tree. Context, state and event bubbling keep working, because the React tree did not move, only the DOM node did. A modal, tooltip or dropdown needs it when an ancestor has `overflow: hidden`, a `transform`, or a low stacking context that would clip it or trap its `z-index`."
+       ]
+      },
+      {
+       "label": "When it is not needed",
+       "lines": [
+        "If nothing above clips and the stacking context is fine, a plain conditional render works. A native `<dialog>` with `showModal()` uses the top layer and avoids the portal entirely."
+       ]
+      },
+      {
+       "label": "What it does not fix",
+       "lines": [
+        "Accessibility. Focus trapping, `aria-modal`, and restoring focus to the trigger are still my job."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "function Overlay({ children }: { children: React.ReactNode }) {\n  return createPortal(\n    <div className=\"overlay\">{children}</div>,\n    document.body\n  );\n}",
-     "text": "The portal moves the overlay under document.body. This is a placement excerpt, not a complete accessible modal."
+     "type": "code",
+     "code": "import { createPortal } from \"react-dom\";\n\nfunction Modal({ open, onClose, children }) {\n  if (!open) return null;\n  return createPortal(\n    <div className=\"overlay\" onClick={onClose}>\n      <div\n        role=\"dialog\"\n        aria-modal=\"true\"\n        onClick={(e) => e.stopPropagation()}>\n        {children}\n      </div>\n    </div>,\n    document.body\n  );\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Problem",
+      "Portal fixes it"
+     ],
+     "rows": [
+      [
+       "`overflow: hidden` clips it",
+       "yes, rendered at body"
+      ],
+      [
+       "a `transform` breaks `fixed`",
+       "yes"
+      ],
+      [
+       "`z-index` stacking context",
+       "yes, a new root"
+      ],
+      [
+       "context and state",
+       "still work, same tree"
+      ],
+      [
+       "event bubbling",
+       "still follows the React tree"
+      ],
+      [
+       "focus and aria",
+       "no, still your job"
+      ]
+     ]
     },
     {
      "type": "mistake",
-     "text": "A portal changes DOM placement, not React ancestry. It does not give a modal an accessible name or manage focus for you."
+     "text": "Portalling the markup and assuming focus is handled: keyboard focus stays behind the modal unless it is trapped and restored by hand."
     }
    ],
    "n": 65
@@ -4428,30 +4695,69 @@
    "q": "Why does forwardRef exist, and when is useImperativeHandle the right answer?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "In React 18 and earlier, a function component cannot receive ref as an ordinary prop. forwardRef passes the ref in as the second argument and lets the component decide what the parent gets. useImperativeHandle is that decision: instead of the whole DOM node, the parent gets focus, scrollTo, open, and nothing else.",
-      "It is an escape hatch. Props and state cover most needs, and an imperative handle is for what is genuinely imperative: focus, scroll position, a video's play and pause, a canvas. In React 19 ref is available as a prop, so new function components usually do not need forwardRef, but the useImperativeHandle pattern is the same."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "`forwardRef` existed because `ref` was not a normal prop, so a function component could not receive one; it passed the ref down to a DOM node, which is what a design-system input or a focus helper needs. In React 19 `ref` is a regular prop, so new code does not need it. `useImperativeHandle` changes what the ref exposes: instead of the raw node, a small API such as `focus()`, `scrollToTop()` or `reset()`."
+       ]
+      },
+      {
+       "label": "When the imperative handle is right",
+       "lines": [
+        "Things that cannot be expressed as props: focus, scroll, play and pause, measuring. Data flow belongs in props and state."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Exposing the whole DOM node from a design-system component. Every caller can then reach into internals, and the component can never change its markup."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "type SearchHandle = { focus: () => void; clear: () => void };\n\nconst SearchInput = forwardRef<SearchHandle, { placeholder?: string }>(\n  function SearchInput({ placeholder }, ref) {\n    const input = useRef<HTMLInputElement>(null);\n    useImperativeHandle(\n      ref,\n      () => ({\n        focus: () => input.current?.focus(),\n        clear: () => {\n          if (input.current) input.current.value = \"\";\n        },\n      }),\n      [],\n    );\n    return <input ref={input} placeholder={placeholder} />;\n  },\n);",
-     "text": "The parent sees the exposed methods rather than the entire input node."
+     "type": "code",
+     "code": "// React 18: the ref had to be forwarded\nconst Input = forwardRef(\n  function Input(props, ref) {\n    return <input ref={ref} {...props} />;\n  });\n\n// React 19: ref is a normal prop\nfunction Input({ ref, ...props }) {\n  return <input ref={ref} {...props} />;\n}\n\n// expose a small API, not the DOM node\nconst Form = forwardRef(function Form(_, ref) {\n  const inputRef = useRef(null);\n  useImperativeHandle(ref, () => ({\n    focusFirstError: () =>\n      inputRef.current.focus(),\n    reset: () => { /* clear the fields */ },\n  }), []);\n  return <form><input ref={inputRef} /></form>;\n});"
     },
     {
-     "type": "terms",
-     "rows": [
-      {
-       "term": "forwardRef",
-       "text": "Lets React 18 and older code pass a ref through a function component."
-      },
-      {
-       "term": "useImperativeHandle",
-       "text": "Controls which methods or values the parent receives through the ref."
-      }
+     "type": "table",
+     "head": [
+      "",
+      "`forwardRef`",
+      "`useImperativeHandle`"
      ],
-     "roomy": true
+     "rows": [
+      [
+       "Passes a ref down",
+       "yes",
+       "no"
+      ],
+      [
+       "Needed in React 19",
+       "no, ref is a prop",
+       "only for a custom API"
+      ],
+      [
+       "Exposes",
+       "the DOM node",
+       "what you choose"
+      ],
+      [
+       "Use for",
+       "focus, measure",
+       "focus, scroll, reset"
+      ],
+      [
+       "Avoid for",
+       "data flow",
+       "data flow"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Exposing the whole DOM node from a design-system input: callers reach into internals, and the component can never change its markup."
     }
    ],
    "n": 66
@@ -4466,16 +4772,67 @@
    "q": "What causes a hydration mismatch, and how do you fix it?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The HTML the server sent does not match what the client renders on its first pass, React can recover by client-rendering the affected content, but it does not guarantee it will patch every mismatched attribute. The usual causes: Date.now or Math.random in render, locale and time zone formatting, a typeof window branch, state read from localStorage or matchMedia, invalid nesting that the browser repairs, and a script that changes the DOM before hydration.",
-      "The fix is to render the same thing on both sides and move the difference into an effect, which is what the code above does. For a value that really is different, like a build timestamp, suppressHydrationWarning on that one element is the narrow tool. For a browser-only value, useSyncExternalStore with a getServerSnapshot is the right primitive. In development React names the mismatching element in the console, so start there."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Hydration attaches React to HTML the server already rendered. A mismatch happens when that HTML differs from what the client renders on the first pass. The usual causes are `Date.now()`, `Math.random()`, a date formatted with a different timezone or locale, reading `window` or `localStorage` during render, invalid nesting such as a `div` inside a `p`, and browser extensions editing the page."
+       ]
+      },
+      {
+       "label": "The fix",
+       "lines": [
+        "Make the first render deterministic: the same data on both sides, no clock and no browser API during render. Move browser-only logic into an effect and render a placeholder first, and use `useId` for ids that must match."
+       ]
+      },
+      {
+       "label": "Last resorts",
+       "lines": [
+        "`suppressHydrationWarning` for one text node such as a timestamp, and `ssr: false` for a widget that only works in the browser."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const [time, setTime] = useState<string | null>(null);\n\nuseEffect(() => {\n  setTime(new Date().toLocaleTimeString());\n}, []);\n\nreturn <time>{time ?? \"--:--\"}</time>;",
-     "text": "The first render in both environments displays the same placeholder; the Effect fills in local time afterwards."
+     "type": "code",
+     "code": "// mismatch: the server and the client differ\n<p>{new Date().toLocaleTimeString()}</p>\n\n// fix: a stable first render, then the time\nfunction Clock() {\n  const [now, setNow] = useState(null);\n  useEffect(() => setNow(new Date()), []);\n  return (\n    <p>\n      {now ? now.toLocaleTimeString() : \"...\"}\n    </p>\n  );\n}\n\n// ids that match on both sides\nconst id = useId();"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Cause",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "`Date.now()`, `Math.random()`",
+       "render after mount"
+      ],
+      [
+       "date or number formatting",
+       "same locale and timezone"
+      ],
+      [
+       "`window` or storage in render",
+       "move it to an effect"
+      ],
+      [
+       "invalid nesting",
+       "fix the markup"
+      ],
+      [
+       "a browser extension",
+       "not your bug, verify in a clean profile"
+      ],
+      [
+       "an unavoidable timestamp",
+       "`suppressHydrationWarning`"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Guarding a clock with `typeof window !== \"undefined\"`: that still renders a different value on the first client pass. Render the placeholder, then set the value in an effect."
     }
    ],
    "n": 67
@@ -4512,16 +4869,63 @@
    "q": "What is useOptimistic for, and when does it go wrong?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "It shows the result of an action before the server confirms it, then drops back to the real state when the action finishes. You give it the current state and an update function. Call the optimistic setter inside an Action or a transition. If the request fails, the optimistic value disappears with the action, which is the rollback.",
-      "It goes wrong when the write can fail in a way the user has to see: a payment, a booking, anything with a price. The row snaps back after the person has moved on, so the failure is silent. Call the setter inside an Action; outside it, React warns and the optimistic value can briefly appear and then revert."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "`useOptimistic(state, updateFn)` shows an immediate, temporary version of the UI while an async action runs, then falls back to the real state when the action finishes. Success replaces it with the server's state, and a failure rolls it back automatically. It is for things the user expects to happen instantly: a like, a new comment, a checked todo."
+       ]
+      },
+      {
+       "label": "When it goes wrong",
+       "lines": [
+        "The server rejects often, so the UI keeps flipping; the temporary item has no stable key, so it flickers when the real row arrives; or the failure is silent, so the item vanishes with no explanation. Destructive or financial actions do not belong here: never fake a payment."
+       ]
+      },
+      {
+       "label": "The rule",
+       "lines": [
+        "Server data stays the source of truth, and every rollback is visible to the user."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "function LikeButton() {\n  const [likes, setLikes] = useState(0);\n  const [optimistic, addLike] = useOptimistic(\n    likes, (count, amount: number) => count + amount\n  );\n  return <form action={async () => {\n    addLike(1);\n    const actual = await saveLike();\n    setLikes(actual);\n  }}>\n    <button>Like ({optimistic})</button>\n  </form>;\n}",
-     "text": "The button’s Action shows the temporary increment while saving, then reconciles it with the confirmed count."
+     "type": "code",
+     "code": "function Comments({ comments, addComment }) {\n  const [optimistic, addOptimistic] =\n    useOptimistic(comments, (cur, text) => [\n      ...cur,\n      { id: `tmp-${crypto.randomUUID()}`,\n        text, sending: true },\n    ]);\n\n  async function action(formData) {\n    const text = formData.get(\"text\");\n    addOptimistic(text);   // appears instantly\n    // rolls back if it throws\n    await addComment(text);\n  }\n\n  return (\n    <>\n      <form action={action}>\n        <input name=\"text\" />\n        <button>Send</button>\n      </form>\n      {optimistic.map((c) => (\n        <p key={c.id}>{c.text}</p>\n      ))}\n    </>\n  );\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Situation",
+      "Optimistic UI"
+     ],
+     "rows": [
+      [
+       "a like or a toggle",
+       "yes"
+      ],
+      [
+       "a new comment",
+       "yes, with a temp id"
+      ],
+      [
+       "a payment or a delete",
+       "no"
+      ],
+      [
+       "a server that often rejects",
+       "no, it flips"
+      ],
+      [
+       "no way to show the error",
+       "no, it looks lost"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Using an optimistic update for a payment or a destructive action: the user sees success before the server has agreed, and the rollback is a lie the UI told."
     }
    ],
    "n": 69
@@ -4535,20 +4939,69 @@
    "q": "How does useActionState work, and what does it replace?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "It ties a form to an action and gives you the state that action returns: useActionState(action, initialState) returns [state, formAction, isPending]. The action receives the previous state and a payload, which is FormData when wired to a form. It returns the next state. It replaces the hand-written version of the same thing: useState for the error and the message, useTransition for pending, and an onSubmit that calls preventDefault and then the request.",
-      "With a server action it also works before the JavaScript loads, because the form posts to the server. The action runs inside a transition, so isPending is accurate without any extra state. A sibling hook, useFormStatus, reads the same pending state from a child of the form, which is what a submit button component usually needs."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "`useActionState(action, initialState)` returns the state, a form action and `isPending`. The action receives the previous state and the `FormData`, and whatever it returns becomes the new state. It replaces the hand-written pattern: one `useState` for the result, another for pending, an `onSubmit` with `preventDefault`, and a `try/catch` that sets all of them."
+       ]
+      },
+      {
+       "label": "With Server Actions",
+       "lines": [
+        "The same shape works when the action runs on the server, and the form still submits before JavaScript loads, so it degrades to a normal HTML form."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Reading `pending` from a parent component: it belongs to the form that owns the action. For a submit button inside the form, `useFormStatus` is the hook that sees it."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "type FormState = { error?: string; saved?: boolean };\n\nasync function saveStory(_prev: FormState, formData: FormData): Promise<FormState> {\n  const title = String(formData.get(\"title\") ?? \"\").trim();\n  if (!title) return { error: \"A title is required\" };\n  await createStory({ title });\n  return { saved: true };\n}\n\nfunction StoryForm() {\n  const [state, formAction, isPending] = useActionState(saveStory, {});\n  return (\n    <form action={formAction}>\n      <input name=\"title\" />\n      {state.error && <p role=\"alert\">{state.error}</p>}\n      <button disabled={isPending}>Save</button>\n    </form>\n  );\n}",
-     "text": "A blank title returns a validation error; a successful save returns the next form state."
+     "type": "code",
+     "code": "async function signup(prev, formData) {\n  const email = formData.get(\"email\");\n  if (!email.includes(\"@\")) {\n    return { error: \"Invalid email\" };\n  }\n  await api.signup(email);\n  return { ok: true };\n}\n\nfunction SignupForm() {\n  const [state, action, pending] =\n    useActionState(signup, { ok: false });\n\n  return (\n    <form action={action}>\n      <input name=\"email\" />\n      <button disabled={pending}>\n        Sign up\n      </button>\n      {state.error && (\n        <p role=\"alert\">{state.error}</p>\n      )}\n    </form>\n  );\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Before React 19",
+      "`useActionState`"
+     ],
+     "rows": [
+      [
+       "Result state",
+       "`useState`",
+       "returned state"
+      ],
+      [
+       "Pending flag",
+       "`useState`",
+       "the third value"
+      ],
+      [
+       "Submit handling",
+       "`onSubmit` and `preventDefault`",
+       "`<form action>`"
+      ],
+      [
+       "Errors",
+       "`try/catch` in the handler",
+       "the returned value"
+      ],
+      [
+       "No JavaScript",
+       "the form does nothing",
+       "it still submits"
+      ]
+     ]
     },
     {
      "type": "mistake",
-     "text": "Do not mistake the previous-state first parameter for FormData. With a form, the FormData is the second parameter."
+     "text": "Holding `pending` in a parent and passing it down: the pending flag belongs to the action's own form, so a button inside it should read `useFormStatus`."
     }
    ],
    "n": 70
