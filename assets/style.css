@@ -571,3 +571,13 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 
 .auth-page-link{display:inline-block;margin-left:4px;font-size:12px;color:var(--ink-3)}
 .auth-page-link:hover{color:var(--accent-2)}
+
+/* ---------- email confirmation ---------- */
+.auth-done-kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.auth-done-title{font-family:var(--serif);font-size:22px;margin-top:10px}
+.auth-done-text{margin-top:12px;font-size:14.5px;line-height:1.6;color:var(--ink-2)}
+.auth-done-text b{color:var(--ink);font-weight:500}
+.auth-done-note{margin-top:12px;font-size:13px;line-height:1.6;color:var(--ink-3)}
+.auth-card .auth-done-kicker:first-child{margin-top:0}
+.auth-notice{margin:0 0 18px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--rule));border-radius:10px;background:var(--accent-soft);font-size:13.5px;line-height:1.55;color:var(--ink-2)}
+.auth-card #resend{margin-top:20px}
