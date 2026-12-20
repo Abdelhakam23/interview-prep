@@ -243,6 +243,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .study-answer .answer-terms>div:first-child{border-top:none}
 .study-answer .answer-terms>div:last-child{border-bottom:none}
 .study-answer .answer-terms-roomy>div{grid-template-columns:minmax(0,min(55%,11em)) minmax(0,1fr)}
+@media(max-width:500px){.study-answer .answer-terms-roomy>div{grid-template-columns:minmax(0,1fr);gap:.15em}}
 .study-mistake{padding:10px 14px;border-inline-start:3px solid var(--accent-2);border-radius:0 8px 8px 0;background:var(--accent-soft)}
 .study-mistake p{font-size:15px;line-height:1.55;margin:0}
 .study-answer .fig{margin:0;padding:12px 14px}
