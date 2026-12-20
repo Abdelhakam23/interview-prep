@@ -1963,16 +1963,64 @@
    "q": "When do you write a declaration file, and how do you type a package that ships none?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "A declaration file describes JavaScript that already exists, so the compiler can check the calls without the implementation. You write one when the code is not TypeScript: a script from a vendor, a global that a tag adds to window, or a package published without types.",
-      "The order I try: the package's own types, then @types/name from DefinitelyTyped, then a local file with only the calls we use. Keeping it thin is the point, because a declaration that describes everything is a second copy of the library that nobody maintains. If the package is mine, the real fix is to publish it with types."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "A `.d.ts` file only describes types for JavaScript that already exists, so the compiler can check my calls without any implementation behind them. I look for the package's own types first, then `@types/<name>` on DefinitelyTyped, and only if neither exists do I write a local declaration with just the calls we use. A declaration that tries to describe the whole library becomes a second copy that nobody maintains; if the package is mine, the real fix is to publish it with types."
+       ]
+      },
+      {
+       "label": "Where I keep it",
+       "lines": [
+        "One file per untyped package under `src/types/`, plus a `globals.d.ts` for things a script tag puts on `window`. The file only has to be inside the tsconfig `include`; nothing imports it."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "`declare module \"legacy-lib\";` with no body types the whole package as `any`. It makes the red lines go away without checking anything, so it is fine for a spike and wrong to merge."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "// types/legacy-analytics.d.ts\ndeclare module \"legacy-analytics\" {\n  export function track(event: string, props?: Record<string, unknown>): void;\n}\n\n// types/globals.d.ts\ndeclare global {\n  interface Window {\n    dataLayer: unknown[];\n  }\n}\nexport {};",
-     "text": "The declaration lets TypeScript check imports from this JavaScript package; it does not add a runtime implementation."
+     "type": "code",
+     "code": "// src/types/untyped-lib.d.ts\n// only the calls we actually make\ndeclare module \"untyped-lib\" {\n  export function doThing(s: string): number;\n  const info: { version: string };\n  export default info;\n}\n\n// a script tag adds this to window\ndeclare global {\n  interface Window {\n    analytics: { track(e: string): void };\n  }\n}\nexport {};\n\n// assets: an SVG import is a URL string\ndeclare module \"*.svg\" {\n  const src: string;\n  export default src;\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Where the types come from",
+      "What I do"
+     ],
+     "rows": [
+      [
+       "the package ships them",
+       "nothing, they are used automatically"
+      ],
+      [
+       "`@types/name` exists",
+       "install it as a dev dependency"
+      ],
+      [
+       "neither exists",
+       "write a thin `.d.ts` with the calls I use"
+      ],
+      [
+       "the package is ours",
+       "publish it with `types` in package.json"
+      ],
+      [
+       "a prototype spike",
+       "`declare module \"x\";`, everything `any`"
+      ]
+     ],
+     "note": "A declaration adds types only. It never adds a runtime implementation."
+    },
+    {
+     "type": "mistake",
+     "text": "Shipping `declare module \"x\";` to production: every call on that package is `any`, so the declaration hides the bugs it was supposed to catch."
     }
    ],
    "n": 31
@@ -1987,16 +2035,60 @@
    "q": "How do you type a custom hook properly, including what it returns?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The parameters are typed like any function's. The return is usually left inferred, because the compiler already knows it from useState and the callbacks, and an annotation written by hand is one more thing to keep in sync. When the hook returns a tuple the caller destructures, as const keeps the positions, so the first value stays boolean instead of widening to boolean | (() => void).",
-      "A hook that takes a type parameter passes it through so the caller keeps its own type: useLocalStorage<Story[]>(\"drafts\", []) preserves Story[] in its return type if that is the hook’s declared value type. Props follow the same rules: an interface with only what the component uses, children as ReactNode when it accepts them, and the type parameter on the function when the component is generic."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I type the parameters, and I type the return value explicitly instead of letting it be inferred. Two or three values with an obvious order come back as a `readonly` tuple made with `as const`, so each position keeps its own type after destructuring. More values, or an order that is not obvious, come back as a named object. A reusable data hook takes its value type as a generic parameter, with a default so callers who do not care never write it."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Without `as const` the return widens to an array of the union: `(boolean | (() => void))[]`. Destructuring still works, but `toggle` is typed `boolean | (() => void)` and calling it is an error."
+       ]
+      },
+      {
+       "label": "What I avoid",
+       "lines": [
+        "Returning `any`, or an object literal whose type is inferred, because both let the hook's shape drift without anyone noticing."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "function useToggle(initial = false) {\n  const [on, setOn] = useState(initial);\n  const toggle = useCallback(() => setOn(v => !v), []);\n  return [on, toggle] as const;\n}",
-     "text": "The tuple keeps the boolean first and the toggle function second."
+     "type": "code",
+     "code": "function useToggle(initial = false) {\n  const [on, setOn] = useState(initial);\n  const toggle = useCallback(\n    () => setOn((v) => !v), []);\n  // without as const this is an array\n  return [on, toggle] as const;\n}\n\n// destructuring keeps each type\nconst [open, toggle] = useToggle();\n// open: boolean, toggle: () => void\n\nfunction useLocalStorage<T>(\n  key: string, initial: T\n) {\n  const [value, setValue] = useState<T>(() => {\n    const raw = localStorage.getItem(key);\n    if (!raw) return initial;\n    return JSON.parse(raw) as T;\n  });\n  useEffect(() => {\n    localStorage.setItem(\n      key, JSON.stringify(value));\n  }, [key, value]);\n  return [value, setValue] as const;\n}\n\n// the caller picks the union\nconst [theme, setTheme] = useLocalStorage<\n  \"light\" | \"dark\">(\"theme\", \"light\");"
+    },
+    {
+     "type": "table",
+     "head": [
+      "What the hook returns",
+      "Shape"
+     ],
+     "rows": [
+      [
+       "2 or 3 values, order is obvious",
+       "tuple with `as const`"
+      ],
+      [
+       "more than 3, or order is unclear",
+       "named object"
+      ],
+      [
+       "a value and its setter",
+       "`readonly [T, (v: T) => void]`"
+      ],
+      [
+       "different data shapes",
+       "generic parameter, with a default"
+      ]
+     ],
+     "note": "The tuple is only safe with `as const`. Without it TypeScript widens it to an array."
+    },
+    {
+     "type": "mistake",
+     "text": "Returning the array without `as const`, then calling the setter: the type is a union of every element, and the call fails."
     }
    ],
    "n": 32
@@ -2010,15 +2102,88 @@
    "q": "What happens between typing a URL and the browser showing the page?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The browser parses the URL into parts like the scheme, host and path. If it needs a connection and does not already know the host’s address, it resolves it through DNS. HTTPS uses a protected connection and usually checks a certificate for the hostname when setting up that connection. HTTP/1.1 and HTTP/2 typically use TCP with HTTPS; HTTP/3 uses QUIC over UDP.",
-      "The browser may satisfy the request from cache. Otherwise it sends an HTTP request, including cookies only when their rules allow it. The response provides a status, headers and a body. The browser parses the HTML, loads the resources it needs, and builds and paints the page. Reuse and freshness depend on the connection and the response headers."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "The browser checks its caches first, then resolves the host name to an IP with DNS. It opens a TCP connection, does the TLS handshake for HTTPS, and sends the HTTP request; the server answers, often through a CDN or a redirect. As the HTML arrives it is parsed into the DOM, and a preload scanner starts fetching the CSS, JavaScript and images it finds. CSS becomes the CSSOM, the DOM and CSSOM build the render tree, layout works out sizes and positions, paint fills in the pixels, and composite puts the layers together on the GPU."
+       ]
+      },
+      {
+       "label": "Where it blocks",
+       "lines": [
+        "A classic `<script>` stops the parser until it downloads and runs. `defer` keeps the order and runs after parsing, `async` runs whenever it arrives. That is the whole reason the two attributes exist."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Starting work on `window.onload` waits for images and fonts as well. For most app code the right moment is `DOMContentLoaded`, or the module's own top level."
+       ]
+      }
      ]
     },
     {
+     "type": "code",
+     "code": "<!-- parsing stops here -->\n<script src=\"app.js\"></script>\n\n<!-- downloads in parallel, runs in order,\n     after the HTML is parsed -->\n<script src=\"app.js\" defer></script>\n\n<!-- downloads in parallel, runs as soon\n     as it arrives, order not kept -->\n<script src=\"analytics.js\" async></script>"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Stage",
+      "What happens"
+     ],
+     "rows": [
+      [
+       "cache",
+       "service worker, memory, HTTP cache"
+      ],
+      [
+       "DNS",
+       "host name to IP, cached at each layer"
+      ],
+      [
+       "connection",
+       "TCP, then TLS, or QUIC for HTTP/3"
+      ],
+      [
+       "request",
+       "HTTP request, cookies attached"
+      ],
+      [
+       "response",
+       "HTML, redirects, CDN edge"
+      ],
+      [
+       "parse",
+       "HTML to DOM, preload scanner fetches"
+      ],
+      [
+       "style",
+       "CSS to CSSOM"
+      ],
+      [
+       "render tree",
+       "DOM plus CSSOM, visible nodes"
+      ],
+      [
+       "layout",
+       "sizes and positions"
+      ],
+      [
+       "paint",
+       "text, colours, borders into layers"
+      ],
+      [
+       "composite",
+       "layers combined on the GPU"
+      ]
+     ],
+     "note": "The first byte can arrive long before the first pixel; every stage after the response is the browser's own work."
+    },
+    {
      "type": "mistake",
-     "text": "Do not assume a cache hit or a new connection. The browser can skip some steps or reuse earlier work."
+     "text": "Putting the app behind `window.onload`: it waits for every image and font, so the page sits blank longer than it needs to."
     }
    ],
    "n": 33
@@ -2032,33 +2197,64 @@
    "q": "How does the browser turn HTML and CSS into pixels, and what is the difference between reflow and repaint?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "It parses the HTML into the DOM and the CSS into the CSSOM, then combines them into a tree of boxes used for layout and drawing. A stylesheet blocks rendering, because the browser will not paint before it can compute styles. A classic synchronous script can pause HTML parsing; defer lets an external classic script run after parsing.",
-      "Then layout computes the geometry of every box, paint fills in pixels layer by layer, and the compositor puts the layers on screen. That order is the whole performance story. A change that moves or resizes something runs layout again, which is reflow. A colour change typically needs paint but not layout. Transform and opacity can often be animated on the compositor without layout or paint, but that is not guaranteed.",
-      "Alternating layout-changing writes with reads that need fresh geometry can force repeated layout. That is layout thrashing: measure once, then write."
-     ]
-    },
-    {
-     "type": "terms",
-     "rows": [
+     "type": "parts",
+     "parts": [
       {
-       "term": "Layout / reflow",
-       "text": "Calculates where boxes go and how much space they take."
+       "lines": [
+        "The pipeline is parse to DOM, parse to CSSOM, build the render tree, layout for geometry, paint for colours and text, then composite the layers on the GPU. Reflow is layout: it runs when something changes geometry, such as width, height, margin, or a font swap. Repaint skips layout and redraws pixels, which is what a colour or background change costs. Transform and opacity can skip both and only composite, which is why animation uses them."
+       ]
       },
       {
-       "term": "Paint / repaint",
-       "text": "Draws pixels for areas that need updating."
+       "label": "Why reading the DOM costs",
+       "lines": [
+        "Reading `offsetWidth` forces the browser to flush any pending layout so it can answer. Read after write after read and the page lays out once per pair; that is layout thrashing."
+       ]
       },
       {
-       "term": "Compositing",
-       "text": "Combines rendered layers for display."
+       "label": "What I do instead",
+       "lines": [
+        "Batch the reads, then the writes. Change classes rather than individual styles, and animate with `transform` and `opacity`."
+       ]
       }
      ]
     },
     {
-     "type": "figure",
-     "id": "render-pipeline"
+     "type": "code",
+     "code": "// thrashing: layout on every iteration\nitems.forEach((el) => {\n  const w = el.offsetWidth;   // forces layout\n  el.style.width = w + 10 + \"px\";\n});\n\n// one read pass, then one write pass\nconst widths = items.map((x) => x.offsetWidth);\nitems.forEach((el, i) => {\n  el.style.width = widths[i] + 10 + \"px\";\n});"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Change",
+      "Layout",
+      "Paint",
+      "Composite"
+     ],
+     "rows": [
+      [
+       "`width`, `margin`, `top`",
+       "yes",
+       "yes",
+       "yes"
+      ],
+      [
+       "`color`, `background`",
+       "no",
+       "yes",
+       "yes"
+      ],
+      [
+       "`transform`, `opacity`",
+       "no",
+       "no",
+       "yes"
+      ]
+     ],
+     "note": "Cheapest at the bottom: transform and opacity are the only two that skip layout and paint."
+    },
+    {
+     "type": "mistake",
+     "text": "Animating `left` or `width` frame by frame: every frame re-lays out the page. Animate `transform` instead and the work stays on the compositor."
     }
    ],
    "n": 34
@@ -2073,29 +2269,82 @@
    "q": "Cookies, localStorage and sessionStorage: what is each one for?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Cookies can be sent with matching requests, which is why a server can use one to identify a session. The server can set HttpOnly, Secure and SameSite on a session cookie. Web Storage is not sent with requests. Both storage APIs are synchronous and readable by scripts running on the same origin.",
-      "Use localStorage for small preferences that should survive closing the tab. Use sessionStorage for small values that belong to a single tab and survive a reload. IndexedDB is better for larger structured data. The server cannot read Web Storage while rendering; a theme cookie can let it render the right theme immediately."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "All three store data in the browser, and they differ in lifetime, size, and whether the server ever sees them. A cookie is sent with every request to its domain, which is why the session id lives there, and `HttpOnly` keeps it away from JavaScript. `localStorage` stays until it is cleared and is fine for a theme or a language choice; `sessionStorage` dies with the tab and suits a half-finished form."
+       ]
+      },
+      {
+       "label": "The rule I follow",
+       "lines": [
+        "Nothing secret goes in `localStorage` or `sessionStorage`. Any script on the page can read both, so one XSS bug hands over the token. The session id belongs in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "A cookie is scoped by domain and path and travels on every request, so a large cookie costs bandwidth on every call. Storage is scoped by origin and never travels."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
-     "rows": [
-      {
-       "term": "Cookie",
-       "text": "Small value that can accompany matching HTTP requests."
-      },
-      {
-       "term": "localStorage",
-       "text": "Browser storage by origin, normally kept across browser sessions."
-      },
-      {
-       "term": "sessionStorage",
-       "text": "Browser storage by origin and tab, kept during reloads within that tab."
-      }
+     "type": "code",
+     "code": "// set by the server, JavaScript cannot read it\n// Set-Cookie: sid=abc; HttpOnly; Secure;\n//             SameSite=Lax; Max-Age=86400\n\n// non-sensitive preferences\ndocument.cookie =\n  \"theme=dark; Max-Age=31536000;\" +\n  \" Secure; SameSite=Lax\";\nlocalStorage.setItem(\"lang\", \"en\");\n\n// dies with the tab\nsessionStorage.setItem(\"step\", \"2\");\n\nconsole.log(localStorage.getItem(\"lang\"));\n// \"en\"\nconsole.log(document.cookie);\n// \"theme=dark\" (sid is HttpOnly)"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Cookie",
+      "localStorage",
+      "sessionStorage"
      ],
-     "roomy": true
+     "rows": [
+      [
+       "Size",
+       "about 4 KB",
+       "about 5 MB",
+       "about 5 MB"
+      ],
+      [
+       "Lifetime",
+       "`Expires` / `Max-Age`",
+       "until cleared",
+       "until the tab closes"
+      ],
+      [
+       "Sent to server",
+       "every request",
+       "no",
+       "no"
+      ],
+      [
+       "Readable by JS",
+       "no if `HttpOnly`",
+       "yes",
+       "yes"
+      ],
+      [
+       "Scope",
+       "domain and path",
+       "origin",
+       "origin and tab"
+      ],
+      [
+       "Good for",
+       "session id",
+       "theme, language",
+       "wizard progress"
+      ]
+     ],
+     "note": "Only the cookie travels; the other two are read by the page alone."
+    },
+    {
+     "type": "mistake",
+     "text": "Keeping the auth token in `localStorage`: any script on the page can read it, so a single XSS turns into a stolen session."
     }
    ],
    "n": 35
@@ -2110,30 +2359,64 @@
    "q": "CORS: why does the browser block my request, what is a preflight, and who fixes it?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "CORS is how a server tells browsers which other origins may read its responses. Some cross-origin requests are sent directly, and the browser then checks whether their responses can be shared with the page. Other requests need the server’s permission first.",
-      "A preflight is an OPTIONS request the browser can send first, for example for a JSON POST or an Authorization header. A successful preflight permits the actual method and headers. For a credentialed response, the server must name the allowed origin and explicitly allow credentials; a wildcard origin does not work.",
-      "Fix the CORS policy on the API server or its gateway. A same-origin development server can make a dev setup simpler. CORS is not authentication or authorization; the API must still check each request."
-     ]
-    },
-    {
-     "type": "example",
-     "code": "app.use(\n  cors({\n    origin: \"https://app.example.com\",\n    credentials: true,\n    methods: [\"GET\", \"POST\", \"PATCH\", \"DELETE\"],\n  }),\n);",
-     "text": "This server configuration lists the permitted frontend origin and enables credentialed CORS responses."
-    },
-    {
-     "type": "terms",
-     "rows": [
+     "type": "parts",
+     "parts": [
       {
-       "term": "Direct request",
-       "text": "Sent without a preflight; the browser still checks whether the response is readable."
+       "lines": [
+        "The browser enforces the same-origin policy: a page from one origin cannot read a response from another unless the server says it may, and an origin is scheme plus host plus port. The request usually still reaches the server; what the browser blocks is my code reading the answer. For anything beyond a simple request, it first sends a preflight `OPTIONS` asking whether the real request is allowed."
+       ]
       },
       {
-       "term": "Preflighted request",
-       "text": "The browser checks permission with OPTIONS before sending the actual request, unless it can reuse a cached permission."
+       "label": "Who fixes it",
+       "lines": [
+        "The server, always, by answering with the `Access-Control-Allow-*` headers. The front end cannot fix it: `no-cors` does not grant permission, it only gives an opaque response I cannot read. In development I use a proxy so the browser sees one origin."
+       ]
+      },
+      {
+       "label": "With cookies",
+       "lines": [
+        "The client sends `credentials: \"include\"`, and the server must name the exact origin plus `Access-Control-Allow-Credentials: true`. A wildcard origin is rejected when credentials are involved."
+       ]
       }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// server: the only place this can be fixed\napp.use(cors({\n  origin: \"https://app.example.com\",\n  credentials: true,\n  methods: [\"GET\", \"POST\", \"PUT\", \"DELETE\"],\n  allowedHeaders: [\n    \"Content-Type\", \"Authorization\"],\n}));\n\n// client: send the cookie along\nawait fetch(\"https://api.example.com/items\", {\n  method: \"PUT\",\n  credentials: \"include\",\n  headers: {\n    \"Content-Type\": \"application/json\",\n  },\n  body: JSON.stringify({ title: \"New\" }),\n});\n\n// without the headers the console says:\n// blocked by CORS policy: No 'Access-Control-\n// Allow-Origin' header is present"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Request",
+      "Preflight"
+     ],
+     "rows": [
+      [
+       "`GET`, `HEAD`, `POST` with a form content type",
+       "no"
+      ],
+      [
+       "`PUT`, `DELETE`, `PATCH`",
+       "yes, `OPTIONS` first"
+      ],
+      [
+       "a custom header or a JSON body",
+       "yes, `OPTIONS` first"
+      ],
+      [
+       "with cookies",
+       "exact origin plus credentials header"
+      ],
+      [
+       "dev, same machine",
+       "a proxy avoids it entirely"
+      ]
+     ],
+     "note": "The preflight is the browser asking permission before sending the request that matters."
+    },
+    {
+     "type": "mistake",
+     "text": "Answering with `Access-Control-Allow-Origin: *` while sending credentials: the browser rejects the wildcard, so the request still fails."
     }
    ],
    "n": 36
@@ -2147,37 +2430,113 @@
    "q": "HTTP methods, idempotency, and the status codes worth knowing cold.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "GET retrieves a representation and is defined as safe. POST submits data for processing and is not idempotent by default. PUT creates or replaces the target state and DELETE removes the resource association; both are idempotent by definition. PATCH applies a partial change and is not necessarily idempotent.",
-      "Idempotent means repeating the same request has the same intended effect as sending it once. It matters if a timeout leaves you unsure whether a request landed. For a non-idempotent operation, retry only when the API guarantees deduplication, such as by accepting an idempotency key.",
-      "Common results: 200 is OK, 201 is Created, 204 has no content, 304 lets a cache reuse its stored response. Know 400 for an invalid request, 401 for missing or invalid authentication, 403 for refusal, 404 for not found, 409 for conflict, 422 for valid syntax the server cannot process, and 429 for rate limiting. On the server side, 500 is a general server error, 502 is a bad upstream response, 503 is unavailable, and 504 is an upstream timeout."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "A safe method does not change state, so `GET` and `HEAD` are safe. An idempotent method gives the same end state when repeated, so `PUT` and `DELETE` are idempotent even though they change things. `POST` and `PATCH` are not, which is why retrying a `POST` can create two orders."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "A timeout does not mean the request failed; it means I did not hear back. Retrying a `POST` blindly is how duplicates happen, so the retry carries an idempotency key the server can recognise."
+       ]
+      },
+      {
+       "label": "Status codes I know cold",
+       "lines": [
+        "401 means I do not know who you are, 403 means I know and you may not. 409 is a conflict such as a duplicate, 422 is well-formed but invalid, 429 is slow down, and 5xx means the fault is ours."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "// retry only what is safe to repeat\nconst idempotent = [\"GET\", \"PUT\", \"DELETE\"];\n\nasync function call(url, init, tries = 3) {\n  for (let i = 0; i < tries; i++) {\n    try {\n      const res = await fetch(url, init);\n      const retry = res.status >= 500 ||\n        res.status === 429;\n      if (!retry) return res;\n    } catch (error) {\n      const method = init.method ?? \"GET\";\n      if (!idempotent.includes(method)) {\n        throw error;  // a POST may have landed\n      }\n    }\n    const wait = 2 ** i * 200;\n    await new Promise((r) =>\n      setTimeout(r, wait));\n  }\n  throw new Error(\"gave up after \" + tries);\n}\n\n// the key makes the retry safe\n// Idempotency-Key: 9f1c-4a2b"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Method",
+      "Purpose",
+      "Safe",
+      "Idempotent"
+     ],
      "rows": [
-      {
-       "term": "GET",
-       "text": "Read a resource; safe and idempotent."
-      },
-      {
-       "term": "POST",
-       "text": "Submit data or start work; not idempotent by default."
-      },
-      {
-       "term": "PUT",
-       "text": "Create or replace the target state; idempotent."
-      },
-      {
-       "term": "PATCH",
-       "text": "Apply a partial change; idempotency depends on the patch."
-      },
-      {
-       "term": "DELETE",
-       "text": "Remove the resource association; idempotent."
-      }
+      [
+       "`GET`",
+       "read",
+       "yes",
+       "yes"
+      ],
+      [
+       "`POST`",
+       "create or act",
+       "no",
+       "no"
+      ],
+      [
+       "`PUT`",
+       "replace",
+       "no",
+       "yes"
+      ],
+      [
+       "`PATCH`",
+       "partial update",
+       "no",
+       "not guaranteed"
+      ],
+      [
+       "`DELETE`",
+       "remove",
+       "no",
+       "yes"
+      ]
+     ],
+     "note": "Safe is about changing state, idempotent is about repeating the call."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Code",
+      "Meaning"
+     ],
+     "rows": [
+      [
+       "200 / 201 / 204",
+       "ok / created / no content"
+      ],
+      [
+       "301 / 304",
+       "moved permanently / not modified"
+      ],
+      [
+       "400",
+       "bad request, validation failed"
+      ],
+      [
+       "401 / 403",
+       "not signed in / not allowed"
+      ],
+      [
+       "404 / 409 / 422",
+       "missing / conflict / unprocessable"
+      ],
+      [
+       "429",
+       "too many requests, retry later"
+      ],
+      [
+       "500 / 502 / 503",
+       "server error / bad gateway / unavailable"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Retrying a `POST` after a timeout without an idempotency key: the first call probably succeeded, and the retry makes a second order."
     }
    ],
    "n": 37
@@ -2192,31 +2551,69 @@
    "q": "Authentication versus authorization, with an example.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Authentication proves who you are: a login that checks a password, a session cookie, a verified JWT. Authorization decides what that identity may do, per resource and per action. A 401 means authentication is missing or failed. A 403 means the server refuses the request; insufficient permission is a common reason.",
-      "One example with three layers. Sara logs in, so every request carries her session: authentication. She opens /admin and gets a 403 because her role is member: authorization at the route. Then she opens an invoice that belongs to another customer: she is authenticated and allowed on that route, but not allowed on that row, so the server checks ownership and answers 404 rather than 403, so it does not confirm the record exists.",
-      "In a React app the route guard and the hidden button are UX. They help keep a user out of a dead end, but they cannot enforce access. The server enforces. A JWT can carry identity or role claims, but the server must validate it and still make the authorization decision on each request."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Authentication answers who you are, and authorization answers what you are allowed to do. Authentication comes first: signing in with an email and password is authentication. Being able to open the dashboard but not press Delete user because you are not an admin is authorization."
+       ]
+      },
+      {
+       "label": "In HTTP terms",
+       "lines": [
+        "No identity, or an expired one, is 401. A known user without the permission is 403. The difference matters in logs and in the UI: 401 means sign in again, 403 means ask for access."
+       ]
+      },
+      {
+       "label": "The rule",
+       "lines": [
+        "Hiding the button is UX, not security. The server checks the role on every request that changes something, because the client can be edited or the endpoint called directly."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "if (!session) return res.status(401).end(); // who are you\nif (user.role !== \"admin\") return res.status(403).end(); // not allowed\nif (invoice.userId !== user.id) return res.status(404).end(); // not yours, and not your business",
-     "text": "Check the session first, then authorize the requested action and record on the server."
+     "type": "code",
+     "code": "const users = {\n  \"sid-ali\": { role: \"member\" },\n  \"sid-mona\": { role: \"admin\" },\n};\n\nfunction handle(req) {\n  const user = users[req.cookie];\n  // who are you?\n  if (!user) return 401;\n  // are you allowed?\n  if (user.role !== \"admin\") return 403;\n  return 200;\n}\n\nconsole.log(handle({}));\n// 401\nconsole.log(handle({ cookie: \"sid-ali\" }));\n// 403\nconsole.log(handle({ cookie: \"sid-mona\" }));\n// 200"
     },
     {
-     "type": "terms",
-     "rows": [
-      {
-       "term": "Authentication",
-       "text": "Checks who is making the request."
-      },
-      {
-       "term": "Authorization",
-       "text": "Checks which action that identity may take on this resource."
-      }
+     "type": "table",
+     "head": [
+      "",
+      "Authentication",
+      "Authorization"
      ],
-     "roomy": true
+     "rows": [
+      [
+       "Question",
+       "who are you",
+       "what may you do"
+      ],
+      [
+       "Happens",
+       "first",
+       "after identity is known"
+      ],
+      [
+       "Checked with",
+       "token, session, password",
+       "role, permission, ownership"
+      ],
+      [
+       "Failure",
+       "401",
+       "403"
+      ],
+      [
+       "Example",
+       "signing in to the dashboard",
+       "no Delete user button"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Rendering the admin UI only for admins and leaving the endpoint open: the request can be sent by hand, so the check has to be on the server."
     }
    ],
    "n": 38
@@ -2231,10 +2628,75 @@
    "q": "What is React, and what problem does it solve that plain DOM code does not?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "React is a library for describing UI as a function of state. You write what the screen should look like for a given state, and React works out the DOM operations. The gain is that you stop keeping the DOM in sync by hand: fewer manual element updates, and the same mental model for every screen. The cost is a render model you have to understand, which is what most of this interview is about."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "React is a library for building a UI out of components. With plain DOM code I write the steps myself: find the node, change the text, add the class, remove the listener, and keep all of that in sync with my data by hand. React is declarative: I describe what the UI should look like for the current state, and React works out the smallest set of DOM changes. The formula is UI = f(state)."
+       ]
+      },
+      {
+       "label": "What that buys",
+       "lines": [
+        "One-way data flow, so a value has one owner, and components that can be reused and tested on their own. React is only the view layer; routing and data fetching come from other tools or from a framework on top."
+       ]
+      },
+      {
+       "label": "What it costs",
+       "lines": [
+        "A render pass and a diff on every state change, and a build step. For a page with two interactions, plain DOM is smaller and faster."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// plain DOM: I write the steps\nlet count = 0;\nconst btn = document.querySelector(\"#btn\");\nconst label = document.querySelector(\"#label\");\nbtn.addEventListener(\"click\", () => {\n  count++;\n  label.textContent = `Clicked ${count} times`;\n});\n\n// React: I describe the result\nfunction Counter() {\n  const [count, setCount] = useState(0);\n  return (\n    <button\n      onClick={() => setCount((c) => c + 1)}>\n      Clicked {count} times\n    </button>\n  );\n}\n\n// the same idea as a pure function\nconst view = (n) => `Clicked ${n} times`;\nconsole.log(view(0));\n// Clicked 0 times\nconsole.log(view(3));\n// Clicked 3 times"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Plain DOM",
+      "React"
+     ],
+     "rows": [
+      [
+       "Style",
+       "imperative steps",
+       "declarative output"
+      ],
+      [
+       "Who updates the UI",
+       "I do, by hand",
+       "React, from state"
+      ],
+      [
+       "Reuse",
+       "functions and templates",
+       "components"
+      ],
+      [
+       "Data flow",
+       "wherever I wire it",
+       "props down, events up"
+      ],
+      [
+       "Cost",
+       "no runtime",
+       "runtime and a build step"
+      ],
+      [
+       "Best for",
+       "small, static pages",
+       "UI that changes a lot"
+      ]
+     ],
+     "note": "The trade is a runtime and a diff in exchange for never writing the update steps again."
+    },
+    {
+     "type": "mistake",
+     "text": "Reaching for React on a page that never changes: a static page pays for a runtime and a build to render the same HTML."
     }
    ]
   },
@@ -2248,10 +2710,64 @@
    "q": "What is the virtual DOM, what does reconciliation do, and why do keys matter?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "React keeps a tree of plain objects describing the UI, and on each render it produces a new tree and compares it with the previous one. Reconciliation matches old and new elements so React can reuse them where it can; the commit applies the necessary DOM updates. Keys are how it matches children between renders: with stable keys it can move or reuse an element, and without them it matches by position, which is why an index key attaches state to the wrong row after a delete or a sort."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "The virtual DOM is a plain JavaScript description of the UI: a tree of elements, not DOM nodes. On a state change React renders a new tree, compares it with the previous one, and applies only the differences to the real DOM. That comparison is reconciliation."
+       ]
+      },
+      {
+       "label": "The two rules it uses",
+       "lines": [
+        "A different element type at the same position throws the subtree away and mounts a new one, so state is lost. Keys identify children in a list, so a matching key lets React keep the instance and only update props."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "A list index as the key looks fine until rows are added, removed or sorted: every row after the change is matched to the wrong instance, so state and inputs jump to the wrong item."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// type change = remount, state is lost\n{isAdmin ? <AdminPanel /> : <UserPanel />}\n\n// same type, same position = state kept\n{isAdmin\n  ? <Profile role=\"admin\" />\n  : <Profile role=\"user\" />}\n\n// key forces a fresh instance on purpose\n<Profile key={userId} userId={userId} />\n\n// a stable key: the row's own id\n{stories.map((s) => (\n  <Row key={s.id} story={s} />\n))}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "What changed",
+      "React does"
+     ],
+     "rows": [
+      [
+       "element type at a position",
+       "unmount the old, mount the new"
+      ],
+      [
+       "same type, same position",
+       "update props, keep state"
+      ],
+      [
+       "key matches an earlier child",
+       "move it, keep the instance"
+      ],
+      [
+       "key is new",
+       "mount a fresh instance"
+      ],
+      [
+       "list index as key",
+       "instances matched to the wrong rows"
+      ]
+     ],
+     "note": "Keys are about identity, not order: they tell React which child is which across renders."
+    },
+    {
+     "type": "mistake",
+     "text": "Using the array index as a key in a list that can be reordered or filtered: React reuses the wrong instance, and input values or component state land on the wrong row."
     }
    ]
   },
