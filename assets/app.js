@@ -388,8 +388,8 @@ const CAT_DESC = {
   scenario: "Open-ended tasks: build this, fix this, refactor this. The same shape as the live round.",
 };
 
-function head({ eyebrow, title, sub, meta, aside }) {
-  return `<header class="view-head${aside ? " has-aside" : ""}">
+function head({ eyebrow, title, sub, meta, aside, slim }) {
+  return `<header class="view-head${aside ? " has-aside" : ""}${slim ? " slim" : ""}">
     <div class="view-head-text">
       ${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ""}
       <h1>${title}</h1>
@@ -574,6 +574,8 @@ function renderCoding() {
       title: "Coding tasks",
       sub: "The tasks a technical test or a live coding round could hand you, ordered easy to hard. Try each one first; the solution opens underneath, with the follow-up they usually add.",
       meta: `<span><i></i>${state.coding.length} tasks</span><span><i></i>solutions and follow-ups</span>`,
+      aside: `<div class="coding-progress"><div class="progress-head"><span class="label">Done</span><span class="progress-count"><b id="coding-done">${codingDoneCount()}</b><span>/${state.coding.length}</span></span></div><div class="progress-bar"><span id="coding-bar" style="width:${(codingDoneCount() / state.coding.length) * 100}%"></span></div></div>`,
+      slim: true,
     }) +
     toolbar(list.length) +
     (list.length ? `<div class="list" id="list"></div>` + listFoot() : `<div class="empty"><p>No task matches that yet.</p></div>`);
@@ -909,6 +911,10 @@ function setCodingDone(n, value) {
     if (label) label.textContent = value ? "Done" : "Mark done";
   }
   renderRail();
+  const done = $("#coding-done");
+  if (done) done.textContent = String(codingDoneCount());
+  const bar = $("#coding-bar");
+  if (bar) bar.style.width = (codingDoneCount() / state.coding.length) * 100 + "%";
 }
 
 function toggleItem(head) {
