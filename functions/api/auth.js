@@ -94,8 +94,7 @@ async function sendVerify(request, env, userId, email) {
     .bind(token, userId, now, now + 86400000)
     .run();
   const link = new URL(request.url).origin + "/api/verify?t=" + token;
-  const result = await sendMail(env, Object.assign({ to: email }, confirmEmail(link)));
-  return !!result.sent;
+  return await sendMail(env, Object.assign({ to: email }, confirmEmail(link)));
 }
 
 export async function onRequestGet({ request, env }) {
@@ -139,13 +138,14 @@ export async function onRequestPost({ request, env }) {
       .run();
     const mailed = await sendVerify(request, env, id, email);
     const cookie = await session(env, id, request);
-    return json({ email, verified: false, sent: mailed }, 200, { "set-cookie": cookie });
+    return json({ email, verified: false, sent: !!mailed.sent, mail: mailed.sent ? undefined : mailed.reason }, 200, { "set-cookie": cookie });
   }
 
   if (body.action === "resend") {
     const user = await env.DB.prepare("SELECT id, email, verified FROM users WHERE email = ?").bind(email).first();
-    if (user && !user.verified) await sendVerify(request, env, user.id, user.email);
-    return json({ ok: true });
+    let mailed = { sent: true };
+    if (user && !user.verified) mailed = await sendVerify(request, env, user.id, user.email);
+    return json({ ok: true, sent: !!mailed.sent, mail: mailed.sent ? undefined : mailed.reason });
   }
 
   if (body.action === "login") {
