@@ -28,14 +28,6 @@ document.getElementById("site-footer").innerHTML = `
           <li><a href="https://nextjs.org/docs" target="_blank" rel="noopener">Next.js</a></li>
         </ul>
       </nav>
-      <nav class="foot-profile" aria-labelledby="foot-profile-title">
-        <h2 class="foot-title" id="foot-profile-title">Mahmoud Abdelhakam</h2>
-        <ul>
-          <li><a href="https://mahmoudabdelhakam.dev/" target="_blank" rel="noopener">Portfolio</a></li>
-          <li><a href="https://github.com/Abdelhakam23" target="_blank" rel="noopener">GitHub</a></li>
-          <li><a href="https://www.linkedin.com/in/abdelhakam21/" target="_blank" rel="noopener">LinkedIn</a></li>
-        </ul>
-      </nav>
     </div>
     <div class="foot-end">
       <p>© 2026 Interview Prep</p>
