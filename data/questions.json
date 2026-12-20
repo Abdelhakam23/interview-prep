@@ -1318,19 +1318,68 @@
 "q": "How does type narrowing work, and how do you write your own type guard?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"Narrowing is the compiler following a runtime check into a smaller type: typeof for primitives, instanceof for classes, the in operator for property presence, and equality against a literal to split a union. For reusable checks I write a type guard: a function returning a predicate typed as value is T. If the function returns true, TypeScript narrows the value to T. The function must actually check the fields it claims to validate."
+"TypeScript narrows a union by following the checks in my code: `typeof` for primitives, `instanceof` for classes, the `in` operator for property presence, equality against a literal, and a function I write myself whose return type is `value is Story`. Inside the `if` the compiler treats the value as that type, and outside it stays the union. The predicate is a promise to the compiler, so the body has to check exactly what it claims, and it only helps at compile time: the value still needs a real runtime check."
 ]
 },
 {
-"type": "example",
-"code": "type Story = { id: string; title: string };\nfunction isStory(\n  value: unknown\n): value is Story {\n  return typeof value === \"object\" &&\n    value !== null && \"id\" in value &&\n    typeof value.id === \"string\" &&\n    \"title\" in value &&\n    typeof value.title === \"string\";\n}\nconst data: unknown = {\n  id: \"1\", title: \"New\"\n};\nif (isStory(data)) console.log(data.title);\nconst bad = { id: 2, title: \"Bad\" };\nconsole.log(isStory(bad));\n\n// Output:\n// New\n// false",
-"text": "The first value has both required strings; the second fails the ID check."
+"label": "The trap",
+"lines": [
+"A predicate that returns `true` without checking makes the compiler trust a shape that is not there. An `as Story` cast does the same thing with no check at all."
+]
+}
+]
+},
+{
+"type": "code",
+"code": "type Story = { id: string; title: string };\n\nfunction isStory(value: unknown): value is Story { // the predicate\n  return (\n    typeof value === \"object\" && value !== null &&\n    \"id\" in value && typeof value.id === \"string\" &&\n    \"title\" in value && typeof value.title === \"string\"\n  );\n}\n\nconst data: unknown = { id: \"1\", title: \"New\" };\nif (isStory(data)) {\n  console.log(data.title); // New: narrowed to Story\n}\nconsole.log(isStory({ id: 2, title: \"Bad\" })); // false"
+},
+{
+"type": "table",
+"head": [
+"Check",
+"What it narrows",
+"Example"
+],
+"rows": [
+[
+"`typeof`",
+"primitives",
+"`typeof v === \"string\"`"
+],
+[
+"`instanceof`",
+"class instances",
+"`v instanceof Date`"
+],
+[
+"`in`",
+"property presence",
+"`\"id\" in v`"
+],
+[
+"literal equality",
+"union members",
+"`v.kind === \"circle\"`"
+],
+[
+"predicate",
+"anything you check",
+"`function isStory(v: unknown): v is Story`"
+],
+[
+"assertion function",
+"throws instead of returning",
+"`function assertStory(v: unknown): asserts v is Story`"
+]
+]
 },
 {
 "type": "mistake",
-"text": "Check the types of required properties, not just whether those property names exist."
+"text": "Check the types of required properties, not just whether the keys exist. A key can be present and still hold the wrong type."
 }
 ]
 },
@@ -1345,15 +1394,63 @@
 "q": "How do you type React props, children, event handlers and a generic component?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"Props can use an interface or type alias with the fields the component needs, children typed as React.ReactNode when the component accepts them, and events typed with the specific React handler type rather than a bare function. For a generic component the type parameter goes on the function, so the caller keeps its own type."
+"I type props with a `type` or an `interface` and pass it to the component. `children` is `React.ReactNode`, which covers elements, strings, numbers, arrays and `null`. An event handler takes the specific event type, such as `React.ChangeEvent<HTMLInputElement>` for an input, so `event.target.value` is typed. A generic component puts a type parameter on the function and uses it in the props, which keeps the caller's item type instead of falling back to `any`."
 ]
 },
 {
-"type": "example",
-"code": "type ListProps<T> = {\n  items: T[];\n  getKey: (item: T) => string;\n  renderItem: (item: T) => React.ReactNode;\n  onSelect?: (item: T) => void;\n};\nfunction List<T>(props: ListProps<T>) {\n  return <ul>{props.items.map(item => (\n    <li key={props.getKey(item)}>\n      <button onClick={() => props.onSelect?.(item)}>\n        {props.renderItem(item)}\n      </button>\n    </li>\n  ))}</ul>;\n}",
-"text": "The caller’s render function receives the same item type as the items array."
+"label": "The trap",
+"lines": [
+"`React.FC` used to add `children` implicitly and it hides the generic signature. A plain function with a typed props object is easier to read and easier to make generic."
+]
+}
+]
+},
+{
+"type": "code",
+"code": "type ListProps<T> = {\n  items: T[];\n  getKey: (item: T) => string;\n  renderItem: (item: T) => React.ReactNode;\n  onSelect?: (item: T) => void;\n  children?: React.ReactNode;\n};\n\nfunction List<T>({ items, getKey, renderItem, onSelect }: ListProps<T>) {\n  return (\n    <ul>\n      {items.map((item) => (\n        <li key={getKey(item)} onClick={() => onSelect?.(item)}>\n          {renderItem(item)}\n        </li>\n      ))}\n    </ul>\n  );\n}\n\nfunction Search({ onChange }: { onChange: (value: string) => void }) {\n  return <input onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)} />;\n}"
+},
+{
+"type": "table",
+"head": [
+"What you are typing",
+"The type",
+"Note"
+],
+"rows": [
+[
+"props",
+"`type Props = { ... }`",
+"a plain function component takes it directly"
+],
+[
+"children",
+"`React.ReactNode`",
+"covers elements, strings, numbers, arrays, `null`"
+],
+[
+"input event",
+"`React.ChangeEvent<HTMLInputElement>`",
+"`target.value` is a string"
+],
+[
+"click event",
+"`React.MouseEvent<HTMLButtonElement>`",
+"`currentTarget` is typed for you"
+],
+[
+"generic component",
+"`function List<T>(props: ListProps<T>)`",
+"keeps the caller’s item type"
+]
+]
+},
+{
+"type": "mistake",
+"text": "Do not type an event handler as `any` to silence an error. The event type tells you which element it came from and what its target holds."
 }
 ]
 },
@@ -1367,32 +1464,63 @@
 "q": "Enums or a union of string literals? What does as const give you?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"A union of string literals gives you checked strings without creating a JavaScript object. A regular enum creates a named object you can also use at runtime. Use as const to keep exact literal values and make object properties or tuple elements readonly in TypeScript. It does not freeze anything at runtime."
+"I prefer a union of string literals to an enum. A union disappears at compile time, it matches the strings that arrive from an API, and it needs no import. An `enum` emits a runtime object, numeric enums add reverse mappings, and `const enum` behaves differently across compilers. `as const` freezes the inferred types of an array or object literal, so `typeof sizes[number]` gives the union of its values, and the same declaration works as the runtime list and the type."
 ]
 },
 {
-"type": "example",
-"code": "const sizes = [\"small\", \"large\"] as const;\ntype Size = (typeof sizes)[number];\nconst label: Size = sizes[0];\nconsole.log(label);\n\n// Output:\n// small",
-"text": "The type uses the values from the tuple; JavaScript reads its first string."
-},
-{
-"type": "terms",
-"rows": [
-{
-"term": "String union",
-"text": "Accepts the listed strings and adds nothing at runtime."
-},
-{
-"term": "Enum",
-"text": "Gives named members and normally emits a JavaScript object."
-},
-{
-"term": "as const",
-"text": "Keeps inferred literal values and makes literal properties or tuple items readonly."
+"label": "The trap",
+"lines": [
+"`as const` is a type-level change only. The array or object is still mutable at runtime unless you freeze it, and a `push` would break the union you derived from it."
+]
 }
 ]
+},
+{
+"type": "code",
+"code": "const sizes = [\"small\", \"large\"] as const;      // runtime list, literal types\ntype Size = (typeof sizes)[number];               // \"small\" | \"large\"\nconst label: Size = sizes[0];\nconsole.log(label); // small\n\n// an enum, for comparison\nenum SizeEnum { Small = \"small\", Large = \"large\" }\nconsole.log(SizeEnum.Small); // small\n\n// numeric enums add a reverse mapping\nenum Level { Low, High }\nconsole.log(Level[0]); // Low"
+},
+{
+"type": "table",
+"head": [
+"",
+"Union of literals + `as const`",
+"`enum`"
+],
+"rows": [
+[
+"Runtime cost",
+"none",
+"emits an object"
+],
+[
+"Matches API strings",
+"yes, directly",
+"needs mapping"
+],
+[
+"Reverse mapping",
+"not applicable",
+"numeric enums only"
+],
+[
+"Imports",
+"none",
+"needs the enum value"
+],
+[
+"Exhaustiveness",
+"`switch` on the union",
+"same, but the enum is nominal-ish"
+]
+]
+},
+{
+"type": "mistake",
+"text": "An enum member and a plain string of the same value are not interchangeable across the boundary. A union of literals keeps the API strings and the type identical."
 }
 ]
 },
@@ -1407,16 +1535,58 @@
 "q": "Types disappear at runtime. How do you validate data that comes from the API?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"Types are erased at build time, so a cast is a promise, not a check. Data from outside the app is unknown until something validates it at runtime: a schema validator like Zod, a hand-",
-"written guard, or a generated client that actually performs runtime validation. I parse once at the boundary, in the API layer, and the rest of the app can rely on the validated shape."
+"Types are erased, so nothing at runtime checks that an API body matches the type I declared. I validate at the boundary: parse the JSON into `unknown`, run a real check, and only then treat it as the model. That check can be a hand-written guard, a schema library such as Zod or Valibot, or a generated validator. I also check `response.ok` before reading the body, so a 500 page is not parsed as data."
 ]
 },
 {
-"type": "example",
-"code": "function readTitle(input: unknown): string {\n  if (typeof input === \"object\" &&\n      input !== null && \"title\" in input &&\n      typeof input.title === \"string\") {\n    return input.title;\n  }\n  throw new Error(\"Invalid title\");\n}\nconsole.log(readTitle({ title: \"New\" }));\ntry {\n  readTitle({ title: 12 });\n} catch (error) {\n  if (error instanceof Error) {\n    console.log(error.message);\n  }\n}\n\n// Output:\n// New\n// Invalid title",
-"text": "The first value passes the runtime checks; the second is rejected before the app uses it."
+"label": "The trap",
+"lines": [
+"`const user = (await res.json()) as User` compiles and lies. The cast is erased, so a missing field only shows up later as `undefined is not a function`."
+]
+}
+]
+},
+{
+"type": "code",
+"code": "type User = { id: string; name: string };\n\nfunction isUser(value: unknown): value is User {\n  return (\n    typeof value === \"object\" && value !== null &&\n    \"id\" in value && typeof value.id === \"string\" &&\n    \"name\" in value && typeof value.name === \"string\"\n  );\n}\n\nasync function getUser(id: string): Promise<User> {\n  const res = await fetch(`/api/users/${id}`);\n  if (!res.ok) throw new Error(`HTTP ${res.status}`);\n  const body: unknown = await res.json();   // untrusted\n  if (!isUser(body)) throw new Error(\"Unexpected user shape\");\n  return body;                              // now it is a User\n}\n\ngetUser(\"1\").then((user) => console.log(user.name));"
+},
+{
+"type": "table",
+"head": [
+"Approach",
+"What you get",
+"Cost"
+],
+"rows": [
+[
+"hand-written guard",
+"exactly the fields you check",
+"cheap, easy to drift from the model"
+],
+[
+"schema library",
+"parse plus inferred type plus good errors",
+"a dependency, and a schema per model"
+],
+[
+"generated from an OpenAPI spec",
+"stays in step with the server",
+"a build step"
+],
+[
+"`as User` cast",
+"nothing at runtime",
+"the bug arrives later"
+]
+]
+},
+{
+"type": "mistake",
+"text": "A type annotation is not validation. If the data crossed a network boundary, something has to check it."
 }
 ]
 },
@@ -1429,33 +1599,53 @@
 "q": "Write a generic function with a constraint. Why constrain the parameter instead of typing it as any?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"A constraint says what the type must have at minimum. The body can then use those members, the caller keeps its own type, and the return type still points at the real thing. Typing the parameter as any accepts any argument and stops the checker from verifying operations on it. It also loses the connection between that input type and the return type.",
-"The same idea with a key: a function typed <T, K extends keyof T>(items: T[], key: K): T[K][] returns the type of the property you asked for, so pluck(stories, \"title\") is string[] and a misspelled key is a compile error instead of a runtime undefined."
+"A constraint says the type parameter must have certain members: `T extends { id: string }` lets the body read `item.id` while the caller keeps their exact type, so the return is `Story | undefined`, not `any`. Constraining instead of using `any` keeps every property of the argument type, catches a missing `id` at the call site, and gives an error message that names the missing member."
 ]
 },
 {
-"type": "example",
-"code": "function findById<T extends { id: string }>(\n  items: T[], id: string\n): T | undefined {\n  return items.find(item => item.id === id);\n}\nconst stories = [{ id: \"s1\", title: \"New\" }];\nconst found = findById(stories, \"s1\");\nconsole.log(found?.title);\nconsole.log(findById(stories, \"missing\"));\n\n// Output:\n// New\n// undefined",
-"text": "The constraint permits reading id while preserving the title field on the returned item."
-},
-{
-"type": "terms",
-"rows": [
-{
-"term": "Generic constraint",
-"text": "Requires the minimum shape while retaining the specific type passed in."
-},
-{
-"term": "any parameter",
-"text": "Accepts any input without checking operations on the parameter."
+"label": "The trap",
+"lines": [
+"An unconstrained `T` cannot read `item.id` at all, and typing the parameter as `any` makes the return `any`, which then spreads to every caller."
+]
 }
 ]
 },
 {
+"type": "code",
+"code": "function findById<T extends { id: string }>(items: T[], id: string): T | undefined {\n  return items.find((item) => item.id === id); // item.id is allowed by the constraint\n}\n\nconst stories = [{ id: \"1\", title: \"New\" }, { id: \"2\", title: \"Old\" }];\nconst found = findById(stories, \"2\");\nconsole.log(found?.title); // Old, typed as string | undefined\n\n// findById([{ name: \"no id\" }], \"1\");\n// error: Property 'id' is missing"
+},
+{
+"type": "table",
+"head": [
+"Signature",
+"Return type",
+"What the caller keeps"
+],
+"rows": [
+[
+"`<T>(items: T[])`",
+"`T`",
+"everything, but the body cannot read `.id`"
+],
+[
+"`<T extends { id: string }>(items: T[])`",
+"`T`",
+"everything, and the body can read `.id`"
+],
+[
+"`(items: any[])`",
+"`any`",
+"nothing: every later access is unchecked"
+]
+]
+},
+{
 "type": "mistake",
-"text": "A constraint is a minimum shape. It does not replace the caller’s full type with that shape."
+"text": "Do not reach for `any` to make the body compile. A constraint gives the body the members it needs and keeps the caller's type."
 }
 ],
 "n": 25
@@ -1469,16 +1659,53 @@
 "q": "How does a conditional type work, and when do you actually need one?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"A conditional type is a type-level if: T extends U ? X : Y, decided when the code is compiled. With a bare type parameter it distributes over a union, so string | number is tested against each member and the result is the union of the results for each member. Wrapping the parameter in a tuple stops that, because [T] is tested once.",
-"I reach for one when a type depends on another instead of being written out by hand: making a prop nullable, taking the element type out of an array, or deciding what a wrapper returns. If a conditional type needs more than two branches, a union of interfaces is usually easier to read."
+"A conditional type is `T extends U ? X : Y` at the type level: it picks one of two types depending on whether the first is assignable to the second. When the checked type is a naked type parameter and you pass a union, it distributes over the members, which is how `Exclude` and `NonNullable` work. Wrapping both sides in a tuple turns distribution off. I need them for library-style types and for deriving a type from another one, not for everyday application code."
 ]
 },
 {
-"type": "example",
-"code": "type IsString<T> = T extends string\n  ? true : false;\ntype AllStrings<T> = [T] extends [string]\n  ? true : false;\nconst eachMember: IsString<string | number> = true;\nconst wholeUnion: AllStrings<string | number> = false;\nconsole.log(eachMember, wholeUnion);\n\n// Output:\n// true false",
-"text": "The first type checks each union member separately; the tuple wrapper makes the second check the whole union. The values were assigned explicitly."
+"label": "The trap",
+"lines": [
+"Distribution is the surprise: `IsString<string | number>` is `true | false`, not `false`, because the union is checked member by member. Wrap it as `[T] extends [string]` when you mean the whole type."
+]
+}
+]
+},
+{
+"type": "code",
+"code": "type IsString<T> = T extends string ? true : false;\ntype AllStrings<T> = [T] extends [string] ? true : false; // no distribution\n\nconst eachMember: IsString<string | number> = true;  // true | false\nconst whole: AllStrings<string | number> = false;    // the whole union fails\n\n// the built-ins are conditional types too\ntype A = Exclude<\"a\" | \"b\" | 1, string>;   // 1\ntype B = NonNullable<string | null>;       // string\n\nconsole.log(eachMember, whole); // true false"
+},
+{
+"type": "table",
+"head": [
+"Form",
+"Distributes over a union",
+"Use"
+],
+"rows": [
+[
+"`T extends U ? X : Y`",
+"yes, when `T` is a naked parameter",
+"filtering unions, deriving types"
+],
+[
+"`[T] extends [U] ? X : Y`",
+"no",
+"checking the whole type at once"
+],
+[
+"`T extends U ? never : T`",
+"yes",
+"`Exclude`"
+]
+]
+},
+{
+"type": "mistake",
+"text": "A conditional type is not a runtime branch. Nothing about it exists after compilation, so it cannot change what the code does."
 }
 ],
 "n": 26
@@ -1492,16 +1719,53 @@
 "q": "What does infer do, and where have you used it?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"infer declares a type variable inside a conditional type and lets the compiler fill it by matching the input. Utility types such as ReturnType and Parameters use it: they match a shape, capture the part that varies, and hand it back as the result.",
-"I used it to type a helper around a fetch function without importing that function's own types, and to pull the item type out of a list prop so a generic component does not ask the caller for two type parameters. The rule I keep: if a type can be inferred from a value, do not make the caller write it again."
+"`infer` declares a type variable inside a conditional type so I can pull one part out of another type: the element type of an array, the return type of a function, the parameters of a function. It is how `ReturnType`, `Parameters` and `Awaited` are written. I use it when I am deriving a type from a library function I cannot change, or from a schema, instead of repeating the shape by hand."
 ]
 },
 {
-"type": "example",
-"code": "type Item<T> = T extends readonly (infer V)[]\n  ? V : never;\nconst names = [\"Ada\", \"Lin\"];\nconst first: Item<typeof names> = names[0];\nconsole.log(first);\n\n// Output:\n// Ada",
-"text": "The compiler infers the element type; JavaScript logs the first array entry."
+"label": "The trap",
+"lines": [
+"When several positions could be inferred, the candidates become a union, and an optional or readonly wrapper can change the result. Check the derived type rather than assuming it."
+]
+}
+]
+},
+{
+"type": "code",
+"code": "type Item<T> = T extends readonly (infer V)[] ? V : never;\nconst names = [\"Ada\", \"Lin\"] as const;\nconst first: Item<typeof names> = names[0];\nconsole.log(first); // Ada\n\ntype Result<T> = T extends (...args: never[]) => infer R ? R : never;\nasync function load() { return { id: 1 }; }\ntype Loaded = Awaited<Result<typeof load>>; // { id: number }\n\nconst sample: Loaded = { id: 2 };\nconsole.log(sample.id); // 2"
+},
+{
+"type": "table",
+"head": [
+"Pattern",
+"What it extracts"
+],
+"rows": [
+[
+"`T extends (infer R)[] ? R : never`",
+"the element type of an array"
+],
+[
+"`T extends (...args: never[]) => infer R ? R : never`",
+"the return type of a function"
+],
+[
+"`T extends Promise<infer V> ? V : never`",
+"the value a promise resolves to"
+],
+[
+"`T extends { id: infer I } ? I : never`",
+"the type of one property"
+]
+]
+},
+{
+"type": "mistake",
+"text": "Do not rebuild a library type by hand when the library exports it. `ReturnType`, `Parameters` and `Awaited` are already written with `infer`."
 }
 ],
 "n": 27
@@ -1515,37 +1779,53 @@
 "q": "What does satisfies give you that a type annotation and as do not?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"satisfies checks that a value fits a type without replacing the expression’s resulting type with that target type. A type annotation declares the type of the variable. A type assertion asks the compiler to treat the value as another compatible type; it does not check the value at runtime.",
-"That matters for a config map: check that its entries match the required shape, then still get the actual keys with keyof. A broad Record annotation can lose those exact keys."
+"`satisfies` checks a value against a type but keeps the narrowest type the value actually has. A type annotation widens the value to the annotated type, so the literal keys are lost; `as` asserts a type without checking it, so a mistake compiles. With `satisfies` I keep the literal keys for lookups and still get an error if the object does not match the contract."
 ]
 },
 {
-"type": "example",
-"code": "type Route = { path: string; title: string };\nconst routes = {\n  home: { path: \"/\", title: \"Home\" },\n  story: { path: \"/story\", title: \"Story\" }\n} satisfies Record<string, Route>;\ntype RouteName = keyof typeof routes;\nconst nameOfRoute: RouteName = \"home\";\nconsole.log(routes[nameOfRoute].title);\n\n// Output:\n// Home",
-"text": "Each entry is checked, while the exact keys still let the code select the Home route."
-},
-{
-"type": "terms",
-"rows": [
-{
-"term": "Annotation",
-"text": "Declares the variable’s type and checks the assigned value against it."
-},
-{
-"term": "as",
-"text": "Asserts a type without a runtime check."
-},
-{
-"term": "satisfies",
-"text": "Checks compatibility without making the target the variable’s declared type."
+"label": "The trap",
+"lines": [
+"`satisfies` keeps the literal types, so a lookup with a dynamic `string` key does not type-check. Keep a union of the keys and narrow the string before indexing."
+]
 }
 ]
 },
 {
+"type": "code",
+"code": "type Route = { path: string; title: string };\ntype Routes = Record<string, Route>;\n\nconst routes = {\n  home: { path: \"/\", title: \"Home\" },\n  story: { path: \"/story\", title: \"Story\" },\n} satisfies Routes;      // checked, and the keys stay literal\n\nconsole.log(routes.home.title); // Home\n// routes.missing;             // error: the key does not exist\n\nconst annotated: Routes = routes;  // widening drops the literal keys\nconsole.log(annotated.home.path);  // \"/\"\n// const wrong = { home: { path: 1 } } satisfies Routes; // error, caught here"
+},
+{
+"type": "table",
+"head": [
+"Form",
+"Checks the value",
+"Type you keep"
+],
+"rows": [
+[
+"`const x: T = value`",
+"yes",
+"`T`, widened"
+],
+[
+"`const x = value satisfies T`",
+"yes",
+"the narrow inferred type"
+],
+[
+"`const x = value as T`",
+"no",
+"`T`, whether or not it is true"
+]
+]
+},
+{
 "type": "mistake",
-"text": "Neither satisfies nor as validates JSON at runtime."
+"text": "`as` silences the checker instead of checking the value. Reach for `satisfies` when the value must match a contract and you still want its literal types."
 }
 ],
 "n": 28
@@ -1559,16 +1839,57 @@
 "q": "How do you write a mapped type, and what do the modifiers do?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"A mapped type walks the keys of another type and builds a new one: { [K in keyof T]: ... }. Adding ? or readonly adds the modifier, and -? or -readonly removes it. An as clause renames the key. Partial, Required, Readonly and Pick are all mapped types with a name.",
-"I use them for form state, where every field is nullable while typing and required once saved, for turning an entity into a patch type, and for generating setter names so a form component cannot drift from the state it edits."
+"A mapped type walks the keys of another type: `{ [K in keyof T]: ... }` builds a new type with one entry per key. The modifiers change optionality and readonly: `-?` removes optional, `+?` or `?` adds it, `-readonly` removes readonly. Adding `as` remaps the key, which is how you build getters or prefixed names. `Partial`, `Required`, `Pick` and `Omit` are all mapped types underneath."
 ]
 },
 {
-"type": "example",
-"code": "type RequiredFields<T> = {\n  [Key in keyof T]-?: T[Key];\n};\ntype Draft = { title?: string };\nconst story: RequiredFields<Draft> = {\n  title: \"New\"\n};\nconsole.log(story.title);\n\n// Output:\n// New",
-"text": "The mapped type removes the optional modifier; the runtime object already contains the required title."
+"label": "The trap",
+"lines": [
+"A homomorphic mapped type keeps the original modifiers unless you change them, so `{[K in keyof T]: T[K]}` keeps optional and readonly as they were. Removing them needs an explicit `-?` or `-readonly`."
+]
+}
+]
+},
+{
+"type": "code",
+"code": "type RequiredFields<T> = { [Key in keyof T]-?: T[Key] };   // strip optional\ntype Draft = { title?: string };\nconst story: RequiredFields<Draft> = { title: \"New\" };\nconsole.log(story.title); // New\n\ntype Getters<T> = { [K in keyof T & string as `get${Capitalize<K>}`]: () => T[K] };\ntype Story = { id: string; title: string };\ntype StoryGetters = Getters<Story>; // { getId: () => string; getTitle: () => string }\n\nconst getters: StoryGetters = {\n  getId: () => \"1\",\n  getTitle: () => \"New\",\n};\nconsole.log(getters.getTitle()); // New"
+},
+{
+"type": "table",
+"head": [
+"Modifier",
+"Effect"
+],
+"rows": [
+[
+"`?` or `+?`",
+"makes the key optional"
+],
+[
+"`-?`",
+"removes optional, so the key is required"
+],
+[
+"`readonly`",
+"marks the property readonly"
+],
+[
+"`-readonly`",
+"removes readonly"
+],
+[
+"`as`",
+"renames or filters the key"
+]
+]
+},
+{
+"type": "mistake",
+"text": "A mapped type produces a type, not a new object. Building the runtime value still means a loop, a `map` or a helper."
 }
 ],
 "n": 29
@@ -1582,16 +1903,53 @@
 "q": "Where are template literal types actually useful?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"A template literal type builds a string type from other types, so a string that follows a pattern is checked instead of being any string. The useful cases are names that come from other names: a class name from a size, an event prop from an event, a setter from a field, and the parameters of a route parsed out of its path.",
-"This is what makes a typed router possible: a path string goes in, the parameter names come out as a union, and the page gets exactly those params. Outside library code of that kind, they are mostly for a design-system component that takes a size or a variant."
+"A template literal type builds a string literal type out of other types: `button-${Size}` becomes `\"button-small\" | \"button-large\"`. I use them for class-name unions, event names, cache keys and route params, and with key remapping to generate getter names. They are checked at compile time, so a typo in the generated string is caught. Keep the unions small, because every combination exists as a separate type."
 ]
 },
 {
-"type": "example",
-"code": "type Size = \"small\" | \"large\";\ntype StyleName = `button-${Size}`;\nfunction styleFor(size: Size): StyleName {\n  return `button-${size}`;\n}\nconsole.log(styleFor(\"large\"));\n\n// Output:\n// button-large",
-"text": "The type limits which strings are valid, while the function builds the string from its argument."
+"label": "The trap",
+"lines": [
+"A template type over a `string` produces an unbounded pattern, which the checker handles slowly and which catches nothing. Keep it over a small union of literals."
+]
+}
+]
+},
+{
+"type": "code",
+"code": "type Size = \"small\" | \"large\";\ntype StyleName = `button-${Size}`;          // \"button-small\" | \"button-large\"\n\nfunction styleFor(size: Size): StyleName {\n  return `button-${size}`;\n}\nconsole.log(styleFor(\"small\")); // button-small\n\ntype Route = `/stories/${string}`;\nconst link: Route = \"/stories/42\";\n\n// extracting the param back out\ntype Param<T> = T extends `/stories/${infer Id}` ? Id : never;\nconst id: Param<typeof link> = \"42\";\nconsole.log(link, id); // /stories/42 42"
+},
+{
+"type": "table",
+"head": [
+"Pattern",
+"Produces"
+],
+"rows": [
+[
+"`` `button-${Size}` ``",
+"one member per size"
+],
+[
+"`` `/stories/${string}` ``",
+"any string with that prefix"
+],
+[
+"`` `${infer Id}` ``",
+"extracts the dynamic part"
+],
+[
+"with `as` in a mapped type",
+"renamed keys, such as getters"
+]
+]
+},
+{
+"type": "mistake",
+"text": "A template literal type over a wide `string` accepts almost anything. It documents the shape but catches very little."
 }
 ],
 "n": 30
