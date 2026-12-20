@@ -839,7 +839,7 @@
 },
 {
 "type": "example",
-"code": "type Story = { id: string; title: string };\nfunction isStory(value: unknown): value is Story {\n  return typeof value === \"object\" &&\n    value !== null && \"id\" in value &&\n    typeof value.id === \"string\" &&\n    \"title\" in value &&\n    typeof value.title === \"string\";\n}\nconst data: unknown = { id: \"1\", title: \"New\" };\nif (isStory(data)) console.log(data.title);\nconsole.log(isStory({ id: 2, title: \"Bad\" }));\n\n// Output:\n// New\n// false",
+"code": "type Story = { id: string; title: string };\nfunction isStory(\n  value: unknown\n): value is Story {\n  return typeof value === \"object\" &&\n    value !== null && \"id\" in value &&\n    typeof value.id === \"string\" &&\n    \"title\" in value &&\n    typeof value.title === \"string\";\n}\nconst data: unknown = {\n  id: \"1\", title: \"New\"\n};\nif (isStory(data)) console.log(data.title);\nconst bad = { id: 2, title: \"Bad\" };\nconsole.log(isStory(bad));\n\n// Output:\n// New\n// false",
 "text": "The first value has both required strings; the second fails the ID check."
 },
 {
@@ -3021,7 +3021,7 @@
 {
 "type": "lines",
 "lines": [
-"Centring: display grid with place-items center is one line and does not depend on the child's size; flex with justify-content and align-items does the same on one axis. aspect-ratio keeps a box proportional without the padding-top hack. sticky keeps an element in normal flow until it hits a threshold, then offsets it within its containing block relative to the nearest scrollport; fixed takes it out of flow and is normally positioned relative to the viewport, which is why a fixed header overlaps content and needs a spacer."
+"Centring: display grid with place-items center is one line and does not depend on the child's size; flex with justify-content and align-items centers along the main and cross axes. aspect-ratio keeps a box proportional without the padding-top hack. sticky keeps an element in normal flow until it hits a threshold, then offsets it within its containing block relative to the nearest scrollport; fixed takes it out of flow and is normally positioned relative to the viewport, which is why a fixed header overlaps content and needs a spacer."
 ]
 }
 ]
