@@ -232,6 +232,20 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .answer-terms dt{font-weight:700;overflow-wrap:anywhere}
 .answer-terms dd{margin:0}
 @media(max-width:500px){.answer-terms>div{grid-template-columns:minmax(0,5.8em) minmax(0,1fr)}}
+.study-answer{display:grid;gap:22px;max-width:720px;min-width:0}
+.study-lines,.study-example,.study-answer .answer-terms,.study-answer .fig{border:1px solid var(--rule);border-radius:12px;background:var(--surface);min-width:0}
+.study-lines{padding:14px 16px}
+.study-lines p{line-height:1.5;margin:0 0 5px}
+.study-example{overflow:hidden}
+.study-example .code{margin:0;border:none;border-radius:0;box-shadow:none}
+.study-example>p{padding:10px 14px;margin:0;font-size:15px;line-height:1.55}
+.study-answer .answer-terms{margin:0;max-width:none;padding:2px 14px}
+.study-answer .answer-terms>div:first-child{border-top:none}
+.study-answer .answer-terms>div:last-child{border-bottom:none}
+.study-mistake{padding:10px 14px;border-inline-start:3px solid var(--accent-2);border-radius:0 8px 8px 0;background:var(--accent-soft)}
+.study-mistake p{font-size:15px;line-height:1.55;margin:0}
+.study-answer .fig{margin:0;padding:12px 14px}
+@media(max-width:500px){.study-answer{gap:16px}.study-lines{padding:12px 13px}.study-lines p{font-size:16px}}
 .prose .qa-q{font-family:var(--serif);font-size:17px;font-weight:500;color:var(--ink);margin:18px 0 6px}
 
 /* ---------- code ---------- */
