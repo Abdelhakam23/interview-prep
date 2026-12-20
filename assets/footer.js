@@ -11,10 +11,10 @@ document.getElementById("site-footer").innerHTML = `
       <nav class="foot-links" aria-label="Footer sections">
         <h2 class="foot-title">Sections</h2>
         <ul>
-          <li><a href="/#/">Questions</a></li>
-          <li><a href="/#/coding">Coding</a></li>
-          <li><a href="/#/guide">Guide</a></li>
-          <li><a href="/#/test">Test me</a></li>
+          <li><a href="/questions/">Questions</a></li>
+          <li><a href="/questions/#/coding">Coding</a></li>
+          <li><a href="/questions/#/guide">Guide</a></li>
+          <li><a href="/questions/#/test">Test me</a></li>
           <li><a href="/playground/">Playground</a></li>
           <li><a href="/whiteboard/">Whiteboard</a></li>
         </ul>

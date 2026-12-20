@@ -1136,9 +1136,9 @@ async function init() {
   document.documentElement.dataset.theme = saved || (prefersLight ? "light" : "dark");
 
   const [questions, coding, guide] = await Promise.all([
-    load("data/questions.json"),
-    load("data/coding.json"),
-    load("data/guide.json"),
+    load("/data/questions.json"),
+    load("/data/coding.json"),
+    load("/data/guide.json"),
   ]);
   state.questions = questions.questions;
   state.categories = questions.categories;
