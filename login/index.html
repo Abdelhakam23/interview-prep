@@ -129,6 +129,9 @@ const state = new URLSearchParams(location.search).get("verify");
 if (state === "ok") {
   notice.hidden = false;
   notice.textContent = "Email confirmed. Sign in and your files and boards are there.";
+} else if (state === "done") {
+  notice.hidden = false;
+  notice.textContent = "That address is already confirmed. Sign in and everything is there.";
 } else if (state === "expired") {
   notice.hidden = false;
   notice.textContent = "That confirmation link has expired. Sign in and we will send a fresh one.";
