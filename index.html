@@ -3,53 +3,34 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Interview Prep — Middle React Developer</title>
-<meta name="description" content="153 interview questions and 40 coding tasks for a Middle React Developer role, with answers, a Redux, TanStack Query and Zustand guide, searchable and organised by topic." />
-<meta property="og:type" content="website" />
-<meta property="og:site_name" content="Interview Prep" />
-<meta property="og:url" content="https://react-interview-prep.pages.dev/" />
-<meta property="og:title" content="Interview Prep — Middle React Developer" />
-<meta property="og:description" content="153 questions with answers, 40 coding tasks, and a guide to Redux, TanStack Query and Zustand. Searchable, with a test mode." />
-<meta property="og:image" content="https://react-interview-prep.pages.dev/assets/og.png" />
-<meta property="og:image:type" content="image/png" />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Interview Prep — 153 questions, answered" />
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Interview Prep — Middle React Developer" />
-<meta name="twitter:description" content="153 questions with answers, 40 coding tasks, and a guide to Redux, TanStack Query and Zustand. Searchable, with a test mode." />
-<meta name="twitter:image" content="https://react-interview-prep.pages.dev/assets/og.png" />
+<title>Interview Prep — 153 questions, 40 coding tasks, one guide</title>
+<meta name="description" content="A study guide for Middle React Developer interviews: 153 questions with plain answers, 40 coding tasks, a guide to Redux, TanStack Query and Zustand, a playground and a whiteboard." />
 <meta name="color-scheme" content="dark light" />
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-<link rel="preload" href="assets/fonts/newsreader-400.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="assets/style.css" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<script>if(location.hash.indexOf("#/")===0)location.replace("/questions/"+location.hash);</script>
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="stylesheet" href="/assets/landing.css" />
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="#/" aria-label="Interview Prep, home">
+    <a class="brand" href="/" aria-label="Interview Prep, home">
       <span class="brand-mark" aria-hidden="true">ip</span>
       <span class="brand-name">Interview&nbsp;Prep</span>
     </a>
 
     <nav class="topnav" aria-label="Sections">
-      <a href="#/" data-nav="questions">Questions</a>
-      <a href="#/coding" data-nav="coding">Coding</a>
-      <a href="#/guide" data-nav="guide">Guide</a>
-      <a href="#/test" data-nav="test">Test me</a>
+      <a href="/questions/">Questions</a>
+      <a href="/questions/#/coding">Coding</a>
+      <a href="/questions/#/guide">Guide</a>
+      <a href="/questions/#/test">Test me</a>
       <a href="/playground/">Playground</a>
       <a href="/whiteboard/">Whiteboard</a>
     </nav>
 
     <div class="topbar-tools">
-      <label class="search" for="q">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-        <input id="q" type="search" placeholder="Search questions" autocomplete="off" spellcheck="false" />
-        <kbd>/</kbd>
-      </label>
       <button class="icon-btn" id="theme" type="button" aria-label="Switch theme" title="Switch theme">
         <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
         <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
@@ -58,35 +39,120 @@
   </div>
 </header>
 
-<div class="shell">
-  <aside class="rail" id="rail" aria-label="Topics">
-    <div class="progress" id="progress">
-      <div class="progress-head">
-        <span class="label">Studied</span>
-        <span class="progress-count"><b id="done-count">0</b><span id="total-count">/153</span></span>
-      </div>
-      <div class="progress-bar"><span id="done-bar"></span></div>
-    </div>
-    <nav id="topics" class="topics"></nav>
-    <label class="topic-pick" for="topic-select">
-      <span class="label">Topic</span>
-      <span class="select-wrap">
-        <select id="topic-select"></select>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-      </span>
-    </label>
-  </aside>
+<main id="main" class="lp">
 
-  <main id="main" class="main" tabindex="-1"></main>
-</div>
+  <section class="lp-hero">
+    <p class="lp-kicker">Middle React Developer</p>
+    <h1 class="lp-title">Everything they might ask,<br /> answered in plain words.</h1>
+    <p class="lp-lede">153 questions with an answer under each one, 40 coding tasks from easy to hard, and a guide to where each kind of state belongs. Plus a playground and a whiteboard that keep what you make.</p>
+    <div class="lp-actions">
+      <a class="lp-btn" href="/questions/">Open the questions</a>
+      <a class="lp-btn lp-btn-quiet" href="/questions/#/coding">See the coding tasks</a>
+    </div>
+    <p class="lp-note">Studying is free. No account is needed until you want to keep something.</p>
+
+    <div class="lp-window" aria-hidden="true">
+      <div class="lp-window-bar"><span></span><span></span><span></span><b>interview prep — questions</b></div>
+      <div class="lp-window-body">
+        <p class="lp-meter"><span>Studied</span><b>0/153</b></p>
+        <div class="lp-q">
+          <span class="lp-q-n">01</span>
+          <div>
+            <p class="lp-q-t">Walk me through what happens when the browser runs a piece of JavaScript: engine, call stack, event loop, queues.</p>
+            <p class="lp-q-tag"><i></i>Medium</p>
+          </div>
+        </div>
+        <div class="lp-q">
+          <span class="lp-q-n">02</span>
+          <div>
+            <p class="lp-q-t">What is the difference between var, let and const, and what does the temporal dead zone mean?</p>
+            <p class="lp-q-tag"><i class="easy"></i>Easy</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ul class="lp-stats">
+      <li><b>153</b><span>questions</span></li>
+      <li><b>13</b><span>topics</span></li>
+      <li><b>40</b><span>coding tasks</span></li>
+      <li><b>1</b><span>guide</span></li>
+    </ul>
+  </section>
+
+  <section class="lp-section">
+    <h2 class="lp-h2">What is inside</h2>
+    <div class="lp-grid">
+      <a class="lp-card" href="/questions/">
+        <h3>Question bank</h3>
+        <p>153 questions across 13 topics, from JavaScript and TypeScript to behavioural and scenarios. Each one has a plain answer, a difficulty, and the code questions it belongs with.</p>
+        <span class="lp-go">Read the questions</span>
+      </a>
+      <a class="lp-card" href="/questions/#/coding">
+        <h3>Coding tasks</h3>
+        <p>40 tasks from easy to hard, each with a worked solution and the follow-ups an interviewer asks next.</p>
+        <span class="lp-go">Practise the tasks</span>
+      </a>
+      <a class="lp-card" href="/questions/#/guide">
+        <h3>The guide</h3>
+        <p>Redux, TanStack Query and Zustand: where each kind of state belongs, and the line to say when the question comes up.</p>
+        <span class="lp-go">Open the guide</span>
+      </a>
+      <a class="lp-card" href="/questions/#/test">
+        <h3>Test me</h3>
+        <p>One question at a time with the answer hidden until you ask for it, so you find out what you actually know.</p>
+        <span class="lp-go">Start a test</span>
+      </a>
+      <a class="lp-card" href="/playground/">
+        <h3>Playground</h3>
+        <p>A small editor that runs your file in the page. Keep the files you want on your account and open them on any device.</p>
+        <span class="lp-go">Open the playground</span>
+      </a>
+      <a class="lp-card" href="/whiteboard/">
+        <h3>Whiteboard</h3>
+        <p>A full drawing board for system design questions, with the shapes and arrows you would use on a real one.</p>
+        <span class="lp-go">Open the whiteboard</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="lp-section lp-how">
+    <h2 class="lp-h2">How it goes</h2>
+    <ol class="lp-steps">
+      <li><b>Read the answer</b><span>Every question opens to a plain explanation, not a definition.</span></li>
+      <li><b>Mark it studied</b><span>The counter follows you across topics, and across devices once you sign in.</span></li>
+      <li><b>Say it out loud</b><span>Test me shows the question alone, the way it arrives in an interview.</span></li>
+    </ol>
+  </section>
+
+  <section class="lp-band">
+    <p class="lp-band-kicker">The study assistant</p>
+    <h2 class="lp-band-title">Stuck on one? Ask about the question you have open.</h2>
+    <p class="lp-band-text">The assistant answers about the question on screen, or about React, TypeScript, Next.js and the browser. It sits in the corner of every page.</p>
+    <a class="lp-btn" href="/questions/">Start with question one</a>
+  </section>
+
+</main>
 
 <footer class="foot" id="site-footer"></footer>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script src="assets/app.js" type="module"></script>
 <script src="/assets/footer.js" defer></script>
 <script type="module" src="/assets/nav.js"></script>
-<script src="/assets/chat.js" defer></script>
+<script>
+const saved = localStorage.getItem("ip.theme");
+let theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+if (saved) {
+  try {
+    theme = JSON.parse(saved);
+  } catch (problem) {}
+}
+document.documentElement.dataset.theme = theme;
+
+document.getElementById("theme").addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = nextTheme;
+  localStorage.setItem("ip.theme", JSON.stringify(nextTheme));
+});
+</script>
 </body>
 </html>
