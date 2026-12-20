@@ -14,9 +14,11 @@
       </div>
       <form class="chat-form">
         <label class="chat-label" for="chat-input">Your question</label>
-        <textarea id="chat-input" rows="2" placeholder="Explain this question differently"></textarea>
-        <div class="chat-turnstile" id="chat-turnstile" hidden></div>
-        <button class="chat-send" type="submit">Send</button>
+        <div class="chat-turnstile" id="chat-turnstile"></div>
+        <div class="chat-row">
+          <textarea id="chat-input" rows="2" placeholder="Explain this question differently"></textarea>
+          <button class="chat-send" type="submit">Send</button>
+        </div>
       </form>
     </section>
     <button class="chat-toggle" type="button" aria-expanded="false" aria-controls="chat-panel" aria-label="Open study assistant">
@@ -39,6 +41,14 @@
   let turnstileOn = false;
   let turnstileId = null;
 
+  function showTurnstile() {
+    root.querySelector("#chat-turnstile").dataset.open = "true";
+  }
+
+  function hideTurnstile() {
+    delete root.querySelector("#chat-turnstile").dataset.open;
+  }
+
   async function setupTurnstile() {
     try {
       const res = await fetch("/api/config");
@@ -49,16 +59,28 @@
     }
     if (!turnstileOn || turnstileId !== null) return;
     const holder = root.querySelector("#chat-turnstile");
-    holder.hidden = false;
+    const options = {
+      sitekey: TURNSTILE_SITE_KEY,
+      theme: "auto",
+      size: "compact",
+      appearance: "interaction-only",
+      callback: () => hideTurnstile(),
+      "before-interactive-callback": () => showTurnstile(),
+      "expired-callback": () => {
+        showTurnstile();
+        if (window.turnstile) window.turnstile.reset(turnstileId);
+      },
+      "error-callback": () => showTurnstile()
+    };
     if (window.turnstile) {
-      turnstileId = window.turnstile.render(holder, { sitekey: TURNSTILE_SITE_KEY, theme: "auto" });
+      turnstileId = window.turnstile.render(holder, options);
       return;
     }
     const script = document.createElement("script");
     script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     script.async = true;
     script.onload = () => {
-      turnstileId = window.turnstile.render(holder, { sitekey: TURNSTILE_SITE_KEY, theme: "auto" });
+      turnstileId = window.turnstile.render(holder, options);
     };
     document.head.appendChild(script);
   }
