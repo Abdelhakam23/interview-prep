@@ -511,10 +511,10 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .acct-btn:hover{color:var(--ink);border-color:var(--accent)}
 .acct-dot{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent-2);color:#1b1a15;font-family:var(--mono);font-size:11px;font-weight:600;text-transform:uppercase}
 .acct-mail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.acct-guest{display:flex;align-items:center;gap:6px}
-.acct-login{display:flex;align-items:center;height:34px;padding:0 12px;border-radius:999px;font-size:12.5px;color:var(--ink-2)}
+.acct-guest{display:flex;align-items:center;gap:6px;flex:none;white-space:nowrap}
+.acct-login{display:flex;align-items:center;height:34px;padding:0 12px;border-radius:999px;font-size:12.5px;color:var(--ink-2);white-space:nowrap}
 .acct-login:hover{color:var(--ink);background:var(--rule-2)}
-.acct-join{display:flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;background:var(--accent-2);color:#1b1a15;font-size:12.5px;font-weight:500}
+.acct-join{display:flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;background:var(--accent-2);color:#1b1a15;font-size:12.5px;font-weight:500;white-space:nowrap}
 .acct-join:hover{filter:brightness(1.05)}
 .acct-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:40;min-width:216px;padding:6px;border:1px solid var(--rule);border-radius:12px;background:var(--surface);box-shadow:0 26px 54px -26px rgba(0,0,0,.65)}
 .acct-menu[hidden]{display:none}
