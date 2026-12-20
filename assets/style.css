@@ -642,3 +642,17 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
   .auth-done-mail-addr{font-size:12.5px}
   .auth-done-resend{height:46px;margin-top:22px}
 }
+
+@media(max-width:640px){
+  .code pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden}
+  .code pre code{white-space:inherit}
+  .study-table-wrap{overflow-x:visible}
+  .study-table,.study-table tbody,.study-table tr,.study-table th,.study-table td{display:block;width:auto}
+  .study-table tr{border-top:1px solid var(--rule);padding:10px 2px 4px}
+  .study-table tr:first-child{border-top:none}
+  .study-table thead{display:none}
+  .study-table tbody th{white-space:normal;border-top:none;padding:0 0 4px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+  .study-table td{white-space:normal;border-top:none;padding:0 0 6px}
+  .study-table td::before{content:attr(data-label);display:block;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-bottom:1px}
+  .study-answer{padding-bottom:52px}
+}
