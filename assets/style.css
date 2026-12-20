@@ -226,6 +226,12 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .prose p:last-child{margin-bottom:0}
 .prose strong{font-weight:500;color:var(--ink)}
 .prose code,.answer code{font-family:var(--mono);font-size:.86em;background:var(--rule-2);border-radius:4px;padding:1px 5px;color:var(--ink)}
+.answer-terms{margin:0 0 14px;max-width:66ch;font:17px/1.55 var(--serif);color:var(--ink-2)}
+.answer-terms>div{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr);gap:.65em;padding:.45em 0;border-top:1px solid var(--rule)}
+.answer-terms>div:last-child{border-bottom:1px solid var(--rule)}
+.answer-terms dt{font-weight:700;overflow-wrap:anywhere}
+.answer-terms dd{margin:0}
+@media(max-width:500px){.answer-terms>div{grid-template-columns:minmax(0,5.8em) minmax(0,1fr)}}
 .prose .qa-q{font-family:var(--serif);font-size:17px;font-weight:500;color:var(--ink);margin:18px 0 6px}
 
 /* ---------- code ---------- */
