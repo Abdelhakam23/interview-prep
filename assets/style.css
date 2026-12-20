@@ -115,17 +115,16 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .topics{display:flex;flex-direction:column;gap:1px}
 .topics .group{margin:18px 0 6px;padding-left:11px}
 .topics .group:first-child{margin-top:0}
-.topic{display:flex;align-items:baseline;gap:8px;padding:6px 11px;border-radius:7px;color:var(--ink-2);font-size:13.5px;transition:background-color .18s,color .18s}
+.topic{position:relative;display:flex;align-items:baseline;gap:8px;padding:6px 11px;border-radius:7px;color:var(--ink-2);font-size:13.5px;transition:background-color .18s,color .18s}
 .topic:hover{background:var(--rule-2);color:var(--ink)}
 .topic[aria-current="true"]{background:var(--rule-2);color:var(--ink);font-weight:500}
-.topic[aria-current="true"] .topic-name::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:2px;height:13px;background:var(--accent-2);border-radius:2px}
+.topic[aria-current="true"]::before{content:"";position:absolute;left:5px;top:50%;transform:translateY(-50%);width:2px;height:14px;background:var(--accent-2);border-radius:2px}
 .topic-name{position:relative;padding-left:0}
 .topic-n{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-3)}
 .rail[data-view="guide"] .progress{display:none}
 .topic.section{margin-top:12px;color:var(--ink);font-weight:500}
 .topic.sub{padding-left:26px;font-size:12.5px;color:var(--ink-3)}
 .topic.sub:hover{color:var(--ink)}
-.topic.section .topic-name::before{display:none}
 .topic.section[aria-current="true"]{background:none;color:var(--accent)}
 
 /* mobile topic picker */
@@ -350,7 +349,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .foot li a{display:inline-flex;align-items:center;min-height:27px;color:var(--ink-2);font-size:14px}
 .foot a{transition:color .18s}
 .foot a:hover,.foot a:focus-visible{color:var(--accent)}
-.foot-end{display:flex;justify-content:space-between;gap:12px;padding:16px 0 19px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--ink-2)}
+.foot-end{display:flex;justify-content:space-between;gap:12px;padding:16px 78px 19px 0;border-top:1px solid var(--rule);font-size:12.5px;color:var(--ink-2)}
 @media (max-width:800px){
   .foot-grid{grid-template-columns:1.2fr .9fr .95fr 1.15fr;gap:20px}
   .foot-wordmark{font-size:25px}
@@ -483,3 +482,26 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
   .chat-panel{width:100%;max-height:min(72vh,520px)}
 }
 .chat-msg pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12px;line-height:1.5;overflow-x:auto;white-space:pre}
+
+.view-head.has-aside.slim{grid-template-columns:minmax(0,1fr) 200px;gap:40px}
+.coding-progress{max-width:200px;margin-top:6px}
+.chat-toggle{position:relative;overflow:hidden}
+.chat-orbit{position:absolute;inset:6px;border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-right-color:transparent;border-bottom-color:transparent;animation:chat-orbit 22s linear infinite}
+.chat-spark,.chat-cross{position:absolute;width:24px;height:24px;transition:opacity .25s,transform .4s cubic-bezier(.22,.61,.36,1)}
+.chat-spark{fill:currentColor;animation:chat-breathe 6s ease-in-out infinite}
+.chat-cross{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;opacity:0;transform:scale(.55)}
+.chat-toggle:hover .chat-spark{transform:rotate(10deg) scale(1.07)}
+.chat-toggle:hover .chat-orbit{border-color:color-mix(in srgb,var(--accent) 75%,transparent);border-right-color:transparent;border-bottom-color:transparent}
+.chat-toggle[aria-expanded="true"] .chat-spark{opacity:0;transform:rotate(50deg) scale(.55)}
+.chat-toggle[aria-expanded="true"] .chat-cross{opacity:1;transform:scale(1)}
+.chat-toggle[aria-expanded="true"] .chat-orbit{opacity:0}
+@keyframes chat-orbit{to{transform:rotate(360deg)}}
+@keyframes chat-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){
+  .chat-orbit,.chat-spark{animation:none}
+}
+@media (max-width:640px){
+  body{padding-bottom:58px}
+  .foot-end{padding-right:0}
+  .coding-progress{max-width:none}
+}

@@ -19,7 +19,9 @@
       </form>
     </section>
     <button class="chat-toggle" type="button" aria-expanded="false" aria-controls="chat-panel" aria-label="Open study assistant">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6.5A8 8 0 0 1 11 4h2a8 8 0 0 1 8 8Z"/></svg>
+      <span class="chat-orbit" aria-hidden="true"></span>
+      <svg class="chat-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4c.55 3.5 2.55 5.5 6.05 6.05-3.5.55-5.5 2.55-6.05 6.05-.55-3.5-2.55-5.5-6.05-6.05C9.45 8.9 11.45 6.9 12 3.4Z"/><path d="M18.2 14.6c.3 1.75 1.25 2.7 3 3-1.75.3-2.7 1.25-3 3-.3-1.75-1.25-2.7-3-3 1.75-.3 2.7-1.25 3-3Z"/></svg>
+      <svg class="chat-cross" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
     </button>`;
   document.body.appendChild(root);
 
