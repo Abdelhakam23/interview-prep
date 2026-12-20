@@ -6504,23 +6504,74 @@
    "q": "App Router or Pages Router: what actually changed?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The App Router renders on the server by default with React Server Components, keeps layouts mounted across navigation, and puts data fetching next to the component that needs it. The Pages Router uses traditional React pages; getServerSideProps and getStaticProps are ways to load page data. The App Router adds nested layouts, streaming, server actions and finer caching, at the cost of a stricter mental model about what runs where."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "The App Router is built on React Server Components. Every component under `app/` is a server component by default: it sends no JavaScript, can read the database directly, and can be `async`. I opt into the client with `\"use client\"` at the top of a file. Routing is folders with special files: `layout.tsx` for nested persistent layouts, `page.tsx`, `loading.tsx`, `error.tsx`, and `not-found.tsx`."
+       ]
+      },
+      {
+       "label": "What replaced what",
+       "lines": [
+        "`getServerSideProps` and `getStaticProps` became plain `fetch` and async components with cache controls. API routes for mutations became Server Actions. Streaming is built in, and the layout does not re-render on navigation."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Marking a page `\"use client\"` at the top because one button needs state. That ships the whole subtree to the browser and gives up everything the App Router was for."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "// app/products/page.tsx: a server component\nexport default async function Page() {\n  const products = await db.product.findMany();\n  return <ProductList products={products} />;\n}\n\n// app/products/layout.tsx\nexport default function Layout({ children }) {\n  return (\n    <section><Sidebar />{children}</section>\n  );\n}\n\n// app/products/loading.tsx\nexport default function Loading() {\n  return <Skeleton />;\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Pages Router",
+      "App Router"
+     ],
      "rows": [
-      {
-       "term": "App Router",
-       "text": "Nested layouts, Server Components by default, streaming and newer server APIs."
-      },
-      {
-       "term": "Pages Router",
-       "text": "Traditional file-based pages with getServerSideProps and getStaticProps where needed."
-      }
+      [
+       "Default component",
+       "client, hydrated",
+       "server"
+      ],
+      [
+       "Data",
+       "`getServerSideProps`",
+       "async components, `fetch`"
+      ],
+      [
+       "Layouts",
+       "`_app`, by hand",
+       "nested `layout.tsx`"
+      ],
+      [
+       "Loading and error",
+       "by hand",
+       "`loading.tsx`, `error.tsx`"
+      ],
+      [
+       "Mutations",
+       "API routes",
+       "Server Actions"
+      ],
+      [
+       "Streaming",
+       "limited",
+       "built in"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Putting `\"use client\"` at the top of a page for one interactive button: the whole page and its imports become client JavaScript."
     }
    ]
   },
@@ -6534,27 +6585,74 @@
    "q": "Server Components and Client Components: where is the boundary and what crosses it?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Server Components run only on the server: they can read the database or the filesystem, their own component implementation is not shipped to the browser, and they cannot use state, effects or event handlers. A Client Component is marked with use client at the top of the file and its imported client module graph is bundled for the browser. It can still be pre-rendered on the server, and a server parent can pass Server Components as children. Props crossing the boundary must be serialisable. So the pattern is a server page that fetches, passing plain data to a small client island that handles interaction."
-     ]
-    },
-    {
-     "type": "terms",
-     "rows": [
+     "type": "parts",
+     "parts": [
       {
-       "term": "Server Component",
-       "text": "Runs on the server, can use server-only data, and cannot use interactive React hooks."
+       "lines": [
+        "The boundary is the `\"use client\"` directive: that file, and everything it imports, becomes client code. A server component can import a client component and pass it serialisable props: strings, numbers, plain objects, arrays, dates, promises and Server Actions, plus JSX as children. It cannot pass a plain function, a class instance, or anything else that cannot be serialised."
+       ]
       },
       {
-       "term": "Client Component",
-       "text": "Can use browser APIs at the right time, state and event handlers; ships code for hydration."
+       "label": "The other direction",
+       "lines": [
+        "A client component cannot import a server component. It can receive one as `children`, which is how a client shell wraps server-rendered content without pulling it into the bundle."
+       ]
+      },
+      {
+       "label": "How I place the boundary",
+       "lines": [
+        "As low as possible, at the interactive leaf. A page that is a server component with a client `SearchBox` sends JavaScript for the search box, not for the page."
+       ]
       }
      ]
     },
     {
+     "type": "code",
+     "code": "// ServerPage.tsx: server component\nimport Counter from \"./Counter\";\n\nexport default async function ServerPage() {\n  const data = await getData(); // server only\n  return (\n    <Counter initial={data.count}>\n      <ServerChart data={data} />\n    </Counter>\n  );\n}\n\n// Counter.tsx\n\"use client\";\nexport default function Counter({\n  initial, children,\n}) {\n  const [n, setN] = useState(initial);\n  return (\n    <div>\n      <button onClick={() => setN(n + 1)}>\n        {n}\n      </button>\n      {children}\n    </div>\n  );\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Server",
+      "Client"
+     ],
+     "rows": [
+      [
+       "State, effects, events",
+       "no",
+       "yes"
+      ],
+      [
+       "Database, secrets, filesystem",
+       "yes",
+       "no"
+      ],
+      [
+       "JavaScript sent",
+       "none",
+       "yes"
+      ],
+      [
+       "Browser APIs",
+       "no",
+       "yes"
+      ],
+      [
+       "Can render",
+       "both",
+       "client only"
+      ],
+      [
+       "Props",
+       "must be serialisable",
+       "anything"
+      ]
+     ]
+    },
+    {
      "type": "mistake",
-     "text": "Do not pass secrets or raw database records across the client boundary. Select only the data the browser needs."
+     "text": "Passing an `onClick` from a server component to a client one: functions are not serialisable across the boundary, so the build fails."
     }
    ]
   },
@@ -6568,31 +6666,63 @@
    "q": "SSR, SSG, ISR and streaming: how do you choose per page?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Static when the content is the same for everyone and changes on deploy or on a revalidate interval. SSR when the response depends on the request: a session, a personalised dashboard, a search. ISR when the page is shared but changes without a deploy, which is what most content pages want. Streaming when parts of the page are slow and the shell can arrive first. In the App Router, route rendering, cached data and streaming can be combined. A streamed page can still contain cached content."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "SSG is built once and served from the CDN: content that rarely changes and is the same for everyone, such as marketing pages, docs and a blog. ISR is SSG with a `revalidate` window, for a catalogue or news that should refresh every minute or hour. SSR renders per request, for personalised or always-fresh data such as a dashboard or search results. Streaming with Suspense sends the shell first and the slow parts as they finish."
+       ]
+      },
+      {
+       "label": "How I pick",
+       "lines": [
+        "Ask two questions: is it the same for everyone, and does it change between builds. Same and stable is static. Same and periodic is ISR. Per-user is dynamic."
+       ]
+      },
+      {
+       "label": "The fourth case",
+       "lines": [
+        "Highly interactive, private, behind a login with no SEO need is fine as a client-rendered app. It is not a failure to skip SSR there."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "// static at build\nexport default async function Page() {\n  const posts = await getPosts();\n  return <List items={posts} />;\n}\n\n// ISR: rebuild at most every 60 seconds\nexport const revalidate = 60;\n\n// per request\nexport const dynamic = \"force-dynamic\";\n\n// stream the slow part\n<Suspense fallback={<Skeleton />}>\n  <SlowReviews id={id} />\n</Suspense>"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Content",
+      "Mode"
+     ],
      "rows": [
-      {
-       "term": "SSG",
-       "text": "Pre-render shared output ahead of requests."
-      },
-      {
-       "term": "SSR",
-       "text": "Render request-specific output on the server."
-      },
-      {
-       "term": "ISR",
-       "text": "Refresh shared cached output without a full redeploy."
-      },
-      {
-       "term": "Streaming",
-       "text": "Send the shell and ready content while slower parts continue."
-      }
+      [
+       "same for everyone, rarely changes",
+       "SSG"
+      ],
+      [
+       "same, changes now and then",
+       "ISR with `revalidate`"
+      ],
+      [
+       "per user or real time",
+       "SSR, dynamic"
+      ],
+      [
+       "one slow section on a fast page",
+       "streaming with Suspense"
+      ],
+      [
+       "private, interactive, no SEO",
+       "client rendering"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Marking every page dynamic to be safe: each request re-renders and nothing is cached at the CDN, so the fast pages become slow too."
     }
    ]
   },
@@ -6646,10 +6776,67 @@
    "q": "Server Actions: what do they replace, and what are their limits?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "A server action is an async function marked use server that can be passed to a form or called from supported client code, so you stop writing an API route plus a fetch plus a loading state for a simple mutation. The client gets a stable reference, the server runs it, and revalidatePath or revalidateTag refreshes the data. Limits: it is reachable through a POST request, so validate the input and authorize the caller inside the action, Next.js checks origins and supports configured trusted origins for reverse-proxy setups, it is not a replacement for a public API, and long jobs still belong in a queue."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Server Actions are async functions marked `\"use server\"` that run on the server and are called from a form or from client code. They replace most of the API route plus `fetch` plus manual loading and error state that a mutation used to need, they work with `<form action>` before JavaScript loads, and they pair with `revalidatePath` and `revalidateTag`."
+       ]
+      },
+      {
+       "label": "The limits",
+       "lines": [
+        "They are POST-only RPC endpoints, not a public REST API for other clients. Arguments must be serialisable, calls from one client run sequentially by default, and the endpoint is public, so it needs its own authentication, authorisation and validation."
+       ]
+      },
+      {
+       "label": "What they are not for",
+       "lines": [
+        "Reading data. Reads belong in server components, which avoid the extra round trip."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// actions.ts\n\"use server\";\nexport async function createPost(formData) {\n  const session = await auth();\n  if (!session) throw new Error(\"Unauthorized\");\n\n  const parsed = PostSchema.safeParse(\n    Object.fromEntries(formData));\n  if (!parsed.success) {\n    return { error: parsed.error.flatten() };\n  }\n  await db.post.create({ data: parsed.data });\n  revalidatePath(\"/posts\");\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "What it replaces",
+      "What it keeps"
+     ],
+     "rows": [
+      [
+       "an API route for a mutation",
+       "a public POST endpoint"
+      ],
+      [
+       "`fetch` plus loading state",
+       "`useActionState`"
+      ],
+      [
+       "manual revalidation",
+       "`revalidatePath`"
+      ],
+      [
+       "a form that needs JS",
+       "it submits without JS"
+      ],
+      [
+       "validation",
+       "still mine, on the server"
+      ],
+      [
+       "authorisation",
+       "still mine, on the server"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Trusting the form because the UI hid the field: the action is a public endpoint, so the input is validated and the session checked inside it."
     }
    ]
   },
@@ -6663,23 +6850,69 @@
    "q": "Route handlers and middleware: what would you put in each?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "A route handler is an HTTP endpoint in the app: app/api/stories/route.ts exports GET, POST and friends, for webhooks, third-party callbacks, or an API a mobile client calls. Proxy, called Middleware before Next.js 16, runs before route rendering and can redirect, rewrite or set headers. Keep it lightweight and enforce authorization again where the protected data is read or changed."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Route handlers are HTTP endpoints under `app/api/.../route.ts`: webhooks, third-party callbacks, file downloads, and anything a non-React client calls. Middleware runs before a matched request completes, at the edge: redirects, rewrites, a cheap token check, locale detection, A/B tests and headers. Keep middleware fast and light, with no database calls or heavy libraries."
+       ]
+      },
+      {
+       "label": "Why middleware is not authorisation",
+       "lines": [
+        "It runs on the edge, before the data layer, and it only sees the request. The permission check has to happen where the data is read or written, or a direct call to the endpoint goes around it."
+       ]
+      },
+      {
+       "label": "What belongs in a route handler",
+       "lines": [
+        "Anything that needs an HTTP verb and a status code the outside world understands, or a body that is not HTML."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "// app/api/webhooks/stripe/route.ts\nexport async function POST(req) {\n  const body = await req.text();\n  // verify the signature before trusting it\n  const ok = verifySignature(body, req.headers);\n  if (!ok) {\n    return new Response(\"bad\", { status: 400 });\n  }\n  await handleEvent(JSON.parse(body));\n  return Response.json({ received: true });\n}\n\n// middleware.ts\nexport function middleware(req) {\n  if (!req.cookies.get(\"session\")) {\n    return NextResponse.redirect(\n      new URL(\"/login\", req.url));\n  }\n}\nexport const config = {\n  matcher: [\"/dashboard/:path*\"],\n};"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Route handler",
+      "Middleware"
+     ],
      "rows": [
-      {
-       "term": "Route handler",
-       "text": "Implements an HTTP endpoint such as a webhook."
-      },
-      {
-       "term": "Proxy / Middleware",
-       "text": "Runs before the target route for redirects, rewrites or request headers."
-      }
+      [
+       "Runs",
+       "on a request to that route",
+       "before matched requests"
+      ],
+      [
+       "Verbs",
+       "GET, POST, and the rest",
+       "any"
+      ],
+      [
+       "Runtime",
+       "Node or edge",
+       "edge, keep it light"
+      ],
+      [
+       "Good for",
+       "webhooks, files, public API",
+       "redirects, rewrites, locale"
+      ],
+      [
+       "Authorisation",
+       "yes, with the data",
+       "no, only a cheap check"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Treating the middleware redirect as the permission check: a direct call to the API or the action skips it entirely."
     }
    ]
   },
@@ -6693,32 +6926,63 @@
    "q": "Explain the box model and box-sizing. How do you work out an element's real width?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Every element is a box: content, padding, border, margin. By default box-sizing is content-box, so width sets the content and padding and border add on top, so a 100px content width plus 10px padding on each side is 120px wide before borders. With border-box the width includes padding and border, so what you set is what you get. Every project I start sets border-box globally, and then margins are outside the declared border-box width."
-     ]
-    },
-    {
-     "type": "example",
-     "code": "<style>\n  .box { width: 100px; padding: 10px; }\n  .content { box-sizing: content-box; }\n  .border { box-sizing: border-box; }\n</style>\n<div class=\"box content\"></div>\n<div class=\"box border\"></div>",
-     "text": "With 10 pixels of padding on each side and no border, the content-box element is 120px wide and the border-box element is 100px wide."
-    },
-    {
-     "type": "terms",
-     "rows": [
+     "type": "parts",
+     "parts": [
       {
-       "term": "content-box",
-       "text": "Width sets the content; padding and border add to it."
+       "lines": [
+        "Every element is a box: content, padding, border, margin, from the inside out. With the default `content-box`, `width` sets only the content, so the real width is width plus padding plus border. With `border-box`, `width` already includes padding and border, which is almost always what I want, so I set it globally."
+       ]
       },
       {
-       "term": "border-box",
-       "text": "Width includes content, padding and border. Margins stay outside."
+       "label": "Where margin fits",
+       "lines": [
+        "Margin is outside the box and never part of its width. Vertical margins between siblings can also collapse into the larger of the two, which is why spacing sometimes looks smaller than the sum."
+       ]
+      },
+      {
+       "label": "What I do",
+       "lines": [
+        "`*, *::before, *::after { box-sizing: border-box }` in the reset, then widths mean what they look like."
+       ]
       }
      ]
     },
     {
+     "type": "code",
+     "code": "*, *::before, *::after {\n  box-sizing: border-box;\n}\n\n.card {\n  width: 300px;\n  padding: 20px;\n  border: 5px solid;\n}\n/* content-box: 300 + 40 + 10 = 350px */\n/* border-box: 300px in total,\n   the content shrinks to 250px */"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Part",
+      "Inside the width"
+     ],
+     "rows": [
+      [
+       "content",
+       "yes, always"
+      ],
+      [
+       "padding",
+       "only with `border-box`"
+      ],
+      [
+       "border",
+       "only with `border-box`"
+      ],
+      [
+       "margin",
+       "never"
+      ],
+      [
+       "collapsed margins",
+       "the larger one wins"
+      ]
+     ]
+    },
+    {
      "type": "mistake",
-     "text": "box-sizing does not put margins inside the declared width."
+     "text": "Setting `width: 100%` plus padding on a content-box element: it overflows its parent by exactly the padding."
     }
    ]
   },
@@ -6732,28 +6996,69 @@
    "q": "Flexbox or Grid: how do you pick for a given layout?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Flexbox is one-dimensional: a row or a column, distributing space and aligning items along one axis. Grid is two-dimensional: rows and columns defined together, which is right for page layout, card grids and anything that needs alignment in both directions. In practice a page is Grid for the shell, Flex inside the components. If I catch myself nesting three flex containers to fake columns, it is a grid."
-     ]
-    },
-    {
-     "type": "example",
-     "code": ".cards {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));\n  gap: 24px;\n}",
-     "text": "Grid aligns cards in columns; Flexbox can align controls within each card."
-    },
-    {
-     "type": "terms",
-     "rows": [
+     "type": "parts",
+     "parts": [
       {
-       "term": "Flexbox",
-       "text": "Align items primarily across one row or one column."
+       "lines": [
+        "Flexbox is one-dimensional: it lays items out along one axis, a row or a column, and distributes space on that axis. It is content-first, which suits navbars, toolbars, button groups and the inside of a card. Grid is two-dimensional: rows and columns together, layout-first, which suits page layouts, dashboards and galleries where items align in both directions."
+       ]
       },
       {
-       "term": "Grid",
-       "text": "Align items across shared rows and columns."
+       "label": "How they combine",
+       "lines": [
+        "Grid for the page, flex inside the cells. A grid area that contains a row of buttons is a flex container."
+       ]
+      },
+      {
+       "label": "The quick test",
+       "lines": [
+        "If I am thinking \"a row of things\", it is flex. If I am thinking \"a table-like structure\", it is grid."
+       ]
       }
      ]
+    },
+    {
+     "type": "code",
+     "code": "/* one axis, space between items */\n.nav {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 16px;\n}\n\n/* two axes: a page shell */\n.page {\n  display: grid;\n  grid-template-columns: 240px 1fr;\n  grid-template-areas: \"side main\";\n  gap: 24px;\n}\n\n/* items align in both directions */\n.gallery {\n  display: grid;\n  grid-template-columns:\n    repeat(auto-fill, minmax(200px, 1fr));\n  gap: 16px;\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Flexbox",
+      "Grid"
+     ],
+     "rows": [
+      [
+       "Axes",
+       "one",
+       "two"
+      ],
+      [
+       "Driven by",
+       "the content",
+       "the layout definition"
+      ],
+      [
+       "Best for",
+       "toolbars, cards, centring",
+       "page shells, galleries"
+      ],
+      [
+       "Wrapping",
+       "`flex-wrap`, rows do not align",
+       "rows and columns align"
+      ],
+      [
+       "Gap",
+       "yes",
+       "yes"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Building a two-dimensional layout with nested flex rows and margins: the columns never line up, and grid does it in one rule."
     }
    ]
   },
@@ -6767,10 +7072,67 @@
    "q": "Specificity and the cascade: how do you keep CSS in a large app from turning into a fight?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The cascade chooses the winning origin, importance and layer before it compares selector specificity. Within the same priority, an ID outweighs a class, attribute or pseudo-class, which outweighs a type selector. Inline styles have their own priority; when the relevant comparisons tie, later declarations win. Fights come from nesting deep selectors and from !important. What fixes it is discipline: one class per element, shallow selectors, and a naming convention or CSS modules so a class belongs to one component. Cascade layers, @layer, make the order explicit so the team can decide whether resets, components or utilities take precedence."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "The cascade decides in this order: origin and `!important`, then specificity, then source order. Specificity is a tuple: inline styles, ids, classes and attributes and pseudo-classes, then elements. In a large app I keep it low and flat: class selectors only, no ids, no deep nesting, and no `!important`."
+       ]
+      },
+      {
+       "label": "The tools",
+       "lines": [
+        "CSS Modules or Tailwind for scoping, BEM if it is plain CSS, `@layer` to fix the order between reset, base, components and utilities, and `:where()` to zero a selector's specificity."
+       ]
+      },
+      {
+       "label": "Why flat wins",
+       "lines": [
+        "Every rule at the same weight is decided by source order, which is predictable. Deep selectors and `!important` turn the next change into a guessing game."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "@layer reset, base, components, utilities;\n\n@layer components {\n  .card { padding: var(--space-4); }\n  /* specificity 0: easy to override */\n  :where(.card h2) { margin: 0; }\n}\n\n@layer utilities {\n  /* always wins over components */\n  .hidden { display: none; }\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Selector",
+      "Specificity"
+     ],
+     "rows": [
+      [
+       "`h1`",
+       "0,0,1"
+      ],
+      [
+       ".card h2",
+       "0,1,1"
+      ],
+      [
+       ".btn",
+       "0,1,0"
+      ],
+      [
+       "`#app .btn`",
+       "1,1,0"
+      ],
+      [
+       "`:where(.card h2)`",
+       "0,0,0"
+      ],
+      [
+       "inline style",
+       "wins over all of them"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Reaching for `!important` to beat a deep selector: it works once, then every later change needs another one."
     }
    ]
   },
