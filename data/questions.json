@@ -120,10 +120,6 @@
 {
 "type": "mistake",
 "text": "A zero-delay timer does not run immediately. It still waits for the current code and any queued microtasks to finish."
-},
-{
-"type": "recap",
-"text": "الكود المتزامن بيخلص الأول، بعدين كل الميكروتاسك، بعدين تاسك واحدة، وبعدها الريندر. عشان كده البروميس بتسبق التايمر."
 }
 ]
 },
@@ -200,10 +196,6 @@
 {
 "type": "mistake",
 "text": "A const object is not frozen. The name cannot point somewhere else, but its properties can still change."
-},
-{
-"type": "recap",
-"text": "فار بتتسرب برا البلوك وبتتقرا undefined، وليت وكونست محبوسين جوه البلوك وبيضربوا لو لمستهم قبل سطر التعريف، وكونست بتمنع تغيير المرجع مش تغيير المحتوى."
 }
 ]
 },
@@ -269,10 +261,6 @@
 {
 "type": "mistake",
 "text": "A closure does not copy a variable when it is created. Later changes to that variable are visible the next time the function runs."
-},
-{
-"type": "recap",
-"text": "الكلوزر هي الفانكشن مع المتغيرات اللي حواليها، وبتشوف قيمتها الحالية مش نسخة وقت الإنشاء، وكل نداء للمصنع بيعمل بيئة جديدة."
 }
 ]
 },
@@ -341,10 +329,6 @@
 {
 "type": "mistake",
 "text": "An arrow stored in an object property does not get that object as this. Only a regular function reads its receiver from the call."
-},
-{
-"type": "recap",
-"text": "الثيس بتتحدد من طريقة النداء مش من مكان الكتابة، والارو بتاخد الثيس من مكان كتابتها، فلو هتبعت ميثود ككولباك اربطها أو لفها في ارو."
 }
 ]
 },
@@ -395,10 +379,6 @@
 {
 "type": "mistake",
 "text": "Reading an inherited property does not copy it onto the instance. Use Object.hasOwn to check whether a property is defined directly on the object."
-},
-{
-"type": "recap",
-"text": "قراءة البروبيرتي بتمشي على الكائن الأول وبعدين على البروتوتايب لحد ما تلاقيها أو توصل لـ null، والكتابة بتحصل على الكائن نفسه مش على البروتوتايب."
 }
 ]
 },
@@ -468,10 +448,6 @@
 {
 "type": "mistake",
 "text": "Neither operator compares objects by their contents. Two separate objects with identical fields are unequal."
-},
-{
-"type": "recap",
-"text": "الاتنين يساوي بيحول الأنواع قبل المقارنة فنتايجه غريبة، والتلاتة يساوي بيقارن النوع والقيمة، فاستخدم === دايمًا ما عدا x == null."
 }
 ]
 },
@@ -536,10 +512,6 @@
 {
 "type": "mistake",
 "text": "Awaiting two independent operations one after the other makes them slower than they need to be. Start both, then await both."
-},
-{
-"type": "recap",
-"text": "البروميس هي القيمة اللي لسه مش جاهزة، والـ async/await طريقة تقراها بالترتيب من غير ما توقف الـ thread، وخلي بالك من الاتنين await ورا بعض."
 }
 ]
 },
@@ -599,10 +571,6 @@
 {
 "type": "mistake",
 "text": "Racing a request against a timer does not cancel the request when the timer wins. The request keeps running unless it is aborted."
-},
-{
-"type": "recap",
-"text": "الـ all محتاجة كل النتايج، والـ allSettled بترجع حالة كل واحدة، والـ race بتاخد أول واحدة تخلص، والـ any بتاخد أول نجاح، ومفيش واحدة فيهم بتلغي الشغل التاني."
 }
 ]
 },
@@ -662,10 +630,6 @@
 {
 "type": "mistake",
 "text": "A promise that settles after the timer has already run cannot put its callback ahead of that timer."
-},
-{
-"type": "recap",
-"text": "السطر المتزامن بيخلص كله الأول، بعدين الميكروتاسك كلها، بعدين التايمر، فمفيش تايمر بصفر بيسبق بروميس جاهزة."
 }
 ]
 },
@@ -731,10 +695,6 @@
 {
 "type": "mistake",
 "text": "JSON round-tripping is not a general clone. It changes dates to strings, drops some values and fails on circular references."
-},
-{
-"type": "recap",
-"text": "الكوبي السطحي بيشارك الأوبجكتس الجوه بعضها، والعميق بيعمل نسخة كاملة، وفي رياكت انسخ الجزء اللي بتغيره بس."
 }
 ]
 },
@@ -799,10 +759,6 @@
 {
 "type": "mistake",
 "text": "Returning a value from a forEach callback does not collect it. The method still returns undefined."
-},
-{
-"type": "recap",
-"text": "ماب بترجع مصفوفة جديدة، فورإيتش بترجع undefined ومش بتتجمع، وريدوس بتحول المصفوفة لقيمة واحدة."
 }
 ]
 },
@@ -868,10 +824,6 @@
 {
 "type": "mistake",
 "text": "Create the debounced function once per stream of calls. Recreating it on every event loses the timer shared between calls."
-},
-{
-"type": "recap",
-"text": "ديباونس بتستنى السكوت وبعدين تنفذ مرة بأحدث قيمة، وثروتل بتنفذ مرة كل مدة والحدث شغال، والاتنين محتاجين التايمر يكون برا الفانكشن."
 }
 ]
 },
@@ -926,10 +878,6 @@
 {
 "type": "mistake",
 "text": "event.target is the element the event started on, and event.currentTarget is the element your listener is attached to. With delegation they are usually different."
-},
-{
-"type": "recap",
-"text": "التفويض مستمع واحد على الأب، والحدث بيطلع من العنصر للفوق، وبتستخدم closest تلاقي العنصر اللي اتضغط، وخلي بالك من فرق تارجت وكيرنت تارجت."
 }
 ]
 },
@@ -990,10 +938,6 @@
 {
 "type": "mistake",
 "text": "A detached DOM node is a clue, not proof of a leak. Check whether the same action keeps leaving more nodes reachable."
-},
-{
-"type": "recap",
-"text": "التسريب هو حاجة لسه متشالة في الذاكرة، وأشهر أسبابه التايمر والليسنر والكاش اللي مالوش آخر، والحل cleanup، وتلاقيه بمقارنة هيب سنابشوت وتتبع الريتينر."
 }
 ]
 },
@@ -1064,10 +1008,6 @@
 {
 "type": "mistake",
 "text": "Using ESM does not automatically make every unused import disappear. A module might do important work when it loads, and that side effect is kept."
-},
-{
-"type": "recap",
-"text": "ESM ساكنة وبتتحلل قبل التشغيل فالباندلر بيشيل الزايد، وCommonJS ديناميكية وبتتنفذ وقت التشغيل، والفرق ده هو سبب مشاكل الإنتروب."
 }
 ]
 },
@@ -1137,10 +1077,6 @@
 {
 "type": "mistake",
 "text": "An alias cannot be reopened by declaring it a second time. An intersection can still build a new type from that alias."
-},
-{
-"type": "recap",
-"text": "الاتنين شبه بعض لشكل الأوبجكت، بس الإنترفيس بتتمرج وتتوارث، والتايب بتعمل يونيون وتابل وأي نوع محسوب، والفرق الحقيقي في حالة الاستخدام."
 }
 ]
 },
@@ -1195,10 +1131,6 @@
 {
 "type": "mistake",
 "text": "Telling TypeScript to treat a value as a type does not validate it. Check the value before using it as a known shape."
-},
-{
-"type": "recap",
-"text": "any بتلغي الفحص كله، وunknown آمنة بس لازم تضيّقها قبل الاستخدام، وnever معناها مفيش قيمة أصلاً وبتستخدمها للتأكد إنك غطيت كل الحالات."
 }
 ]
 },
@@ -1249,10 +1181,6 @@
 {
 "type": "mistake",
 "text": "Do not make both data and error optional in a single object type. That would allow both fields or neither, even when the contract forbids it."
-},
-{
-"type": "recap",
-"text": "النتيجة يونيون فيها نجاح ببياناته وفشل بخطئه، وعلامة ok بتضيّق النوع فمش هتقرا الداتا غير لما تتأكد إنها نجحت."
 }
 ]
 },
@@ -1308,10 +1236,6 @@
 {
 "type": "mistake",
 "text": "A switch alone does not always report missing states. Add an explicit exhaustiveness check when that guarantee matters."
-},
-{
-"type": "recap",
-"text": "اليونيون واحدة من الأنواع، والإنترسكشن كلهم مع بعض، والتمييز بيبقى بحقل ثابت زي status بيتضيّق بيه النوع ويمنع الحالات المستحيلة."
 }
 ]
 },
@@ -1381,10 +1305,6 @@
 {
 "type": "mistake",
 "text": "Omit does not delete a property from a JavaScript object. Build a new object if the actual output must exclude that field."
-},
-{
-"type": "recap",
-"text": "الأدوات دي بتشتق أنواع من بعضها عشان يبقى عندك مصدر واحد للحقيقة، وكلها بتختفي وقت التشغيل فمفيش حاجة بتتشال من الأوبجكت."
 }
 ]
 },
@@ -2060,46 +1980,51 @@
 "type": "parts",
 "parts": [
 {
-"label": "What it is",
 "lines": [
-"useEffect runs code after React finishes rendering, for work that has to happen outside React: starting a timer, opening a subscription, fetching data."
+"`useEffect` runs code after React has finished rendering, for work that has to happen outside React: starting a timer, opening a subscription, fetching data. Rendering should stay pure, so a component only returns UI; anything that touches the outside world goes in an effect, which runs after the render reaches the page. The dependency array decides when it runs again. The function you return is cleanup: it runs before the effect runs again, and once more when the component unmounts, which is how the old timer or subscription is stopped before a new one starts."
 ]
 },
 {
-"label": "Why it exists",
+"label": "The cases",
 "lines": [
-"Rendering should stay pure, so a component only returns UI. Anything that touches the outside world goes in an effect, which runs after the render reaches the page."
+"No array: runs after every render. Empty array `[]`: runs once, after the first render. An array with values: runs after the first render, then only when one of those values changes."
 ]
 },
 {
-"label": "The dependency array decides when it runs again",
+"label": "The trap",
+"lines": [
+"Adding a value to the array just to stop the effect from running hides the real problem. If the value is not used inside the effect, it should not be in the array at all; change the logic instead."
+]
+}
+]
+},
+{
+"type": "code",
+"code": "function OnlineStatus({ roomId }) {\n  useEffect(() => {\n    const connection = createConnection(roomId);\n    connection.connect();\n    return () => connection.disconnect(); // cleanup before the next run\n  }, [roomId]);                          // re-sync when roomId changes\n  return null;\n}\n\nuseEffect(() => {\n  const id = setInterval(tick, 1000);\n  return () => clearInterval(id);      // one interval, cleared on unmount\n}, []);                                 // mount only\n\n// mount:    effect runs\n// roomId 2: cleanup, then effect runs again\n// unmount:  cleanup"
+},
+{
+"type": "table",
+"head": [
+"Dependency array",
+"When the effect runs",
+"Typical use"
+],
 "rows": [
-{
-"term": "No array",
-"text": "runs after every render."
-},
-{
-"term": "Empty array []",
-"text": "runs once, after the first render."
-},
-{
-"term": "With values",
-"text": "runs after the first render, then only when one of those values changes."
-}
+[
+"no array",
+"after every render",
+"rarely wanted: it re-runs on every state change"
+],
+[
+"`[]`",
+"once, after the first render",
+"a subscription or timer that lives for the component"
+],
+[
+"`[a, b]`",
+"after the first render, then when `a` or `b` changes",
+"re-sync when an id or prop changes"
 ]
-},
-{
-"label": "Cleanup",
-"lines": [
-"The function you return runs before the effect runs again, and when the component unmounts. That is how the old timer or subscription is stopped before a new one starts."
-]
-},
-{
-"label": "Example",
-"lines": [
-"With [], a timer sets one interval on mount and clears it on unmount. With [seconds], it restarts every time seconds changes."
-]
-}
 ]
 },
 {
