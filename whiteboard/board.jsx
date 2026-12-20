@@ -22,7 +22,7 @@ const OPEN_KEY = "ip.wb.open";
 
 let theme = getTheme();
 let api, hasElements = false, exporting = false;
-let account = null, boards = [], current = null, scene = null, saved = "", timer = 0, localTimer = 0;
+let account = null, boards = [], current = null, scene = null, saved = "", savedName = "", timer = 0, localTimer = 0;
 let ready;
 const mounted = new Promise((resolve) => { ready = resolve; });
 
@@ -98,7 +98,7 @@ async function persist() {
   clearTimeout(timer);
   if (!account || !scene) return;
   const body = JSON.stringify(scene);
-  if (body === saved) return;
+  if (body === saved && boardName() === savedName) return;
   showStatus("Saving…");
   try {
     if (current) {
@@ -113,6 +113,7 @@ async function persist() {
       localStorage.setItem(OPEN_KEY, current.id);
     }
     saved = body;
+    savedName = boardName();
     paint();
     showStatus("Saved to your account");
   } catch (error) {
@@ -133,6 +134,7 @@ async function openBoard(id) {
     const data = await call("GET", "?kind=board&id=" + id);
     current = { id: data.id, name: data.name };
     saved = data.code;
+    savedName = data.name;
     localStorage.setItem(OPEN_KEY, data.id);
     paint();
     await applyScene(JSON.parse(data.code || "{}"));
@@ -146,6 +148,7 @@ async function newBoard() {
   if (current) await persist();
   current = null;
   saved = "";
+  savedName = "";
   scene = null;
   nameInput.value = "board";
   paint();
