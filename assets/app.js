@@ -36,6 +36,24 @@ const state = {
   listIds: [],
 };
 
+const paras = (text) => {
+  const t = String(text).trim();
+  if (t.length <= 260) return [t];
+  const sentences = t.match(/[^.!?]+[.!?]+["')\]]?\s*|[^.!?]+$/g) || [t];
+  const out = [];
+  let cur = "";
+  for (const sentence of sentences) {
+    cur += sentence;
+    const stops = (cur.match(/[.!?]/g) || []).length;
+    if (stops >= 2 && cur.trim().length >= 120) {
+      out.push(cur.trim());
+      cur = "";
+    }
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out.length ? out : [t];
+};
+
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -331,9 +349,9 @@ function prose(blocks, query = "") {
     .map((b) => {
       if (b.type === "code") return codeBlock(b.code);
       if (b.type === "figure") return FIGURES[b.id] || "";
-      if (b.type === "lines") return `<div class="study-lines">${b.lines.map((line) => `<p>${mark(line, query)}</p>`).join("")}</div>`;
+      if (b.type === "lines") return `<div class="study-lines">${b.lines.flatMap((line) => paras(line)).map((line) => `<p>${mark(line, query)}</p>`).join("")}</div>`;
       if (b.type === "table") return `<div class="study-table-wrap"><table class="study-table"><thead><tr>${b.head.map((h) => `<th>${mark(h, query)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c, i) => (i === 0 ? `<th scope="row">${mark(c, query)}</th>` : `<td data-label="${esc(b.head[i] || "")}">${mark(c, query)}</td>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
-      if (b.type === "parts") return `<div class="study-parts">${b.parts.map((p) => `<section class="study-part">${p.label ? `<h4>${mark(p.label, query)}</h4>` : ""}${(p.lines || []).map((line) => `<p>${mark(line, query)}</p>`).join("")}${p.rows ? `<dl class="answer-terms${p.roomy ? " answer-terms-roomy" : ""}">${p.rows.map(({ term, text }) => `<div><dt><code>${mark(term, query)}</code></dt><dd>${mark(text, query)}</dd></div>`).join("")}</dl>` : ""}</section>`).join("")}</div>`;
+      if (b.type === "parts") return `<div class="study-parts">${b.parts.map((p) => `<section class="study-part">${p.label ? `<h4>${mark(p.label, query)}</h4>` : ""}${(p.lines || []).flatMap((line) => paras(line)).map((line) => `<p>${mark(line, query)}</p>`).join("")}${p.rows ? `<dl class="answer-terms${p.roomy ? " answer-terms-roomy" : ""}">${p.rows.map(({ term, text }) => `<div><dt><code>${mark(term, query)}</code></dt><dd>${mark(text, query)}</dd></div>`).join("")}</dl>` : ""}</section>`).join("")}</div>`;
       if (b.type === "example") return `<div class="study-example">${codeBlock(b.code)}<p>${mark(b.text, query)}</p></div>`;
       if (b.type === "mistake") return `<aside class="study-mistake"><p><strong>Common mistake:</strong> ${mark(b.text, query)}</p></aside>`;
       if (b.type === "terms") return `<dl class="answer-terms${b.roomy ? " answer-terms-roomy" : ""}">${b.rows.map(({ term, text }) => `<div><dt><code>${mark(term, query)}</code></dt><dd>${mark(text, query)}</dd></div>`).join("")}</dl>`;
