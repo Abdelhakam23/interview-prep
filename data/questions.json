@@ -748,36 +748,61 @@
 "q": "map, forEach and reduce: what does each one actually return, and when do you use it?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"Pick an array method based on the result the caller needs. In JSX, transforming data into a list of elements calls for a returned array. When an operation only sends a log or updates an external system, no array needs to come back. A total or lookup object can be built one item at a time."
+"`map` returns a new array of the same length with every element transformed, and it is what I use to turn data into JSX. `forEach` runs a callback for its side effect and returns `undefined`, so nothing can be chained after it. `reduce` folds the array into one value, and that value can be a number, a string, an object or another array. I choose by the return value the caller needs: an array of elements means `map`, a total or a lookup means `reduce`, and a plain side effect means `forEach`."
 ]
 },
 {
-"type": "example",
-"code": "const nums = [2, 3];\nconst doubled = nums.map(n => n * 2);\nconsole.log(JSON.stringify(doubled));\nconsole.log(nums.forEach(n => n * 2));\nconst sum = nums.reduce((a,n) => a+n, 0);\nconsole.log(sum);\n\n// Output: [4,6], undefined, 5",
-"text": "One call collects transformed values, one discards the callback results, and one adds them into a total."
-},
-{
-"type": "terms",
-"rows": [
-{
-"term": "map",
-"text": "Returns a new array the same length, with each visited element transformed."
-},
-{
-"term": "forEach",
-"text": "Runs a callback for each visited element and returns undefined."
-},
-{
-"term": "reduce",
-"text": "Carries one running result from item to item and returns the final result."
+"label": "The trap",
+"lines": [
+"Returning from a `forEach` callback collects nothing, and `map` without a `return` gives an array of `undefined`. Both look fine until the render shows empty items."
+]
 }
+]
+},
+{
+"type": "code",
+"code": "const nums = [2, 3];\n\nconsole.log(nums.map((n) => n * 2));      // [4, 6]\nconsole.log(nums.forEach((n) => n * 2));  // undefined\nconsole.log(nums.reduce((a, n) => a + n, 0)); // 5\n\nconst byId = nums.reduce((acc, n) => ({ ...acc, [n]: n * 2 }), {});\nconsole.log(byId); // { 2: 4, 3: 6 }\n\n// in JSX the expression must produce elements, so it has to be map\n// {items.map((item) => <Row key={item.id} item={item} />)}"
+},
+{
+"type": "table",
+"head": [
+"Method",
+"Returns",
+"Use it when",
+"Chainable"
+],
+"rows": [
+[
+"`map`",
+"a new array, same length",
+"you need the transformed values",
+"yes"
+],
+[
+"`forEach`",
+"`undefined`",
+"you only need a side effect",
+"no"
+],
+[
+"`reduce`",
+"one accumulated value",
+"you need a total, a lookup or a regrouped array",
+"yes"
+]
 ]
 },
 {
 "type": "mistake",
 "text": "Returning a value from a forEach callback does not collect it. The method still returns undefined."
+},
+{
+"type": "recap",
+"text": "ماب بترجع مصفوفة جديدة، فورإيتش بترجع undefined ومش بتتجمع، وريدوس بتحول المصفوفة لقيمة واحدة."
 }
 ]
 },
@@ -791,32 +816,62 @@
 "q": "Write a debounce function. What is the difference between debounce and throttle?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"A trailing debounce restarts its timer on each call, so work starts after the calls pause. That fits a search input that only needs the final text. A throttle limits how often work runs even if calls never stop. That fits a scroll update that still needs to run while the page is moving."
+"`debounce` waits until the calls stop for N milliseconds and then runs once with the latest arguments, which fits search-as-you-type and the end of a window resize. `throttle` runs at most once every N milliseconds while the events keep coming, which fits scroll and mousemove. Both are closures: the timer id has to live outside the returned function so the next call can cancel or check it."
 ]
 },
 {
-"type": "example",
-"code": "function debounce(fn, delay) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => {\n      fn(...args);\n    }, delay);\n  };\n}\nconst search = debounce(console.log, 20);\nsearch(\"r\");\nsearch(\"react\");\n\n// Output: react",
-"text": "The second call cancels the first timer and schedules a new one with the latest text."
-},
-{
-"type": "terms",
-"rows": [
-{
-"term": "Debounce",
-"text": "Waits for a pause; the trailing version runs once with the latest arguments."
-},
-{
-"term": "Throttle",
-"text": "Allows work during repeated calls, but limits how often it can run."
+"label": "The trap",
+"lines": [
+"A debounced function created inside a render or an event handler is a new closure every time, so each call has its own timer and nothing is ever cancelled. Create it once, with `useMemo`, `useRef` or module scope."
+]
 }
+]
+},
+{
+"type": "code",
+"code": "function debounce(fn, delay = 300) {\n  let timer;                     // one timer per debounced function\n  return (...args) => {\n    clearTimeout(timer);         // cancel the previous wait\n    timer = setTimeout(() => fn(...args), delay);\n  };\n}\n\nconst search = debounce(console.log, 20);\nsearch(\"r\");\nsearch(\"rea\");\nsearch(\"react\");\n// Output: react   (the earlier calls were cancelled)\n\nfunction throttle(fn, limit = 300) {\n  let waiting = false;\n  return (...args) => {\n    if (waiting) return;         // ignore calls inside the window\n    waiting = true;\n    fn(...args);\n    setTimeout(() => { waiting = false; }, limit);\n  };\n}"
+},
+{
+"type": "table",
+"head": [
+"",
+"Debounce",
+"Throttle"
+],
+"rows": [
+[
+"When it runs",
+"after the calls pause for N ms",
+"at most once every N ms during the calls"
+],
+[
+"Typical use",
+"search input, resize end, autosave",
+"scroll, mousemove, drag"
+],
+[
+"Trailing call",
+"yes, with the latest arguments",
+"not guaranteed unless you add it"
+],
+[
+"Shared state",
+"the timer id",
+"a waiting flag"
+]
 ]
 },
 {
 "type": "mistake",
 "text": "Create the debounced function once per stream of calls. Recreating it on every event loses the timer shared between calls."
+},
+{
+"type": "recap",
+"text": "ديباونس بتستنى السكوت وبعدين تنفذ مرة بأحدث قيمة، وثروتل بتنفذ مرة كل مدة والحدث شغال، والاتنين محتاجين التايمر يكون برا الفانكشن."
 }
 ]
 },
@@ -830,31 +885,51 @@
 "q": "How does event delegation work, and what are the phases of event propagation?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"Event delegation puts one listener on a container instead of one listener on each child. Start at the clicked element. Use closest to find the nearest matching item, even when the click lands on an icon inside it. Check that the match belongs to the container before acting. Newly added children can use the same listener. Choose an event that bubbles if the container listens in the bubble phase."
+"Event delegation means one listener on a container instead of one listener on every child. The event starts at the target, bubbles up through its ancestors, and my handler on the container reads `event.target` and uses `closest` to find the item that was actually clicked, so a click on an icon inside a button still resolves to the button. New children work without re-binding. I use it for long lists and for content that changes. `stopPropagation` stops the bubble, and `preventDefault` cancels the browser's default action; they are different things."
 ]
-},
-{
-"type": "terms",
-"rows": [
-{
-"term": "Capture",
-"text": "The event travels from outer ancestors towards the target."
-},
-{
-"term": "Target",
-"text": "The event reaches the element it was dispatched to."
-},
-{
-"term": "Bubble",
-"text": "If the event bubbles, it travels from the target back through its ancestors."
 }
 ]
 },
 {
+"type": "code",
+"code": "document.querySelector(\"#list\").addEventListener(\"click\", (event) => {\n  const item = event.target.closest(\"li\"); // the clicked row, even from an icon\n  if (!item) return;                      // clicked the list background\n  console.log(\"clicked\", item.dataset.id);\n});\n\n// <ul id=\"list\"><li data-id=\"2\"><button>Edit</button></li></ul>\n// clicking the button logs: clicked 2"
+},
+{
+"type": "table",
+"head": [
+"Phase",
+"Direction",
+"Notes"
+],
+"rows": [
+[
+"capture",
+"from the document down to the target",
+"`addEventListener(type, fn, true)` or `{capture: true}`"
+],
+[
+"target",
+"at the element that was clicked",
+"`event.target` is this element"
+],
+[
+"bubble",
+"from the target back up to the document",
+"where most delegation lives; `stopPropagation` ends it"
+]
+]
+},
+{
 "type": "mistake",
-"text": "event.target is the event target this listener sees. event.currentTarget is the object this listener is attached to. They can be different."
+"text": "event.target is the element the event started on, and event.currentTarget is the element your listener is attached to. With delegation they are usually different."
+},
+{
+"type": "recap",
+"text": "التفويض مستمع واحد على الأب، والحدث بيطلع من العنصر للفوق، وبتستخدم closest تلاقي العنصر اللي اتضغط، وخلي بالك من فرق تارجت وكيرنت تارجت."
 }
 ]
 },
@@ -869,15 +944,56 @@
 "q": "What causes memory leaks in a single-page app, and how would you find one?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"A leak keeps objects reachable after the app no longer needs them. Common causes include intervals, subscriptions and caches with no size limit. In React, an Effect can return cleanup to remove a listener, clear a timer or close a connection.",
-"Take a heap snapshot after opening the page, repeat the suspect action a few times, then take another snapshot. Look for objects that keep accumulating. Follow the retainer chain, the references keeping an object alive, back to the timer, listener or cache holding it."
+"A leak is memory that stays reachable after the app no longer needs it. The usual causes are an interval or a subscription that is never cleared, a listener added without removal, an unbounded cache, and a closure that keeps a large object alive. In React the fix is the cleanup function returned from an effect: clear the timer, unsubscribe, close the connection. To find one, I take a heap snapshot, repeat the suspect action a few times, take another snapshot, and compare the growth; then I follow the retainer chain, which is the set of references keeping the object alive, back to the timer, listener or cache responsible."
+]
+}
+]
+},
+{
+"type": "code",
+"code": "useEffect(() => {\n  const id = setInterval(tick, 1000);\n  window.addEventListener(\"resize\", onResize);\n  return () => {                 // runs before the next effect and on unmount\n    clearInterval(id);\n    window.removeEventListener(\"resize\", onResize);\n  };\n}, []);\n\n// a cache with a ceiling, so it cannot grow forever\nconst cache = new Map();\nfunction put(key, value) {\n  if (cache.size >= 100) cache.delete(cache.keys().next().value);\n  cache.set(key, value);\n}"
+},
+{
+"type": "table",
+"head": [
+"Cause",
+"What you see",
+"Fix"
+],
+"rows": [
+[
+"interval or timeout",
+"memory grows with each mount",
+"clear it in the effect cleanup"
+],
+[
+"listener or subscription",
+"old components stay reachable",
+"remove it in cleanup, or use an abort signal"
+],
+[
+"unbounded cache",
+"steady growth over a long session",
+"cap the size or use an LRU"
+],
+[
+"closure over large data",
+"a big object never collected",
+"keep only what the callback needs"
+]
 ]
 },
 {
 "type": "mistake",
 "text": "A detached DOM node is a clue, not proof of a leak. Check whether the same action keeps leaving more nodes reachable."
+},
+{
+"type": "recap",
+"text": "التسريب هو حاجة لسه متشالة في الذاكرة، وأشهر أسبابه التايمر والليسنر والكاش اللي مالوش آخر، والحل cleanup، وتلاقيه بمقارنة هيب سنابشوت وتتبع الريتينر."
 }
 ]
 },
@@ -892,27 +1008,66 @@
 "q": "ES modules and CommonJS: how do they differ, and why does it matter in a bundler?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"A bundler needs to know which modules and exports a page uses. Static imports let it see much of that graph without running the program. It can remove unused code when doing so will not remove needed side effects, such as a listener registered as soon as a module loads. That removal is called tree shaking. Runtime module loading can make that analysis harder."
+"ES modules use `import` and `export`, are analysed before anything runs, load asynchronously, are strict by default, and export live bindings, so an importer reads the current value. CommonJS uses `require` and `module.exports`, is evaluated at run time and synchronously, and hands back a copy of the value at that moment. Because ESM imports are static, a bundler can see the whole graph without running the code, drop unused exports, and split chunks; CommonJS often ends up in the bundle whole. The interop pain shows up as default-import mismatches and errors about requiring an ES module."
 ]
-},
-{
-"type": "terms",
-"rows": [
-{
-"term": "ES modules",
-"text": "Use import and export. Importing a live binding means reading the current exported value, not a frozen copy."
-},
-{
-"term": "CommonJS",
-"text": "In Node, require normally loads synchronously. Calls can depend on runtime logic, and module.exports is what the module returns."
 }
 ]
 },
 {
+"type": "code",
+"code": "// ESM\nimport { debounce } from \"./utils.js\";\nexport const version = 2;\nexport default function App() {}\nconst heavy = await import(\"./heavy.js\"); // dynamic import: its own chunk\n\n// CommonJS\nconst { debounce } = require(\"./utils\");\nmodule.exports = { debounce };\n\n// live bindings: the importer sees the update\n// counter.js:  export let count = 0; export const inc = () => count++;\n// main.js:    import { count, inc } from \"./counter.js\"; inc(); console.log(count); // 1"
+},
+{
+"type": "table",
+"head": [
+"",
+"ES modules",
+"CommonJS"
+],
+"rows": [
+[
+"Syntax",
+"`import` / `export`",
+"`require` / `module.exports`"
+],
+[
+"Analysed",
+"before running, statically",
+"while running"
+],
+[
+"Loading",
+"asynchronous",
+"synchronous"
+],
+[
+"Bindings",
+"live",
+"a copy at the time of the require"
+],
+[
+"Tree shaking",
+"yes, unused exports can be dropped",
+"hard, usually bundled whole"
+],
+[
+"Strict mode",
+"on by default",
+"off unless declared"
+]
+]
+},
+{
 "type": "mistake",
-"text": "Using ESM does not automatically make every unused import disappear. A module might do important work when it loads."
+"text": "Using ESM does not automatically make every unused import disappear. A module might do important work when it loads, and that side effect is kept."
+},
+{
+"type": "recap",
+"text": "ESM ساكنة وبتتحلل قبل التشغيل فالباندلر بيشيل الزايد، وCommonJS ديناميكية وبتتنفذ وقت التشغيل، والفرق ده هو سبب مشاكل الإنتروب."
 }
 ]
 },
@@ -926,27 +1081,66 @@
 "q": "interface or type: how do you choose between them?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"An object shape can be described either way. Choose based on what the declaration must express and whether other declarations need to augment it. An extendable public object contract is a common reason to choose an interface. For an ordinary object shape, follow the codebase convention."
+"For a plain object shape they are almost interchangeable. An `interface` can be extended and it can be merged, so declaring it twice adds members, which is how library authors augment types like `Window`. A `type` alias can name anything: a union, a tuple, a primitive, a mapped or conditional type, but it cannot be reopened. My rule is that a union or a computed type means `type`, and a public object contract or something another file will extend means `interface`. Inside a team, consistency matters more than the choice."
+]
+}
 ]
 },
 {
-"type": "terms",
-"rows": [
-{
-"term": "interface",
-"text": "Describes an object shape and can extend it. Multiple declarations of the same interface can add members to it."
+"type": "code",
+"code": "interface User { id: number; name: string }\ninterface Admin extends User { permissions: string[] }\n\n// declaration merging: this adds to the same interface\ninterface Window { appVersion: string }\n\n// a union, a tuple and a computed type can only be a type alias\ntype Status = \"idle\" | \"loading\" | \"error\";\ntype Pair = [string, number];\ntype Nullable<T> = T | null;\n\nconst admin: Admin = { id: 1, name: \"Mona\", permissions: [\"read\"] };\nconst status: Status = \"idle\";\nconsole.log(admin.name, status); // Mona idle"
 },
 {
-"term": "type",
-"text": "Names a type, including an object, union, tuple or function. Does not merge by redeclaration."
-}
+"type": "table",
+"head": [
+"",
+"`interface`",
+"`type`"
+],
+"rows": [
+[
+"Object shape",
+"yes",
+"yes"
+],
+[
+"Extend",
+"`extends`, and it can be re-extended",
+"`&` intersections"
+],
+[
+"Merge by redeclaring",
+"yes",
+"no"
+],
+[
+"Union, tuple, primitive",
+"no",
+"yes"
+],
+[
+"Mapped and conditional types",
+"no",
+"yes"
+],
+[
+"Error messages for objects",
+"usually clearer",
+"sometimes a large union"
+]
 ]
 },
 {
 "type": "mistake",
 "text": "An alias cannot be reopened by declaring it a second time. An intersection can still build a new type from that alias."
+},
+{
+"type": "recap",
+"text": "الاتنين شبه بعض لشكل الأوبجكت، بس الإنترفيس بتتمرج وتتوارث، والتايب بتعمل يونيون وتابل وأي نوع محسوب، والفرق الحقيقي في حالة الاستخدام."
 }
 ]
 },
@@ -960,36 +1154,51 @@
 "q": "any, unknown and never: what is the difference and when does each appear?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"Use unknown at an untrusted boundary, then check the value before accessing its properties. Using any there would let unsafe access pass the compiler. Use never to represent the branch left after all members of a union have been handled. The compiler can then flag a member that was missed."
+"`any` switches the checker off for that value: everything is allowed, and the unsafety spreads to whatever it touches. `unknown` is the safe top type: anything can be assigned to it, but I must narrow it before I use it, which is what I want at a boundary. `never` is the type with no values: a function that always throws, or the branch left after every member of a union is handled, which makes a missed case a compile error. I use `unknown` for JSON, API responses and caught errors, and I avoid `any`."
+]
+}
 ]
 },
 {
-"type": "example",
-"code": "function printName(value: unknown) {\n  if (typeof value === \"string\") {\n    const upper: string =\n      value.toUpperCase();\n    console.log(upper);\n  }\n}\nprintName(\"mona\");\nprintName(42);\n\n// Output: MONA",
-"text": "Only the first argument passes the string check, so the second call prints nothing."
+"type": "code",
+"code": "let a: any = \"x\";\n// a.foo.bar(); // compiles, then crashes at runtime\n\nlet u: unknown = JSON.parse('{\"name\":\"Mona\"}');\n// u.name; // error: must narrow first\nif (typeof u === \"object\" && u !== null && \"name\" in u) {\n  console.log((u as { name: string }).name); // Mona\n}\n\nfunction fail(message: string): never {\n  throw new Error(message);\n}\n\ntype Shape = { kind: \"circle\"; r: number } | { kind: \"square\"; s: number };\nfunction area(shape: Shape): number {\n  switch (shape.kind) {\n    case \"circle\": return Math.PI * shape.r ** 2;\n    case \"square\": return shape.s ** 2;\n  }\n  const unhandled: never = shape; // a new member makes this a compile error\n  return unhandled;\n}"
 },
 {
-"type": "terms",
+"type": "table",
+"head": [
+"Type",
+"What you can do",
+"Use it for"
+],
 "rows": [
-{
-"term": "any",
-"text": "Allows most operations without checking whether they fit the value."
-},
-{
-"term": "unknown",
-"text": "Accepts any value but usually must be narrowed before it can be used."
-},
-{
-"term": "never",
-"text": "Represents a value that cannot occur, such as an exhausted union branch."
-}
+[
+"`any`",
+"anything, with no checking",
+"last resort when migrating, then narrow it quickly"
+],
+[
+"`unknown`",
+"assign anything, but narrow before use",
+"JSON, API bodies, caught errors"
+],
+[
+"`never`",
+"nothing; no value exists",
+"functions that always throw, exhaustiveness checks"
+]
 ]
 },
 {
 "type": "mistake",
 "text": "Telling TypeScript to treat a value as a type does not validate it. Check the value before using it as a known shape."
+},
+{
+"type": "recap",
+"text": "any بتلغي الفحص كله، وunknown آمنة بس لازم تضيّقها قبل الاستخدام، وnever معناها مفيش قيمة أصلاً وبتستخدمها للتأكد إنك غطيت كل الحالات."
 }
 ]
 },
@@ -1004,32 +1213,46 @@
 "q": "Write a generic wrapper type for an API response that can be a success or an error.",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"A generic result keeps the successful data type specific to each API call. Use a literal flag to distinguish the two possible outcomes. This is a discriminated union: the same flag appears in both shapes with different values. Checking the flag tells TypeScript which fields are available. The result type describes the contract; it does not validate the server response."
+"A generic result type is a discriminated union: a success variant with typed data, and an error variant with the error shape, both sharing an `ok` flag so a check narrows the type. The caller cannot read `data` without checking `ok`, and cannot forget the error case. The type describes the contract only; it does not validate what the server actually sent, so the body still needs a runtime check."
+]
+}
 ]
 },
 {
-"type": "example",
-"code": "type ApiResult<T> =\n  | { ok: true; data: T }\n  | { ok: false; error: string };\n\nfunction show(result: ApiResult<number>) {\n  if (result.ok) console.log(result.data);\n  else console.log(result.error);\n}\nshow({ ok: true, data: 7 });\nshow({ ok: false, error: \"Not found\" });\n\n// Output: 7, Not found",
-"text": "Each call checks ok and then prints the field available for that outcome."
+"type": "code",
+"code": "type ApiSuccess<T> = { ok: true; data: T; status: number };\ntype ApiError<E = { message: string; code?: string }> =\n  { ok: false; error: E; status: number };\ntype ApiResponse<T, E = { message: string; code?: string }> =\n  | ApiSuccess<T>\n  | ApiError<E>;\n\nasync function request<T>(url: string): Promise<ApiResponse<T>> {\n  try {\n    const res = await fetch(url);\n    const body = await res.json();\n    return res.ok\n      ? { ok: true, data: body as T, status: res.status }\n      : { ok: false, error: body, status: res.status };\n  } catch (error) {\n    return { ok: false, error: { message: (error as Error).message }, status: 0 };\n  }\n}\n\nconst result = await request<{ id: number }>(\"/api/me\");\nif (result.ok) console.log(result.data.id); // data exists only here\nelse console.log(result.error.message);"
 },
 {
-"type": "terms",
+"type": "table",
+"head": [
+"Variant",
+"Fields",
+"When"
+],
 "rows": [
-{
-"term": "ok: true",
-"text": "Success with typed data."
-},
-{
-"term": "ok: false",
-"text": "Failure with an error message instead of data."
-}
+[
+"`ok: true`",
+"`data: T`, `status`",
+"the request succeeded and the body parsed"
+],
+[
+"`ok: false`",
+"`error: E`, `status`",
+"an HTTP error, or a thrown failure with `status: 0`"
+]
 ]
 },
 {
 "type": "mistake",
 "text": "Do not make both data and error optional in a single object type. That would allow both fields or neither, even when the contract forbids it."
+},
+{
+"type": "recap",
+"text": "النتيجة يونيون فيها نجاح ببياناته وفشل بخطئه، وعلامة ok بتضيّق النوع فمش هتقرا الداتا غير لما تتأكد إنها نجحت."
 }
 ]
 },
@@ -1044,36 +1267,51 @@
 "q": "Union and intersection types. How do you use a discriminated union to model UI state?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"A tagged union makes each UI state explicit. Give every variant the same field with a different literal value, such as a status. A switch on that field narrows the rest of the object. After every state is handled, no possible state remains. Assigning the remaining value to never turns a missing case into a compile-time error."
+"A union means the value is one of the types, and an intersection means it satisfies all of them at once. A discriminated union is a union where every member carries the same literal field, such as `status`, so checking that field narrows the type and TypeScript knows which other fields exist. I model UI state that way because impossible combinations, like loading with data or an error without a message, cannot be represented. Add a `never` check at the end and a new state becomes a compile error instead of a silent gap."
+]
+}
 ]
 },
 {
-"type": "example",
-"code": "type LoadState =\n  | { status: \"loading\" }\n  | { status: \"ready\"; count: number };\n\nfunction label(state: LoadState) {\n  switch (state.status) {\n    case \"loading\": return \"Loading\";\n    case \"ready\": return state.count;\n  }\n  const unhandled: never = state;\n  return unhandled;\n}\nconsole.log(label({ status: \"loading\" }));\nconsole.log(label({\n  status: \"ready\", count: 3\n}));\n\n// Output: Loading, 3",
-"text": "The status picks one branch, and only the ready branch has count."
+"type": "code",
+"code": "type State<T> =\n  | { status: \"idle\" }\n  | { status: \"loading\" }\n  | { status: \"success\"; data: T }\n  | { status: \"error\"; error: string };\n\nfunction render(state: State<string[]>) {\n  switch (state.status) {\n    case \"idle\": return \"nothing yet\";\n    case \"loading\": return \"loading\";\n    case \"success\": return state.data.join(\", \"); // data exists here\n    case \"error\": return state.error;             // error exists here\n  }\n  const unhandled: never = state; // adding a status breaks the build here\n  return unhandled;\n}\n\nconsole.log(render({ status: \"success\", data: [\"a\", \"b\"] })); // a, b"
 },
 {
-"type": "terms",
+"type": "table",
+"head": [
+"Type",
+"Means",
+"Typical use"
+],
 "rows": [
-{
-"term": "Union (|)",
-"text": "Accepts a value that fits at least one member."
-},
-{
-"term": "Intersection (&)",
-"text": "Requires a value to satisfy all the member types."
-},
-{
-"term": "Discriminated union",
-"text": "Uses a shared literal field to tell variants apart."
-}
+[
+"Union `A | B`",
+"one of the members",
+"a value with a few possible shapes"
+],
+[
+"Intersection `A & B`",
+"all members at once",
+"combining two object contracts"
+],
+[
+"Discriminated union",
+"a shared literal field tells the members apart",
+"UI state, API results, reducer actions"
+]
 ]
 },
 {
 "type": "mistake",
 "text": "A switch alone does not always report missing states. Add an explicit exhaustiveness check when that guarantee matters."
+},
+{
+"type": "recap",
+"text": "اليونيون واحدة من الأنواع، والإنترسكشن كلهم مع بعض، والتمييز بيبقى بحقل ثابت زي status بيتضيّق بيه النوع ويمنع الحالات المستحيلة."
 }
 ]
 },
@@ -1087,44 +1325,66 @@
 "q": "Name the utility types you actually use: Partial, Pick, Omit, Record, ReturnType. Show one each.",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
 "lines": [
-"Derive a patch type from the original model so new fields stay in sync. Use a smaller shape when a caller only needs certain properties, and a lookup type when it needs to find a value by key. A function's return type can also be reused: if it returns a promise, the extracted type is that promise, not the value it eventually gives you. These changes only affect the type checker, not the runtime object."
+"Utility types derive a new type from an existing one, so the model stays the single source of truth. `Partial` makes every top-level property optional, which is what a patch body needs. `Pick` keeps only the named keys, and `Omit` drops them. `Record` maps a set of keys to a value type. `ReturnType` extracts what a function returns, and if that function is async, the extracted type is the promise, so `Awaited` unwraps it. They all disappear at compile time; nothing is removed from the runtime object."
+]
+}
 ]
 },
 {
-"type": "example",
-"code": "type Story = { id: number; title: string };\nconst patch: Partial<Story> = { id: 2 };\nconst picked: Pick<Story, \"id\"> = { id: 1 };\nconst draft: Omit<Story, \"id\"> = {\n  title: \"Intro\"\n};\nconst byId: Record<number, string> = {\n  1: draft.title\n};\nconst getTitle = () => byId[1];\nconst title: ReturnType<typeof getTitle> =\n  getTitle();\nconsole.log(patch.id, picked.id, title);\n\n// Output: 2 1 Intro",
-"text": "The types check the values, while the final log prints two IDs and the stored title."
+"type": "code",
+"code": "type User = { id: number; name: string; email: string; role: \"admin\" | \"user\" };\n\ntype UserPatch = Partial<User>;              // every key optional\nconst patch: UserPatch = { name: \"Mona\" };\n\ntype UserCard = Pick<User, \"id\" | \"name\">;  // only these keys\nconst card: UserCard = { id: 1, name: \"Mona\" };\n\ntype NewUser = Omit<User, \"id\">;            // everything except id\nconst draft: NewUser = { name: \"Ali\", email: \"a@b.c\", role: \"user\" };\n\ntype RoleLabels = Record<User[\"role\"], string>;\nconst labels: RoleLabels = { admin: \"Admin\", user: \"User\" };\n\nconst loadUser = async () => ({ id: 1 });\ntype Loaded = Awaited<ReturnType<typeof loadUser>>; // { id: number }\n\nconsole.log(patch.name, card.id, labels[draft.role]); // Mona 1 User"
 },
 {
-"type": "terms",
+"type": "table",
+"head": [
+"Utility",
+"What it does",
+"Where it fits"
+],
 "rows": [
-{
-"term": "Partial",
-"text": "Makes every top-level property optional."
-},
-{
-"term": "Pick",
-"text": "Keeps only the named properties in the type."
-},
-{
-"term": "Omit",
-"text": "Leaves the named properties out of the type."
-},
-{
-"term": "Record",
-"text": "Maps a set of keys to a value type."
-},
-{
-"term": "ReturnType",
-"text": "Gets the return type of a function type."
-}
+[
+"`Partial<T>`",
+"makes every top-level property optional",
+"PATCH bodies, form drafts"
+],
+[
+"`Pick<T, K>`",
+"keeps only the named keys",
+"list rows, API projections"
+],
+[
+"`Omit<T, K>`",
+"drops the named keys",
+"create payloads without an id"
+],
+[
+"`Record<K, V>`",
+"maps keys to a value type",
+"labels, lookup tables"
+],
+[
+"`ReturnType<F>`",
+"the return type of a function",
+"wrapping a library function"
+],
+[
+"`Awaited<T>`",
+"unwraps a promise type",
+"the resolved value of an async function"
+]
 ]
 },
 {
 "type": "mistake",
 "text": "Omit does not delete a property from a JavaScript object. Build a new object if the actual output must exclude that field."
+},
+{
+"type": "recap",
+"text": "الأدوات دي بتشتق أنواع من بعضها عشان يبقى عندك مصدر واحد للحقيقة، وكلها بتختفي وقت التشغيل فمفيش حاجة بتتشال من الأوبجكت."
 }
 ]
 },
