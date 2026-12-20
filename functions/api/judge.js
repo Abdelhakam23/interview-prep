@@ -43,6 +43,16 @@ function errorName(text) {
   return match ? match[1] : "Error";
 }
 
+// A syntax error is the parser talking about the user's own code, so its message
+// is safe and worth showing. Everything else could carry harness text.
+function syntaxDetail(text) {
+  const line = String(text || "")
+    .split("\n")
+    .map((part) => part.trim())
+    .find((part) => /^SyntaxError:/.test(part));
+  return line ? line.replace(/^SyntaxError:\s*/, "").slice(0, 140) : "";
+}
+
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("origin") || "";
   if (!ORIGIN.test(origin) && !LOCAL.test(origin)) return json({ error: "Not allowed" }, 403);
@@ -127,11 +137,15 @@ export async function onRequestPost({ request, env }) {
   if (details.result === "failure") {
     const text = details.stdout || "";
     const source = text.includes(MARK + " FATAL") ? text.slice(text.indexOf(MARK + " FATAL")) : details.stderr;
+    const name = errorName(source);
+    if (name === "SyntaxError" && syntaxDetail(source)) {
+      return json({ ...base, verdict: "compile", test: null, message: "Syntax error: " + syntaxDetail(source) + "." });
+    }
     return json({
       ...base,
       verdict: "error",
       test: last === null ? null : last + 1,
-      message: "Runtime error (" + errorName(source) + ").",
+      message: "Runtime error (" + name + ").",
     });
   }
 
