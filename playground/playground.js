@@ -386,6 +386,7 @@ const typingExtensions = [
   }),
   EditorView.updateListener.of((update) => {
     if (!update.docChanged) return;
+    persist();
     let dot = false;
     update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
       if (inserted.toString().slice(-1) === ".") dot = true;
@@ -410,6 +411,10 @@ const stopButton = document.getElementById("stop");
 const resetButton = document.getElementById("reset");
 const clearButton = document.getElementById("clear");
 const langButtons = [...document.querySelectorAll(".seg-btn")];
+const nameInput = document.getElementById("name");
+const extEl = document.getElementById("ext");
+const downloadButton = document.getElementById("download");
+const shareButton = document.getElementById("share");
 
 const editorTheme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "var(--code-bg)", color: "var(--code-ink)", fontSize: "13.5px" },
@@ -438,6 +443,47 @@ const highlight = HighlightStyle.define([
   { tag: [tags.variableName, tags.definition(tags.variableName)], color: "#e8e3d5" },
   { tag: tags.invalid, color: "#c87a63" }
 ]);
+
+const STORE = "ip.pg";
+const store = { js: { name: "snippet", code: null }, ts: { name: "snippet", code: null } };
+let saveTimer = 0;
+
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
+  ["js", "ts"].forEach((key) => {
+    const entry = saved && saved[key];
+    if (!entry) return;
+    store[key].name = cleanName(entry.name) || "snippet";
+    if (typeof entry.code === "string") store[key].code = entry.code;
+  });
+} catch (error) {}
+
+function cleanName(value) {
+  return String(value || "").replace(/\.(js|ts)$/i, "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+}
+
+function fileName() {
+  return store[lang].name + (lang === "ts" ? ".ts" : ".js");
+}
+
+function save() {
+  clearTimeout(saveTimer);
+  try {
+    localStorage.setItem(STORE, JSON.stringify(store));
+  } catch (error) {}
+}
+
+function persist() {
+  store[lang].code = view.state.doc.toString();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 400);
+}
+
+function syncFile() {
+  nameInput.value = store[lang].name;
+  nameInput.style.width = "calc(" + Math.max(4, store[lang].name.length) + "ch + 6px)";
+  extEl.textContent = lang === "ts" ? ".ts" : ".js";
+}
 
 let lang = "js";
 let view = null;
@@ -502,10 +548,12 @@ function mount(content) {
 
 function setLang(next) {
   if (next === lang) return;
-  const edited = view.state.doc.toString() !== snippets[lang];
+  store[lang].code = view.state.doc.toString();
+  save();
   lang = next;
   langButtons.forEach((button) => button.classList.toggle("is-on", button.dataset.lang === lang));
-  mount(edited ? view.state.doc.toString() : snippets[lang]);
+  syncFile();
+  mount(store[lang].code === null ? snippets[lang] : store[lang].code);
   clearOut();
   setStatus("");
   stop();
@@ -668,10 +716,63 @@ clearButton.addEventListener("click", () => {
 });
 resetButton.addEventListener("click", () => {
   stop();
-  clearOut();
-mount(snippets[lang]);
+  store[lang].code = snippets[lang];
+  save();
+  mount(snippets[lang]);
   clearOut();
   setStatus("");
+});
+
+nameInput.addEventListener("input", () => {
+  const clean = cleanName(nameInput.value);
+  if (clean !== nameInput.value) nameInput.value = clean;
+  store[lang].name = clean || "snippet";
+  nameInput.style.width = "calc(" + Math.max(4, nameInput.value.length) + "ch + 6px)";
+  save();
+});
+
+nameInput.addEventListener("blur", () => {
+  if (!nameInput.value) nameInput.value = "snippet";
+  store[lang].name = nameInput.value || "snippet";
+  save();
+});
+
+downloadButton.addEventListener("click", () => {
+  const blob = new Blob([view.state.doc.toString()], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName();
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+shareButton.addEventListener("click", async () => {
+  shareButton.disabled = true;
+  shareButton.textContent = "Sharing";
+  try {
+    const response = await fetch("/api/share", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: fileName(), code: view.state.doc.toString(), lang: lang })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.id) throw new Error(data.error || "Could not make a link.");
+    const link = location.origin + "/playground/share.html?id=" + data.id;
+    try {
+      await navigator.clipboard.writeText(link);
+      shareButton.textContent = "Link copied";
+    } catch (error) {
+      shareButton.textContent = "Share";
+      window.prompt("Copy this link", link);
+    }
+    setTimeout(() => { shareButton.textContent = "Share"; }, 2000);
+  } catch (error) {
+    shareButton.textContent = "Share";
+    setStatus(error.message);
+  } finally {
+    shareButton.disabled = false;
+  }
 });
 langButtons.forEach((button) => button.addEventListener("click", () => setLang(button.dataset.lang)));
 
@@ -691,4 +792,5 @@ if (saved) {
 document.documentElement.dataset.theme = theme;
 
 clearOut();
-mount(snippets[lang]);
+mount(store[lang].code === null ? snippets[lang] : store[lang].code);
+syncFile();

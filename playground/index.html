@@ -57,7 +57,17 @@
   </div>
 
   <div class="pg-grid">
-    <div class="pg-editor" id="editor" aria-label="Code editor"></div>
+    <div class="pg-editor-wrap">
+      <div class="pg-file">
+        <input class="pg-name" id="name" aria-label="File name" spellcheck="false" autocapitalize="off" autocomplete="off" value="snippet" />
+        <span class="pg-ext" id="ext">.js</span>
+        <div class="pg-file-actions">
+          <button type="button" class="btn-quiet btn-file" id="download">Download</button>
+          <button type="button" class="btn-quiet btn-file" id="share">Share</button>
+        </div>
+      </div>
+      <div class="pg-editor" id="editor" aria-label="Code editor"></div>
+    </div>
 
     <section class="pg-out-wrap" aria-label="Output">
       <div class="pg-out-head">
