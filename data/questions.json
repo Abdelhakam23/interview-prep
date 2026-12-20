@@ -226,7 +226,7 @@
 },
 {
 "type": "mistake",
-"text": "Reading an inherited property does not copy it onto the instance. Use Object.hasOwn to check where it is defined."
+"text": "Reading an inherited property does not copy it onto the instance. Use Object.hasOwn to check whether the property is defined directly on the object."
 }
 ]
 },
@@ -548,7 +548,7 @@
 },
 {
 "type": "mistake",
-"text": "event.target is where the event started; event.currentTarget is where the listener is attached. They can be different."
+"text": "event.target is the event target this listener sees. event.currentTarget is the object this listener is attached to. They can be different."
 }
 ]
 },
