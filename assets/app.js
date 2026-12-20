@@ -39,9 +39,11 @@ const state = {
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+const termText = (b) => b.rows.map(({ term, text }) => `${term}: ${text}`).join("\n");
+
 const plain = (blocks) =>
   (blocks || [])
-    .map((b) => (b.type === "p" ? b.text : b.type === "qa" ? b.q + " " + b.a : b.type === "code" ? b.code : ""))
+    .map((b) => (b.type === "p" ? b.text : b.type === "qa" ? b.q + " " + b.a : b.type === "code" ? b.code : b.type === "terms" ? termText(b) : ""))
     .join(" ")
     .toLowerCase();
 
@@ -157,6 +159,7 @@ function answerText(blocks) {
     .map((b) => {
       if (b.type === "code") return "```" + codeLang(b.code) + "\n" + b.code + "\n```";
       if (b.type === "qa") return b.q + "\n" + b.a;
+      if (b.type === "terms") return termText(b);
       return b.text || "";
     })
     .filter(Boolean)
@@ -310,6 +313,7 @@ function prose(blocks, query = "") {
     .map((b) => {
       if (b.type === "code") return codeBlock(b.code);
       if (b.type === "figure") return FIGURES[b.id] || "";
+      if (b.type === "terms") return `<dl class="answer-terms">${b.rows.map(({ term, text }) => `<div><dt><code>${mark(term, query)}</code></dt><dd>${mark(text, query)}</dd></div>`).join("")}</dl>`;
       if (b.type === "p") return `<p>${mark(b.text, query)}</p>`;
       if (b.type === "qa") return `<p class="qa-q">${mark(b.q, query)}</p><p>${mark(b.a, query)}</p>`;
       return "";
