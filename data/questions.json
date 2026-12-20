@@ -110,8 +110,8 @@
 {
 "type": "lines",
 "lines": [
-"Scope decides where a name can be used. A block is a region inside braces, such as the body of an if statement. The temporal dead zone is the time from entering a block until a declaration in that block is initialized. Reading the variable during that time throws a ReferenceError.",
-"With let, the name exists but stays uninitialized until the declaration runs. The same restriction applies to const."
+"var is function-scoped and hoisted with the value undefined, so you can read it before its line and get undefined. let and const are block-scoped and hoisted but not initialised, so reading them before the declaration throws a ReferenceError. That window between the start of the block and the declaration is the temporal dead zone.",
+"const only stops reassignment of the binding, not mutation of the value: a const object can still have its properties changed."
 ]
 },
 {
