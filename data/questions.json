@@ -1250,7 +1250,8 @@
 "term": "sessionStorage",
 "text": "Browser storage by origin and tab, kept during reloads within that tab."
 }
-]
+],
+"roomy": true
 }
 ],
 "n": 35
@@ -1370,7 +1371,8 @@
 "term": "Authorization",
 "text": "Checks which action that identity may take on this resource."
 }
-]
+],
+"roomy": true
 }
 ],
 "n": 38
@@ -1544,7 +1546,8 @@
 "term": "useLayoutEffect",
 "text": "Runs before paint and can block it; use for layout work that cannot visibly flash."
 }
-]
+],
+"roomy": true
 }
 ]
 },
@@ -1689,7 +1692,8 @@
 "term": "Uncontrolled",
 "text": "The DOM holds the current value; read it when needed."
 }
-]
+],
+"roomy": true
 }
 ]
 },
@@ -1785,7 +1789,8 @@
 "term": "Suspense",
 "text": "Shows a fallback when a child suspends."
 }
-]
+],
+"roomy": true
 }
 ]
 },
@@ -1911,7 +1916,8 @@
 "term": "Hook",
 "text": "A function that shares React logic without adding a wrapper to the tree."
 }
-]
+],
+"roomy": true
 }
 ]
 },
@@ -2054,7 +2060,8 @@
 "term": "useImperativeHandle",
 "text": "Controls which methods or values the parent receives through the ref."
 }
-]
+],
+"roomy": true
 }
 ],
 "n": 66
@@ -2535,7 +2542,8 @@
 "term": "refetchOnWindowFocus",
 "text": "Whether regaining visibility can trigger a refetch."
 }
-]
+],
+"roomy": true
 },
 {
 "type": "mistake",
@@ -2828,7 +2836,8 @@
 "term": "Tag",
 "text": "Names related cached data so a mutation can refresh it together."
 }
-]
+],
+"roomy": true
 }
 ]
 },
@@ -3566,7 +3575,8 @@
 "term": "Feature flag",
 "text": "Controls who sees a feature without requiring a separate deployment."
 }
-]
+],
+"roomy": true
 }
 ]
 },
@@ -3620,7 +3630,8 @@
 "term": "localStorage",
 "text": "Readable by any script running in the origin."
 }
-]
+],
+"roomy": true
 }
 ]
 },
