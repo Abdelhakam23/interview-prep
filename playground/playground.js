@@ -5,7 +5,7 @@ import {
   HighlightStyle, javascript, tags, autocompletion, completionKeymap, startCompletion,
   hoverTooltip, linter, setDiagnostics, forEachDiagnostic
 } from "./cm.js";
-import { me, setupAuth, signOut } from "../assets/account.js";
+import { me, setupAuth } from "../assets/account.js";
 
 const TS_URL = "https://cdn.jsdelivr.net/npm/typescript@5.6.3/lib/typescript.js";
 const LIB_BASE = "https://cdn.jsdelivr.net/npm/typescript@5.6.3/lib/";
@@ -421,9 +421,6 @@ const downloadButton = document.getElementById("download");
 const shareButton = document.getElementById("share");
 const deleteButton = document.getElementById("delete");
 const saveButton = document.getElementById("save");
-const accountEl = document.getElementById("account");
-const userEl = document.getElementById("user");
-const signoutButton = document.getElementById("signout");
 
 const editorTheme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "var(--code-bg)", color: "var(--code-ink)", fontSize: "13.5px" },
@@ -932,7 +929,6 @@ shareButton.addEventListener("click", async () => {
 function guest() {
   account = null;
   files = [];
-  accountEl.hidden = true;
   saveButton.hidden = false;
   let kept = null;
   try {
@@ -947,8 +943,6 @@ function guest() {
 
 async function enter(email) {
   account = email;
-  userEl.textContent = email;
-  accountEl.hidden = false;
   saveButton.hidden = true;
   const carry = current && current.guest && view && view.state.doc.toString().trim()
     ? { name: current.name, lang: lang, code: view.state.doc.toString() }
@@ -981,12 +975,6 @@ function askToSave() {
 
 saveButton.addEventListener("click", askToSave);
 
-signoutButton.addEventListener("click", async () => {
-  if (current && !current.guest) keepDraft();
-  await flush();
-  await signOut();
-  guest();
-});
 
 langButtons.forEach((button) => button.addEventListener("click", () => setLang(button.dataset.lang)));
 
