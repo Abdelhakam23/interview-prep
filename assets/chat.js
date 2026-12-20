@@ -14,9 +14,11 @@
       </div>
       <form class="chat-form">
         <label class="chat-label" for="chat-input">Your question</label>
-        <textarea id="chat-input" rows="2" placeholder="Explain this question differently"></textarea>
         <div class="chat-turnstile" id="chat-turnstile" hidden></div>
-        <button class="chat-send" type="submit">Send</button>
+        <div class="chat-row">
+          <textarea id="chat-input" rows="2" placeholder="Explain this question differently"></textarea>
+          <button class="chat-send" type="submit">Send</button>
+        </div>
       </form>
     </section>
     <button class="chat-toggle" type="button" aria-expanded="false" aria-controls="chat-panel" aria-label="Open study assistant">
@@ -51,14 +53,14 @@
     const holder = root.querySelector("#chat-turnstile");
     holder.hidden = false;
     if (window.turnstile) {
-      turnstileId = window.turnstile.render(holder, { sitekey: TURNSTILE_SITE_KEY, theme: "auto" });
+      turnstileId = window.turnstile.render(holder, { sitekey: TURNSTILE_SITE_KEY, theme: "auto", size: "compact" });
       return;
     }
     const script = document.createElement("script");
     script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     script.async = true;
     script.onload = () => {
-      turnstileId = window.turnstile.render(holder, { sitekey: TURNSTILE_SITE_KEY, theme: "auto" });
+      turnstileId = window.turnstile.render(holder, { sitekey: TURNSTILE_SITE_KEY, theme: "auto", size: "compact" });
     };
     document.head.appendChild(script);
   }
