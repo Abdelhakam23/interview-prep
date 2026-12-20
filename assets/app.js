@@ -39,12 +39,18 @@ const state = {
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+const deco = (s) => String(s).replace(/`/g, "");
+
 const termText = (b) => b.rows.map(({ term, text }) => `${term}: ${text}`).join("\n");
 
-const partText = (p) => [p.label || "", ...(p.lines || []), ...(p.rows || []).map(({ term, text }) => `${term}: ${text}`)].filter(Boolean).join("\n");
+const tableText = (b) => [b.head.join(" | "), ...b.rows.map((r) => r.join(" | "))].join("\n");
+
+const partText = (p) => [p.label || "", ...(p.lines || []).map(deco), ...(p.rows || []).map(({ term, text }) => `${term}: ${text}`)].filter(Boolean).join("\n");
 
 const studyText = (b) => {
-  if (b.type === "lines") return b.lines.join("\n");
+  if (b.type === "lines") return b.lines.map(deco).join("\n");
+  if (b.type === "recap") return "بالعربي: " + deco(b.text);
+  if (b.type === "table") return tableText(b);
   if (b.type === "parts") return b.parts.map(partText).join("\n\n");
   if (b.type === "example") return b.code + "\n" + b.text;
   if (b.type === "mistake") return "Common mistake: " + b.text;
@@ -128,7 +134,7 @@ function searchResults(query) {
 }
 
 function mark(text, query) {
-  const safe = esc(text);
+  const safe = esc(text).replace(/`([^`]+)`/g, "<code>$1</code>");
   const terms = query.trim().split(/\s+/).filter((t) => t.length > 1).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   if (!terms.length) return safe;
   return safe.replace(new RegExp("(" + terms.join("|") + ")", "gi"), "<mark>$1</mark>");
@@ -170,6 +176,7 @@ function answerText(blocks) {
       if (b.type === "code") return "```" + codeLang(b.code) + "\n" + b.code + "\n```";
       if (b.type === "qa") return b.q + "\n" + b.a;
       if (b.type === "terms") return termText(b);
+      if (b.type === "table") return tableText(b);
       if (b.type === "parts") return b.parts.map(partText).join("\n\n");
       if (b.type === "example") return "```" + codeLang(b.code) + "\n" + b.code + "\n```\n\n" + b.text;
       return studyText(b) || b.text || "";
@@ -326,6 +333,8 @@ function prose(blocks, query = "") {
       if (b.type === "code") return codeBlock(b.code);
       if (b.type === "figure") return FIGURES[b.id] || "";
       if (b.type === "lines") return `<div class="study-lines">${b.lines.map((line) => `<p>${mark(line, query)}</p>`).join("")}</div>`;
+      if (b.type === "recap") return `<p class="study-recap" lang="ar" dir="rtl"><span>بالعربي</span>${mark(b.text, query)}</p>`;
+      if (b.type === "table") return `<div class="study-table-wrap"><table class="study-table"><thead><tr>${b.head.map((h) => `<th>${mark(h, query)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c, i) => (i === 0 ? `<th scope="row">${mark(c, query)}</th>` : `<td>${mark(c, query)}</td>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
       if (b.type === "parts") return `<div class="study-parts">${b.parts.map((p) => `<section class="study-part">${p.label ? `<h4>${mark(p.label, query)}</h4>` : ""}${(p.lines || []).map((line) => `<p>${mark(line, query)}</p>`).join("")}${p.rows ? `<dl class="answer-terms${p.roomy ? " answer-terms-roomy" : ""}">${p.rows.map(({ term, text }) => `<div><dt><code>${mark(term, query)}</code></dt><dd>${mark(text, query)}</dd></div>`).join("")}</dl>` : ""}</section>`).join("")}</div>`;
       if (b.type === "example") return `<div class="study-example">${codeBlock(b.code)}<p>${mark(b.text, query)}</p></div>`;
       if (b.type === "mistake") return `<aside class="study-mistake"><p><strong>Common mistake:</strong> ${mark(b.text, query)}</p></aside>`;
