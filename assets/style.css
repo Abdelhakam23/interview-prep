@@ -571,3 +571,31 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 
 .auth-page-link{display:inline-block;margin-left:4px;font-size:12px;color:var(--ink-3)}
 .auth-page-link:hover{color:var(--accent-2)}
+
+/* ---------- email confirmation ---------- */
+.auth-notice{margin:0 0 18px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--rule));border-radius:10px;background:var(--accent-soft);font-size:13.5px;line-height:1.55;color:var(--ink-2)}
+.auth-main-in.is-done{max-width:452px}
+.auth-main-in.is-done>h1,.auth-main-in.is-done>.auth-sub{display:none}
+.auth-done{padding:38px 36px 32px;border:1px solid var(--rule);border-radius:18px;background:var(--surface);box-shadow:var(--shadow)}
+.auth-done-kicker{margin:0;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+.auth-done-title{margin:16px 0 0;font-family:var(--serif);font-size:31px;line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
+.auth-done-lede{margin:14px 0 0;max-width:34ch;font-size:14.5px;line-height:1.7;color:var(--ink-2)}
+.auth-done-mail{margin:26px 0 0;padding:16px 18px;border:1px solid var(--rule-2);border-radius:12px;background:var(--bg)}
+.auth-done-mail-label{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.auth-done-mail-addr{display:block;margin-top:9px;font-family:var(--mono);font-size:13.5px;line-height:1.55;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+.auth-done-resend{width:100%;height:44px;margin-top:26px;font-size:14px}
+.auth-done-hint{margin:14px 0 0;font-size:12.5px;line-height:1.6;color:var(--ink-3);text-align:center}
+.auth-done-help{margin:26px 0 0;padding-top:22px;border-top:1px solid var(--rule-2)}
+.auth-done-help p{margin:0;font-size:12.5px;line-height:1.7;color:var(--ink-3)}
+.auth-done-help p+p{margin-top:9px}
+.auth-done-help a{color:var(--accent-2)}
+.auth-done-help a:hover{text-decoration:underline}
+.auth-done-foot{margin:22px 0 0;font-size:12.5px;line-height:1.7;color:var(--ink-3)}
+@media (max-width:560px){
+  .auth-done{padding:28px 22px 26px;border-radius:16px}
+  .auth-done-title{font-size:26px}
+  .auth-done-lede{font-size:14px}
+  .auth-done-mail{padding:14px 15px}
+  .auth-done-mail-addr{font-size:12.5px}
+  .auth-done-resend{height:46px;margin-top:22px}
+}

@@ -54,6 +54,8 @@ export async function onRequestPost({ request, env }) {
   if (!(await db(env))) return json({ error: "Your files are not set up yet." }, 503);
   const user = await current(request, env);
   if (!user) return json({ error: "Not signed in" }, 401);
+  if (!user.verified)
+    return json({ error: "Confirm your email address first. We sent the link when you signed up.", code: "unverified" }, 403);
 
   let body;
   try {

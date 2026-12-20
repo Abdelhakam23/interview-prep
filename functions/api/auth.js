@@ -1,3 +1,5 @@
+import { sendMail, confirmEmail } from "./mail.js";
+
 const ITERATIONS = 100000;
 const DAYS = 30;
 const COOKIE = "pg_session";
@@ -13,19 +15,29 @@ const json = (body, status = 200, headers = {}) =>
 
 const DDL = [
   "CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, hash TEXT NOT NULL, salt TEXT NOT NULL, created_at INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS tokens (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, kind TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, lang TEXT NOT NULL, body TEXT NOT NULL, updated_at INTEGER NOT NULL)",
 ];
 
 let ready = null;
 
+async function migrate(env) {
+  try {
+    await env.DB.prepare("ALTER TABLE users ADD COLUMN verified INTEGER NOT NULL DEFAULT 0").run();
+    await env.DB.prepare("UPDATE users SET verified = 1").run();
+  } catch (error) {}
+}
+
 export async function db(env) {
   if (!env.DB) return false;
   if (!ready) {
-    ready = env.DB.batch(DDL.map((sql) => env.DB.prepare(sql))).catch((error) => {
-      ready = null;
-      throw error;
-    });
+    ready = env.DB.batch(DDL.map((sql) => env.DB.prepare(sql)))
+      .then(() => migrate(env))
+      .catch((error) => {
+        ready = null;
+        throw error;
+      });
   }
   await ready;
   return true;
@@ -58,7 +70,7 @@ export async function current(request, env) {
   const id = readCookie(request);
   if (!id) return null;
   const row = await env.DB.prepare(
-    "SELECT s.user_id AS id, u.email AS email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at > ?"
+    "SELECT s.user_id AS id, u.email AS email, u.verified AS verified FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at > ?"
   )
     .bind(id, Date.now())
     .first();
@@ -74,11 +86,23 @@ async function session(env, userId, request) {
   return cookieHeader(request, id, DAYS * 86400);
 }
 
+async function sendVerify(request, env, userId, email) {
+  const token = random(16);
+  const now = Date.now();
+  await env.DB.prepare("DELETE FROM tokens WHERE user_id = ? AND kind = 'verify'").bind(userId).run();
+  await env.DB.prepare("INSERT INTO tokens (id, user_id, kind, created_at, expires_at) VALUES (?, ?, 'verify', ?, ?)")
+    .bind(token, userId, now, now + 86400000)
+    .run();
+  const link = new URL(request.url).origin + "/api/verify?t=" + token;
+  const result = await sendMail(env, Object.assign({ to: email }, confirmEmail(link)));
+  return !!result.sent;
+}
+
 export async function onRequestGet({ request, env }) {
   if (!(await db(env))) return json({ error: "Accounts are not set up yet." }, 503);
   const user = await current(request, env);
   if (!user) return json({ error: "Not signed in" }, 401);
-  return json({ email: user.email });
+  return json({ email: user.email, verified: !!user.verified });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -110,21 +134,28 @@ export async function onRequestPost({ request, env }) {
     if (exists) return json({ error: "That email already has an account." }, 409);
     const salt = random(16);
     const id = random(16);
-    await env.DB.prepare("INSERT INTO users (id, email, hash, salt, created_at) VALUES (?, ?, ?, ?, ?)")
+    await env.DB.prepare("INSERT INTO users (id, email, hash, salt, created_at, verified) VALUES (?, ?, ?, ?, ?, 0)")
       .bind(id, email, await digest(password, salt), salt, Date.now())
       .run();
+    const mailed = await sendVerify(request, env, id, email);
     const cookie = await session(env, id, request);
-    return json({ email }, 200, { "set-cookie": cookie });
+    return json({ email, verified: false, sent: mailed }, 200, { "set-cookie": cookie });
+  }
+
+  if (body.action === "resend") {
+    const user = await env.DB.prepare("SELECT id, email, verified FROM users WHERE email = ?").bind(email).first();
+    if (user && !user.verified) await sendVerify(request, env, user.id, user.email);
+    return json({ ok: true });
   }
 
   if (body.action === "login") {
-    const user = await env.DB.prepare("SELECT id, email, hash, salt FROM users WHERE email = ?").bind(email).first();
+    const user = await env.DB.prepare("SELECT id, email, hash, salt, verified FROM users WHERE email = ?").bind(email).first();
     const wrong = json({ error: "That email and password do not match." }, 401);
     if (!user) return wrong;
     const hash = await digest(password, user.salt);
     if (hash !== user.hash) return wrong;
     const cookie = await session(env, user.id, request);
-    return json({ email: user.email }, 200, { "set-cookie": cookie });
+    return json({ email: user.email, verified: !!user.verified }, 200, { "set-cookie": cookie });
   }
 
   return json({ error: "Bad request" }, 400);
