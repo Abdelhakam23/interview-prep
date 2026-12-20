@@ -6469,10 +6469,63 @@
    "q": "How do you use TanStack Query with server rendering and hydration?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "On the server you prefetch the queries the page needs, then serialize the prefetched query state into the response sent to the client. On the client, HydrationBoundary rehydrates it, so the first render already has data and no request fires again while it is fresh. In the App Router the same idea runs in a server component, passing the dehydrated state down to a client boundary. Set an appropriate staleTime if you want hydrated data to skip an immediate refetch."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "The goal is to fetch on the server, send the cache to the client, and hydrate it, so the first paint already has data and the client does not refetch immediately. I create a `QueryClient` per request on the server, never a shared singleton across users, prefetch the queries the page needs, then dehydrate the cache and hand it to `HydrationBoundary`."
+       ]
+      },
+      {
+       "label": "Why a non-zero staleTime",
+       "lines": [
+        "Without it the data is stale the moment it hydrates, so the client refetches what the server just fetched. A minute is enough to cover the handover."
+       ]
+      },
+      {
+       "label": "What goes wrong",
+       "lines": [
+        "A module-level `QueryClient` on the server leaks one user's cache into another's request. The per-request client is not a style choice."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// app/posts/page.tsx: a server component\nexport default async function Page() {\n  const qc = new QueryClient(); // per request\n  await qc.prefetchQuery({\n    queryKey: [\"posts\"],\n    queryFn: getPosts,\n  });\n  return (\n    <HydrationBoundary state={dehydrate(qc)}>\n      <Posts />\n    </HydrationBoundary>\n  );\n}\n\n// Posts.tsx\n\"use client\";\nfunction Posts() {\n  const { data } = useQuery({\n    queryKey: [\"posts\"],\n    queryFn: getPosts,\n    staleTime: 60_000,\n  });\n  return data.map((p) => (\n    <Post key={p.id} post={p} />\n  ));\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Step",
+      "Where it runs"
+     ],
+     "rows": [
+      [
+       "create a `QueryClient`",
+       "server, once per request"
+      ],
+      [
+       "prefetch the queries",
+       "server"
+      ],
+      [
+       "`dehydrate(qc)`",
+       "server, into the HTML"
+      ],
+      [
+       "`HydrationBoundary`",
+       "client, seeds the cache"
+      ],
+      [
+       "`staleTime`",
+       "client, avoids a refetch"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Sharing one `QueryClient` between requests on the server: one user's data can be served to another from the same cache."
     }
    ]
   },
@@ -6486,11 +6539,63 @@
    "q": "If TanStack Query holds the server data, do you still need Redux?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Only if shared client state needs a store. Examples include: a wizard step, a draft, a selection that several components share, offline toggles. TanStack Query holds the server cache; the store holds what the user is doing. The mistake is putting server data in the store and then hand-",
-      "syncing it, which is exactly the work Query removes. In most of my projects a store is now a few small slices, and often none at all."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Often no. Most of what teams kept in Redux was server data, and TanStack Query handles that better because it knows about staleness and invalidation. What is left is a small amount of client state: UI flags, wizard steps, a selection, preferences. `useState`, context or a small store like Zustand covers that."
+       ]
+      },
+      {
+       "label": "When Redux still earns its place",
+       "lines": [
+        "Complex client-side domain logic such as an editor, a drawing tool, or an offline-first sync queue, where the transitions themselves are the product. Also a large team that already runs on it."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Keeping the same data in both. The query cache refetches and the store copy goes stale, and two components show two answers."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// server data: the query cache\nconst { data } = useQuery({\n  queryKey: [\"user\", id],\n  queryFn: () => getUser(id),\n});\n\n// URL state: the router\nconst [params] = useSearchParams();\n\n// UI state: local\nconst [open, setOpen] = useState(false);\n\n// shared client state: a tiny store\nconst step = useWizard((s) => s.step);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Kind of state",
+      "Where it goes"
+     ],
+     "rows": [
+      [
+       "server data",
+       "TanStack Query"
+      ],
+      [
+       "filters, page, tab",
+       "the URL"
+      ],
+      [
+       "modal open, input",
+       "local state"
+      ],
+      [
+       "selection across a feature",
+       "context or a small store"
+      ],
+      [
+       "editor history, offline queue",
+       "Redux, if the complexity demands it"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Moving server data into the store after adding TanStack Query: two copies, and the store one goes stale after the first refetch."
     }
    ]
   },
@@ -6736,33 +6841,74 @@
    "q": "How does caching work in the App Router: fetch cache, revalidate, tags?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Current App Router fetch does not opt every request into the persistent Data Cache. Use cache: force-cache to opt in where it fits, or set a revalidation interval. A route can still be prerendered even when an individual fetch has not opted into that cache. With Cache Components enabled, use cache, cacheLife and cacheTag let you cache and tag broader work. On demand, revalidatePath targets a route; tag-based APIs target data shared across routes."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "There are four layers. Request memoization deduplicates the same `fetch` called several times inside one render. The Data Cache is the persistent server cache of `fetch` results. The Full Route Cache holds the pre-rendered HTML and RSC payload of static routes. The client Router Cache keeps prefetched segments in the browser."
+       ]
+      },
+      {
+       "label": "The defaults moved",
+       "lines": [
+        "Next 14 cached `fetch` by default; Next 15 made `fetch` and route handlers uncached by default and requires an explicit opt-in. I check the docs for the version in use before promising anything about caching."
+       ]
+      },
+      {
+       "label": "The controls",
+       "lines": [
+        "Time-based `revalidate`, on-demand `revalidatePath` and `revalidateTag`, and opting out with `no-store` or `dynamic = \"force-dynamic\"`. Reading `cookies`, `headers` or `searchParams` makes a route dynamic."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const res = await fetch(url, {\n  next: { revalidate: 300, tags: [\"stories\"] }\n});\n// In a server mutation:\nrevalidateTag(\"stories\", \"max\");",
-     "text": "This server-side fetch opts into timed revalidation and tags the result for targeted refresh."
+     "type": "code",
+     "code": "// time-based\nawait fetch(url, {\n  next: { revalidate: 3600 },\n});\n\n// tag-based, then invalidated on a write\nawait fetch(`${API}/products`, {\n  next: { tags: [\"products\"] },\n});\n\n\"use server\";\nexport async function updateProduct(data) {\n  await db.update(data);\n  revalidateTag(\"products\");\n}\n\n// never cache\nawait fetch(url, { cache: \"no-store\" });"
     },
     {
-     "type": "terms",
-     "rows": [
-      {
-       "term": "fetch cache",
-       "text": "Controls reuse of a fetch result."
-      },
-      {
-       "term": "Revalidation",
-       "text": "Lets cached work be refreshed after an interval or on demand."
-      },
-      {
-       "term": "Tag",
-       "text": "Names related cached data so a mutation can refresh it together."
-      }
+     "type": "table",
+     "head": [
+      "Layer",
+      "Where",
+      "Lasts"
      ],
-     "roomy": true
+     "rows": [
+      [
+       "request memoization",
+       "server, one render",
+       "one request"
+      ],
+      [
+       "Data Cache",
+       "server",
+       "until revalidated"
+      ],
+      [
+       "Full Route Cache",
+       "server",
+       "until revalidated or deploy"
+      ],
+      [
+       "Router Cache",
+       "browser",
+       "the session"
+      ],
+      [
+       "`revalidate`",
+       "a number of seconds",
+       "time-based"
+      ],
+      [
+       "`revalidateTag`",
+       "a write",
+       "on demand"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Assuming `fetch` caches by default because it did in Next 14: in Next 15 it does not, so a page that looked static re-renders on every request."
     }
    ]
   },
@@ -7146,32 +7292,63 @@
    "q": "How do you approach responsive design: breakpoints, container queries, clamp()?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Mobile first: write the base styles for the narrow layout and add min-width queries as the space allows, so the phone layout is the default and not an afterthought. Breakpoints come from where the content breaks, not from device names. Container queries where a component is reused at different widths, because the component should respond to its container, not the viewport. clamp() for type and spacing that should scale smoothly between two sizes without a media query."
-     ]
-    },
-    {
-     "type": "example",
-     "code": ".title {\n  font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem);\n}\n.card { container: card / inline-size; }\n@container card (min-width: 400px) {\n  .card-body {\n    display: grid;\n    grid-template-columns: 1fr 1fr;\n  }\n}",
-     "text": "The heading grows fluidly between two limits, and the container query responds to component space."
-    },
-    {
-     "type": "terms",
-     "rows": [
+     "type": "parts",
+     "parts": [
       {
-       "term": "Media query",
-       "text": "Respond to a viewport or device condition."
+       "lines": [
+        "Mobile-first: base styles for the small screen, then `min-width` queries as the layout needs more room. I choose the breakpoints where the content breaks, not where a device happens to be. Container queries let a component respond to the width of its container, so the same card works in a sidebar and in a main column."
+       ]
       },
       {
-       "term": "Container query",
-       "text": "Respond to the size or state of an eligible containing element."
+       "label": "For type and spacing",
+       "lines": [
+        "`clamp(min, preferred, max)` gives fluid sizes without a breakpoint per step, and it degrades to the min on a narrow screen."
+       ]
       },
       {
-       "term": "clamp()",
-       "text": "Pick a fluid value bounded by a minimum and maximum."
+       "label": "The rest of the kit",
+       "lines": [
+        "Relative units, `grid` with `auto-fit` and `minmax`, `max-width: 100%` on images, and testing on a real phone rather than a resized window."
+       ]
       }
      ]
+    },
+    {
+     "type": "code",
+     "code": "h1 {\n  font-size: clamp(1.5rem, 1rem + 2vw, 3rem);\n}\n\n.cards {\n  display: grid;\n  gap: 16px;\n  grid-template-columns:\n    repeat(auto-fit, minmax(240px, 1fr));\n}\n\n@media (min-width: 768px) {\n  .layout { grid-template-columns: 240px 1fr; }\n}\n\n/* the card responds to its container */\n.card-wrap { container-type: inline-size; }\n@container (min-width: 400px) {\n  .card { display: grid;\n    grid-template-columns: 120px 1fr; }\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Tool",
+      "Answers"
+     ],
+     "rows": [
+      [
+       "`min-width` media query",
+       "how wide is the viewport"
+      ],
+      [
+       "container query",
+       "how wide is this component's box"
+      ],
+      [
+       "`clamp()`",
+       "fluid size between two bounds"
+      ],
+      [
+       "`auto-fit` and `minmax`",
+       "how many columns fit"
+      ],
+      [
+       "`max-width: 100%`",
+       "the image never overflows"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Writing desktop-first `max-width` queries and then patching small screens: every new component inherits overrides it never asked for."
     }
    ]
   },
@@ -7185,10 +7362,69 @@
    "q": "Centring, aspect-ratio, sticky versus fixed: the small ones that come up.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Centring: display grid with place-items center is one line and does not depend on the child's size; flex with justify-content and align-items centers along the main and cross axes. aspect-ratio keeps a box proportional without the padding-top hack. sticky keeps an element in normal flow until it hits a threshold, then offsets it within its containing block relative to the nearest scrollport; fixed takes it out of flow and is normally positioned relative to the viewport, which is why a fixed header overlaps content and needs a spacer."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Centring: `display: grid; place-items: center` is the shortest modern way, and flex with `justify-content` and `align-items` does the same job. To centre a block horizontally, `margin-inline: auto` with a width. `aspect-ratio` keeps a proportion without the old padding hack."
+       ]
+      },
+      {
+       "label": "Sticky versus fixed",
+       "lines": [
+        "`sticky` behaves as relative until it reaches its threshold, then sticks inside its scroll container and stops at the end of its parent. `fixed` leaves the flow and stays pinned to the viewport."
+       ]
+      },
+      {
+       "label": "Why sticky silently fails",
+       "lines": [
+        "An ancestor with `overflow: hidden` or `auto`, or a missing `top`, and it never sticks. Nothing warns you."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": ".center {\n  display: grid;\n  place-items: center;\n  min-height: 100vh;\n}\n\n.box {\n  width: 600px;\n  max-width: 100%;\n  margin-inline: auto;\n}\n.video { aspect-ratio: 16 / 9; width: 100%; }\n.avatar { aspect-ratio: 1; border-radius: 50%; }\n\n/* sticks while its parent is visible */\n.header {\n  position: sticky;\n  top: 0;\n  z-index: 10;\n}\n\n/* always on screen */\n.toast {\n  position: fixed;\n  bottom: 16px;\n  right: 16px;\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "`sticky`",
+      "`fixed`"
+     ],
+     "rows": [
+      [
+       "In the flow",
+       "yes",
+       "no"
+      ],
+      [
+       "Scrolls until",
+       "its threshold",
+       "never"
+      ],
+      [
+       "Stops at",
+       "the parent's edge",
+       "the viewport"
+      ],
+      [
+       "Needs",
+       "`top` or `bottom`",
+       "an inset"
+      ],
+      [
+       "Breaks when",
+       "an ancestor scrolls",
+       "a transform ancestor"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Using `position: sticky` inside an ancestor with `overflow: auto`: it scrolls away with the content and never sticks."
     }
    ]
   },
@@ -7202,10 +7438,67 @@
    "q": "Why does semantic HTML matter beyond accessibility?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Semantic HTML gives you behaviour and meaning for free: a button is focusable, responds to Enter and Space, and is announced as a button; a div with an onClick is none of those until you rebuild them by hand. Headings give the document an outline, landmarks let a screen reader jump between regions, and form elements support associated labels and built-in constraints. It also helps SEO and makes the CSS simpler, because the elements already behave as expected."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "It gives behaviour for free. A `<button>` is focusable, activates with Enter and Space, and submits forms; a `<div onClick>` does none of that until I rebuild it with `tabindex`, key handlers and a role. Crawlers understand headings, `nav`, `main` and `article`, which is SEO as much as accessibility."
+       ]
+      },
+      {
+       "label": "The browser features",
+       "lines": [
+        "Forms validate and submit, `<dialog>` traps focus and sits in the top layer, `<details>` expands without JavaScript, and reader mode works. Semantic markup is a smaller amount of JavaScript and ARIA I have to write."
+       ]
+      },
+      {
+       "label": "What it does for tests",
+       "lines": [
+        "`getByRole('button', { name: /save/i })` works because the element is a button. A div with a click handler has no role to query by."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "<!-- weak: no keyboard, no role, no form -->\n<div class=\"btn\" onclick=\"save()\">Save</div>\n\n<!-- strong -->\n<header>\n  <nav aria-label=\"Main\">...</nav>\n</header>\n<main>\n  <article>\n    <h1>Title</h1>\n    <button type=\"button\" onclick=\"save()\">\n      Save\n    </button>\n  </article>\n</main>"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Element",
+      "You get for free"
+     ],
+     "rows": [
+      [
+       "`<button>`",
+       "focus, Enter and Space, submit"
+      ],
+      [
+       "`<a href>`",
+       "keyboard, middle click, context menu"
+      ],
+      [
+       "`<label>`",
+       "click focuses the field"
+      ],
+      [
+       "`<dialog>`",
+       "top layer, focus handling"
+      ],
+      [
+       "`<details>`",
+       "expand and collapse"
+      ],
+      [
+       "`<nav>`",
+       "a landmark for assistive tech"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Rebuilding a button from a div: role, tabindex, Enter, Space and disabled state all have to be added, and one of them is always missed."
     }
    ]
   },
@@ -7219,27 +7512,75 @@
    "q": "Tailwind, CSS modules or CSS-in-JS: what would you choose for a team and why?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Tailwind for speed and consistency: the constraints are the design system, the build generates utilities it detects in the configured sources, and there is no naming debate. The cost is long class strings and markup that is harder to read at a glance. CSS modules for component-scoped styles with real CSS: no runtime, fewer global class collisions when used as intended, and the styles stay readable. Runtime CSS-in-JS can support dynamic styles but adds runtime and server-rendering concerns. Build-time CSS-in-JS tools have different trade-offs. In a team I default to Tailwind plus a small set of component abstractions, and modules where a component has genuinely complex CSS."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "For a React or Next.js team my default is Tailwind or CSS Modules. Both cost nothing at runtime and both work in Server Components. Tailwind gives speed, consistency from tokens, a small stylesheet and no naming, at the price of verbose JSX, which components and `cva` keep in check. CSS Modules give plain CSS with local scope, which suits teams that like CSS and complex styling."
+       ]
+      },
+      {
+       "label": "What I avoid for new projects",
+       "lines": [
+        "Runtime CSS-in-JS such as styled-components or Emotion: it adds JavaScript to the bundle and is awkward in Server Components. Zero-runtime alternatives such as vanilla-extract, Panda or StyleX exist if the team wants the authoring style without the cost."
+       ]
+      },
+      {
+       "label": "How I decide",
+       "lines": [
+        "What the team already writes well, and whether the design system is tokens or bespoke CSS. The tool that fits the team beats the one that wins a benchmark."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "// Tailwind: tokens in the class list\n<button\n  className=\"rounded-lg bg-blue-600 px-4 py-2\n  text-white hover:bg-blue-700\n  disabled:opacity-50\">\n  Save\n</button>\n\n/* CSS Modules: plain CSS, local scope */\n/* Card.module.css */\n.card { padding: var(--space-4); }\n\nimport s from \"./Card.module.css\";\n<div className={s.card}>...</div>"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Tailwind",
+      "CSS Modules",
+      "Runtime CSS-in-JS"
+     ],
      "rows": [
-      {
-       "term": "Tailwind",
-       "text": "Compose utility classes from a shared design system."
-      },
-      {
-       "term": "CSS Modules",
-       "text": "Write CSS with locally scoped class names."
-      },
-      {
-       "term": "CSS-in-JS",
-       "text": "Describe styles in code; runtime and build-time approaches differ."
-      }
+      [
+       "Runtime cost",
+       "none",
+       "none",
+       "yes"
+      ],
+      [
+       "Server Components",
+       "yes",
+       "yes",
+       "limited"
+      ],
+      [
+       "Scoping",
+       "utility classes",
+       "automatic",
+       "automatic"
+      ],
+      [
+       "Dynamic styles",
+       "variants, CSS variables",
+       "class names",
+       "props in styles"
+      ],
+      [
+       "Learning curve",
+       "classes to learn",
+       "plain CSS",
+       "a library API"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Choosing runtime CSS-in-JS for a Next.js App Router project: the styles need a client component, and the bundle pays for the runtime."
     }
    ]
   },
@@ -7252,42 +7593,69 @@
    "q": "CSS positioning, stacking context and units: how do you reason about them?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Static is normal-flow positioning; inset properties do not move it. Relative keeps its space but can be offset. Absolute leaves the flow and positions against its containing block, often the nearest positioned ancestor. Fixed normally positions against the viewport, though some ancestors such as a transformed element can change that. Sticky stays in flow and needs an inset on the intended axis; an ancestor that establishes a scroll container can change where it sticks.",
-      "z-index only competes between elements inside the same stacking context, and a new context is created by relative or absolute positioning with a non-auto z-index, by fixed or sticky positioning, by transform, filter or opacity below 1, by isolation: isolate, and by a flex or grid child with a z-index. That is why a modal at 9999 can still sit under a header: it lives inside a card that made its own context.",
-      "Units: px for borders and hairlines, rem for type and spacing because it follows the user's browser font size, em for sizes relative to the font size, with font-size itself measured relative to the parent, % and fr for layout, ch for a readable line length. vh is the one to be careful with, since vh can reflect the large viewport even when browser chrome is visible. Use dvh when the layout should track the changing visible viewport. clamp() replaces most type breakpoints."
-     ]
-    },
-    {
-     "type": "example",
-     "code": ".sticky-header {\n  position: sticky;\n  top: 0;\n  z-index: 10;\n  isolation: isolate;\n}\n\n.title {\n  font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem);\n}",
-     "text": "The header stays in flow and begins sticking at the top of the applicable scrollport."
-    },
-    {
-     "type": "terms",
-     "rows": [
+     "type": "parts",
+     "parts": [
       {
-       "term": "static",
-       "text": "Normal flow without positional offsets."
+       "lines": [
+        "`static` is the normal flow, `relative` offsets from its place and gives children a reference, `absolute` positions against the nearest positioned ancestor and leaves the flow, `fixed` pins to the viewport, and `sticky` is relative until a threshold and then fixed inside its container. `z-index` only applies to positioned elements and flex or grid items, and it only compares within the same stacking context."
+       ]
       },
       {
-       "term": "relative",
-       "text": "Keeps its space and can be offset."
+       "label": "What creates a stacking context",
+       "lines": [
+        "`position` with a `z-index`, `opacity` below 1, `transform`, `filter`, `isolation: isolate`. A child with `z-index: 9999` cannot rise above an element in a different context, which is why the number stops working."
+       ]
       },
       {
-       "term": "absolute",
-       "text": "Leaves normal flow and uses a containing block."
-      },
-      {
-       "term": "fixed",
-       "text": "Leaves normal flow and usually uses the viewport."
-      },
-      {
-       "term": "sticky",
-       "text": "Keeps its space and sticks within its scroll and containing-block limits."
+       "label": "Units",
+       "lines": [
+        "`rem` scales with the root font size, so it respects the user's settings; `em` scales with the parent and compounds; `%` is relative to the parent; `vw` and `vh` are the viewport, with `dvh` on mobile where the browser bar moves."
+       ]
       }
      ]
+    },
+    {
+     "type": "code",
+     "code": ".parent { position: relative; }\n.badge {\n  position: absolute;\n  top: -8px;\n  right: -8px;\n}\n\n.modal {\n  position: fixed;\n  inset: 0;\n  z-index: 100;\n}\n\n/* contain a z-index fight */\n.isolated { isolation: isolate; }\n\nhtml { font-size: 100%; }\n/* follows the user setting */\n.title { font-size: 1.25rem; }"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Position",
+      "Relative to",
+      "In the flow"
+     ],
+     "rows": [
+      [
+       "`static`",
+       "normal flow",
+       "yes"
+      ],
+      [
+       "`relative`",
+       "its own place",
+       "yes"
+      ],
+      [
+       "`absolute`",
+       "nearest positioned ancestor",
+       "no"
+      ],
+      [
+       "`fixed`",
+       "the viewport",
+       "no"
+      ],
+      [
+       "`sticky`",
+       "its scroll container",
+       "yes, until it sticks"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Raising `z-index` to 9999 to get above a modal: the element is in a different stacking context, so the number never wins."
     }
    ],
    "n": 105
@@ -7302,27 +7670,69 @@
    "q": "How do you decide what to test at unit, integration and end-to-end level?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Unit tests for pure logic: reducers, formatters, hooks with no DOM. Integration tests for components with their real children, a mocked network and user events, which is where most of my tests live because that is where bugs actually are. End-to-end for the few flows that must work for money or for onboarding: sign in, checkout, the main create flow. The shape is many integration tests, some unit tests, few E2E, because E2E is slow and flaky and unit tests miss how the pieces fit."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Think of the testing trophy: most tests are integration, some are unit, a few are end to end, with static analysis at the base. Unit tests cover pure logic: utilities, reducers, hooks, validation. Integration tests render a component or a feature with its children, state and a mocked network, which is what the user actually sees and does. End to end covers the critical journeys in a real browser against a real backend, such as login and checkout."
+       ]
+      },
+      {
+       "label": "Why the shape",
+       "lines": [
+        "Higher levels give more confidence and cost more time and flake. So the important paths get the slow tests, and the edge cases get the fast ones."
+       ]
+      },
+      {
+       "label": "What I do not test twice",
+       "lines": [
+        "A rule already covered by a unit test does not need a second end-to-end test, and a journey already covered end to end does not need its every step repeated in integration."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "// unit: the rule, no DOM\nexpect(applyDiscount(100, 10)).toBe(90);\n\n// integration: what the user does\nrender(<Checkout />);\nawait user.click(\n  screen.getByRole(\"button\", { name: /pay/i }));\nexpect(\n  await screen.findByText(/paid/i)\n).toBeVisible();\n\n// e2e: the journey, real browser\nawait page.goto(\"/checkout\");\nawait page.getByLabel(\"Card\").fill(\"4242\");\nawait page\n  .getByRole(\"button\", { name: /pay/i })\n  .click();"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Level",
+      "Covers",
+      "Speed"
+     ],
      "rows": [
-      {
-       "term": "Unit",
-       "text": "Checks one small piece of logic in isolation."
-      },
-      {
-       "term": "Integration",
-       "text": "Checks parts of the app working together."
-      },
-      {
-       "term": "End to end",
-       "text": "Checks a complete path in a realistic environment."
-      }
+      [
+       "static analysis",
+       "types, lint",
+       "instant"
+      ],
+      [
+       "unit",
+       "pure logic",
+       "milliseconds"
+      ],
+      [
+       "integration",
+       "a component or feature",
+       "fast"
+      ],
+      [
+       "end to end",
+       "a real journey",
+       "slow, flaky"
+      ],
+      [
+       "manual",
+       "judgement and look",
+       "not repeatable"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Writing an end-to-end test for every edge case: the suite takes twenty minutes and fails on timing, so people stop reading the failures."
     }
    ]
   },
@@ -7336,10 +7746,67 @@
    "q": "React Testing Library: which queries do you prefer, and what should a test not assert?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "I query the way a user does: getByRole with a name first, then getByLabelText for form fields, getByText for content, and getByTestId only when nothing else is stable. I use userEvent rather than fireEvent, because it simulates an interaction with multiple related events, including focus and keyboard behavior. A test should assert what the user sees and can do, not internal state, not calls to implementation details unless that interaction is the behavior under test, and not class names. If a test breaks when I rename a CSS class, it was testing the wrong thing."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "React Testing Library tests the UI the way a user meets it. Query priority is `getByRole` with a name, then `getByLabelText`, then placeholder or text, then display value, then `alt` or `title`, and `getByTestId` only as a last resort. I use `userEvent` over `fireEvent`, and `findBy` or `waitFor` for anything async."
+       ]
+      },
+      {
+       "label": "What a test must not assert",
+       "lines": [
+        "Internal state, component methods, CSS class names, how many times a hook ran, or a snapshot of a whole tree. All of those change when the implementation changes, and none of them is what the user experiences."
+       ]
+      },
+      {
+       "label": "What it should assert",
+       "lines": [
+        "Visible output and behaviour: the text appears, the button is disabled, the error message is announced."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "test(\"adds a todo\", async () => {\n  const user = userEvent.setup();\n  render(<Todos />);\n\n  await user.type(\n    screen.getByRole(\"textbox\",\n      { name: /new todo/i }),\n    \"Buy milk\");\n  await user.click(\n    screen.getByRole(\"button\",\n      { name: /add/i }));\n\n  expect(await screen.findByText(\"Buy milk\"))\n    .toBeInTheDocument();\n  expect(screen.queryByText(/no todos/i))\n    .not.toBeInTheDocument();\n});"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Query",
+      "When I use it"
+     ],
+     "rows": [
+      [
+       "`getByRole`",
+       "always first, with a name"
+      ],
+      [
+       "`getByLabelText`",
+       "form fields"
+      ],
+      [
+       "`getByText`",
+       "static content"
+      ],
+      [
+       "`getByAltText`",
+       "images"
+      ],
+      [
+       "`getByTestId`",
+       "only when nothing else fits"
+      ],
+      [
+       "`queryBy`",
+       "asserting absence"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Asserting on a class name or internal state: the test breaks on every refactor and passes when the UI is visibly wrong."
     }
    ]
   },
