@@ -41,6 +41,14 @@
   let turnstileOn = false;
   let turnstileId = null;
 
+  function showTurnstile() {
+    root.querySelector("#chat-turnstile").hidden = false;
+  }
+
+  function hideTurnstile() {
+    root.querySelector("#chat-turnstile").hidden = true;
+  }
+
   async function setupTurnstile() {
     try {
       const res = await fetch("/api/config");
@@ -51,16 +59,28 @@
     }
     if (!turnstileOn || turnstileId !== null) return;
     const holder = root.querySelector("#chat-turnstile");
-    holder.hidden = false;
+    const options = {
+      sitekey: TURNSTILE_SITE_KEY,
+      theme: "auto",
+      size: "compact",
+      appearance: "interaction-only",
+      callback: () => hideTurnstile(),
+      "before-interactive-callback": () => showTurnstile(),
+      "expired-callback": () => {
+        showTurnstile();
+        if (window.turnstile) window.turnstile.reset(turnstileId);
+      },
+      "error-callback": () => showTurnstile()
+    };
     if (window.turnstile) {
-      turnstileId = window.turnstile.render(holder, { sitekey: TURNSTILE_SITE_KEY, theme: "auto", size: "compact" });
+      turnstileId = window.turnstile.render(holder, options);
       return;
     }
     const script = document.createElement("script");
     script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     script.async = true;
     script.onload = () => {
-      turnstileId = window.turnstile.render(holder, { sitekey: TURNSTILE_SITE_KEY, theme: "auto", size: "compact" });
+      turnstileId = window.turnstile.render(holder, options);
     };
     document.head.appendChild(script);
   }
