@@ -79,6 +79,14 @@
           <button class="auth-submit" type="submit" id="submit">Sign in</button>
           <p class="auth-alt">No account yet? <a href="/signup/" id="alt">Create one</a></p>
         </form>
+      <div class="auth-card" id="pending" hidden>
+        <p class="auth-done-kicker">Almost there</p>
+        <p class="auth-done-title">Confirm your email</p>
+        <p class="auth-done-text">This account still needs its email confirmed. The link went to <b id="pending-mail"></b>. Until then you can read everything, but saving files and boards waits.</p>
+        <button class="auth-submit" type="button" id="resend">Send the link again</button>
+        <p class="auth-alt" id="resend-note" hidden></p>
+      </div>
+      <p class="auth-notice" id="notice" hidden></p>
     </div>
   </section>
 </main>
@@ -89,7 +97,7 @@
 <script src="/assets/chat.js" defer></script>
 <script type="module" src="/assets/nav.js"></script>
 <script type="module">
-import { authenticate, me } from "/assets/account.js";
+import { authenticate, me, resendVerification } from "/assets/account.js";
 
 const next = new URLSearchParams(location.search).get("next") || "/playground/";
 const form = document.getElementById("form");
@@ -113,14 +121,46 @@ document.getElementById("theme").addEventListener("click", () => {
   localStorage.setItem("ip.theme", JSON.stringify(nextTheme));
 });
 
+const pending = document.getElementById("pending");
+const notice = document.getElementById("notice");
+const note = document.getElementById("resend-note");
+const state = new URLSearchParams(location.search).get("verify");
+
+if (state === "ok") {
+  notice.hidden = false;
+  notice.textContent = "Email confirmed. Sign in and your files and boards are there.";
+} else if (state === "expired") {
+  notice.hidden = false;
+  notice.textContent = "That confirmation link has expired. Sign in and we will send a fresh one.";
+} else if (state === "error") {
+  notice.hidden = false;
+  notice.textContent = "Something went wrong confirming that address. Try again in a minute.";
+}
+
 if (await me()) location.replace(next);
+
+document.getElementById("resend").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  await resendVerification(document.getElementById("pending-mail").textContent);
+  note.hidden = false;
+  note.textContent = "Link sent. Give it a minute to arrive.";
+  button.disabled = false;
+});
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   submit.disabled = true;
   error.textContent = "";
   try {
-    await authenticate("login", document.getElementById("email").value, document.getElementById("password").value);
+    const data = await authenticate("login", document.getElementById("email").value, document.getElementById("password").value);
+    if (!data.verified) {
+      form.hidden = true;
+      pending.hidden = false;
+      document.getElementById("pending-mail").textContent = data.email;
+      submit.disabled = false;
+      return;
+    }
     location.replace(next);
   } catch (problem) {
     error.textContent = problem.message;
