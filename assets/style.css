@@ -482,3 +482,4 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
   .chat-toggle{align-self:flex-end}
   .chat-panel{width:100%;max-height:min(72vh,520px)}
 }
+.chat-msg pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12px;line-height:1.5;overflow-x:auto;white-space:pre}
