@@ -73,7 +73,7 @@
           <label class="auth-field" id="email-field">Email
             <input id="email" type="email" autocomplete="email" />
           </label>
-          <label class="auth-field" id="password-field" hidden>New password
+          <label class="auth-field" id="password-field" style="display:none">New password
             <input id="password" type="password" autocomplete="new-password" minlength="8" />
           </label>
           <p class="auth-error" id="error" role="alert"></p>
@@ -120,8 +120,8 @@ document.getElementById("theme").addEventListener("click", () => {
 if (token) {
   document.getElementById("title").textContent = "Choose a new password";
   document.getElementById("sub").textContent = "Pick a password of at least 8 characters. Every other signed-in device will be signed out.";
-  emailField.hidden = true;
-  passwordField.hidden = false;
+  emailField.style.display = "none";
+  passwordField.style.display = "";
   submit.textContent = "Save the new password";
 } else {
   try {
