@@ -264,9 +264,9 @@ function setVerdict(state, label, message, note) {
   msEl.textContent = note || "";
 }
 
-function addRun(state, label, ms, test) {
+function addRun(state, label, ms, test, total) {
   const item = document.createElement("li");
-  const where = test ? " · test " + test : "";
+  const where = test && total ? " · test " + test + " of " + total : "";
   item.innerHTML = '<span class="' + (state === "accepted" ? "ok" : "no") + '">' + label + "</span> · " + ms + " ms" + where;
   runsEl.prepend(item);
 }
@@ -333,9 +333,8 @@ async function submit() {
     }
 
     const state = data.verdict || "error";
-    const test = data.test && data.total ? "test " + data.test + " of " + data.total : "";
     setVerdict(state, LABELS[state] || "Error", data.message || "", (data.ms ? data.ms + " ms on the runner · " : "") + wall + " ms total");
-    addRun(state, LABELS[state] || "Error", wall, test);
+    addRun(state, LABELS[state] || "Error", wall, data.test, data.total);
   } catch (error) {
     setVerdict("unavailable", LABELS.unavailable, error.message);
   } finally {
