@@ -48,6 +48,7 @@
   <div class="pg-share-bar">
     <span class="pg-share-name" id="file">Loading</span>
     <button type="button" class="btn-quiet" id="copy" disabled>Copy</button>
+    <button type="button" class="btn-quiet" id="remove" hidden>Delete this link</button>
   </div>
 
   <pre class="pg-code" id="code"></pre>
@@ -85,6 +86,30 @@ copyButton.addEventListener("click", async () => {
 });
 
 const id = new URLSearchParams(location.search).get("id") || "";
+const deleteToken = new URLSearchParams(location.search).get("del") || "";
+const removeButton = document.getElementById("remove");
+
+if (deleteToken) {
+  removeButton.hidden = false;
+  removeButton.addEventListener("click", async () => {
+    removeButton.disabled = true;
+    try {
+      const response = await fetch("/api/share", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: id, deleteToken: deleteToken }),
+      });
+      if (!response.ok) throw new Error("That delete link did not work.");
+      fileEl.textContent = "Link deleted";
+      codeEl.textContent = "This share is gone. The link no longer opens anything.";
+      copyButton.hidden = true;
+      removeButton.hidden = true;
+    } catch (error) {
+      removeButton.disabled = false;
+      fileEl.textContent = error.message;
+    }
+  });
+}
 fetch("/api/share?id=" + encodeURIComponent(id))
   .then((response) => (response.ok ? response.json() : Promise.reject(new Error("This link has nothing in it."))))
   .then((data) => {
