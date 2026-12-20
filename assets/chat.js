@@ -15,6 +15,7 @@
       <form class="chat-form">
         <label class="chat-label" for="chat-input">Your question</label>
         <textarea id="chat-input" rows="2" placeholder="Explain this question differently"></textarea>
+        <div class="chat-turnstile" id="chat-turnstile" hidden></div>
         <button class="chat-send" type="submit">Send</button>
       </form>
     </section>
@@ -34,6 +35,44 @@
   const history = [];
   let context = "";
   let busy = false;
+  const TURNSTILE_SITE_KEY = "0x4AAAAAAG4_GaCYFJ4Togp2";
+  let turnstileOn = false;
+  let turnstileId = null;
+
+  async function setupTurnstile() {
+    try {
+      const res = await fetch("/api/config");
+      const data = await res.json();
+      turnstileOn = !!data.turnstile;
+    } catch (error) {
+      turnstileOn = false;
+    }
+    if (!turnstileOn || turnstileId !== null) return;
+    const holder = root.querySelector("#chat-turnstile");
+    holder.hidden = false;
+    if (window.turnstile) {
+      turnstileId = window.turnstile.render(holder, { sitekey: TURNSTILE_SITE_KEY, theme: "auto" });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async = true;
+    script.onload = () => {
+      turnstileId = window.turnstile.render(holder, { sitekey: TURNSTILE_SITE_KEY, theme: "auto" });
+    };
+    document.head.appendChild(script);
+  }
+
+  async function turnstileToken() {
+    if (!turnstileOn || !window.turnstile || turnstileId === null) return "";
+    try {
+      const ready = window.turnstile.getResponse(turnstileId);
+      if (ready) return ready;
+      return (await window.turnstile.execute(turnstileId)) || "";
+    } catch (error) {
+      return "";
+    }
+  }
 
   function questionContext() {
     const item = document.querySelector('.item[data-open="true"]');
@@ -48,6 +87,7 @@
   function open() {
     context = questionContext();
     panel.hidden = false;
+    setupTurnstile();
     toggle.setAttribute("aria-expanded", "true");
     toggle.setAttribute("aria-label", "Close study assistant");
     input.focus();
@@ -115,11 +155,13 @@
     bubble(message, "me");
     const waiting = bubble("Thinking", "bot waiting");
     try {
+      const token = await turnstileToken();
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message, context, history }),
+        body: JSON.stringify({ message, context, history, token }),
       });
+      if (turnstileId !== null && window.turnstile) window.turnstile.reset(turnstileId);
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.reply) throw new Error(data.error || "The assistant is unavailable right now.");
       waiting.remove();
