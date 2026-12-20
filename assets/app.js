@@ -324,7 +324,7 @@ function prose(blocks, query = "") {
       if (b.type === "lines") return `<div class="study-lines">${b.lines.map((line) => `<p>${mark(line, query)}</p>`).join("")}</div>`;
       if (b.type === "example") return `<div class="study-example">${codeBlock(b.code)}<p>${mark(b.text, query)}</p></div>`;
       if (b.type === "mistake") return `<aside class="study-mistake"><p><strong>Common mistake:</strong> ${mark(b.text, query)}</p></aside>`;
-      if (b.type === "terms") return `<dl class="answer-terms">${b.rows.map(({ term, text }) => `<div><dt><code>${mark(term, query)}</code></dt><dd>${mark(text, query)}</dd></div>`).join("")}</dl>`;
+      if (b.type === "terms") return `<dl class="answer-terms${b.roomy ? " answer-terms-roomy" : ""}">${b.rows.map(({ term, text }) => `<div><dt><code>${mark(term, query)}</code></dt><dd>${mark(text, query)}</dd></div>`).join("")}</dl>`;
       if (b.type === "p") return `<p>${mark(b.text, query)}</p>`;
       if (b.type === "qa") return `<p class="qa-q">${mark(b.q, query)}</p><p>${mark(b.a, query)}</p>`;
       return "";
