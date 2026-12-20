@@ -119,5 +119,5 @@
 .pg-share-bar .btn-quiet{margin-left:auto}
 .pg-code{margin:0;padding:18px 20px;border:1px solid var(--code-rule);border-radius:12px;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:13px;line-height:1.7;overflow:auto;max-height:min(70vh,640px);box-shadow:var(--shadow);white-space:pre;tab-size:2}
 @media (max-width:760px){
-  .pg-code{padding:14px 14px;font-size:12.5px}
+  .pg-code{padding:14px 14px;font-size:12.5px;white-space:pre-wrap;word-break:break-word}
 }
