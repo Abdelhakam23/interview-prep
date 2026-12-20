@@ -44,11 +44,25 @@
     <div>
       <h1>Whiteboard</h1>
       <p>Sketch diagrams and think through interview problems.</p>
+      <div class="wb-account" id="account" hidden>
+        <span id="user"></span>
+        <button type="button" class="wb-link" id="signout">Sign out</button>
+      </div>
     </div>
     <button id="export-png" class="whiteboard-export" type="button" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v5h14v-5"/></svg>
       Export PNG
     </button>
+  </div>
+
+  <div class="wb-bar">
+    <div class="wb-boards" id="boards" aria-label="Your boards"></div>
+    <div class="wb-actions">
+      <input class="wb-name" id="board-name" aria-label="Board name" spellcheck="false" autocapitalize="off" autocomplete="off" value="board" />
+      <button type="button" class="wb-btn" id="board-new">New board</button>
+      <button type="button" class="wb-btn" id="board-save" hidden>Save to account</button>
+      <button type="button" class="wb-btn" id="board-delete" hidden>Delete</button>
+    </div>
   </div>
   <div class="whiteboard-stage" id="board" aria-label="Drawing canvas">
     <p class="whiteboard-loading" role="status">Loading the whiteboard…</p>
@@ -56,10 +70,32 @@
   <p class="whiteboard-status" id="board-status" role="status">Saved in this browser only</p>
 </main>
 
+<dialog class="wb-auth" id="auth">
+  <form id="auth-form" novalidate>
+    <h2 id="auth-title">Sign in to save</h2>
+    <p class="wb-auth-sub">Your boards stay on your account, so they open on any device.</p>
+    <label class="wb-field">Email
+      <input id="email" type="email" autocomplete="email" required />
+    </label>
+    <label class="wb-field">Password
+      <input id="password" type="password" autocomplete="current-password" required minlength="8" />
+    </label>
+    <p class="wb-auth-error" id="auth-error" role="alert"></p>
+    <div class="wb-auth-actions">
+      <a class="auth-page-link" href="/login/" data-page="/login/">Sign in page</a>
+      <a class="auth-page-link" href="/signup/" data-page="/signup/">Create account page</a>
+      <button class="wb-primary" type="submit" id="auth-submit">Sign in</button>
+      <button class="wb-btn" type="button" id="auth-switch">Create account</button>
+      <button class="wb-link" type="button" id="auth-close">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
 <footer class="foot" id="site-footer"></footer>
 
 <script type="module" src="board.js"></script>
 <script src="/assets/footer.js" defer></script>
+<script type="module" src="/assets/nav.js"></script>
 <script src="/assets/chat.js" defer></script>
 </body>
 </html>

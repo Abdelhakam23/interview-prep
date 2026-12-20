@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Create an account — Interview Prep</title>
+<meta name="description" content="Create an account to keep your playground files and whiteboards." />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="Interview Prep, home">
+      <span class="brand-mark" aria-hidden="true">ip</span>
+      <span class="brand-name">Interview&nbsp;Prep</span>
+    </a>
+
+    <nav class="topnav" aria-label="Sections">
+      <a href="/#/">Questions</a>
+      <a href="/#/coding">Coding</a>
+      <a href="/#/guide">Guide</a>
+      <a href="/#/test">Test me</a>
+      <a href="/playground/">Playground</a>
+      <a href="/whiteboard/">Whiteboard</a>
+    </nav>
+
+    <div class="topbar-tools">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch theme" title="Switch theme">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="auth-split" id="main">
+  <aside class="auth-side">
+    <p class="auth-side-kicker">Middle React Developer</p>
+    <div class="auth-window">
+      <div class="auth-window-bar"><span></span><span></span><span></span><b>interview prep — questions</b></div>
+      <div class="auth-window-body">
+        <p class="auth-meter"><span>Studied</span><b>0/153</b></p>
+        <div class="auth-q">
+          <span class="auth-q-n">01</span>
+          <div>
+            <p class="auth-q-t">Walk me through what happens when the browser runs a piece of JavaScript: engine, call stack, event loop, queues.</p>
+            <p class="auth-q-tag"><i></i>Medium</p>
+          </div>
+        </div>
+        <div class="auth-q">
+          <span class="auth-q-n">02</span>
+          <div>
+            <p class="auth-q-t">What is the difference between var, let and const, and what does the temporal dead zone mean?</p>
+            <p class="auth-q-tag"><i></i>Easy</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="auth-side-rule"></div>
+    <p class="auth-side-nums">153 questions &middot; 40 coding tasks &middot; 1 guide</p>
+    <p class="auth-side-note">Studying is free. No account is needed until you want to keep something.</p>
+  </aside>
+  <section class="auth-main">
+    <div class="auth-main-in">
+      <h1>Create an account</h1>
+      <p class="auth-sub">Your files and boards are saved to the account, so they open on any device.</p>
+      <form class="auth-card" id="form" novalidate>
+          <label class="auth-field">Email
+            <input id="email" type="email" autocomplete="email" required />
+          </label>
+          <label class="auth-field">Password
+            <input id="password" type="password" autocomplete="new-password" required minlength="8" />
+          </label>
+          <p class="auth-error" id="error" role="alert"></p>
+          <button class="auth-submit" type="submit" id="submit">Create account</button>
+          <p class="auth-alt">Already have an account? <a href="/login/" id="alt">Sign in</a></p>
+        </form>
+    </div>
+  </section>
+</main>
+
+<footer class="foot" id="site-footer"></footer>
+
+<script src="/assets/footer.js" defer></script>
+<script src="/assets/chat.js" defer></script>
+<script type="module" src="/assets/nav.js"></script>
+<script type="module">
+import { authenticate, me } from "/assets/account.js";
+
+const next = new URLSearchParams(location.search).get("next") || "/playground/";
+const form = document.getElementById("form");
+const submit = document.getElementById("submit");
+const error = document.getElementById("error");
+
+document.getElementById("alt").href = "/login/?next=" + encodeURIComponent(next);
+
+const saved = localStorage.getItem("ip.theme");
+let theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+if (saved) {
+  try {
+    theme = JSON.parse(saved);
+  } catch (problem) {}
+}
+document.documentElement.dataset.theme = theme;
+
+document.getElementById("theme").addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = nextTheme;
+  localStorage.setItem("ip.theme", JSON.stringify(nextTheme));
+});
+
+if (await me()) location.replace(next);
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  submit.disabled = true;
+  error.textContent = "";
+  try {
+    await authenticate("signup", document.getElementById("email").value, document.getElementById("password").value);
+    location.replace(next);
+  } catch (problem) {
+    error.textContent = problem.message;
+    submit.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

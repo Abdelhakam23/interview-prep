@@ -1,0 +1,131 @@
+const ITERATIONS = 100000;
+const DAYS = 30;
+const COOKIE = "pg_session";
+const ORIGIN = /^https:\/\/([a-z0-9-]+\.)?react-interview-prep\.pages\.dev$/;
+const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const json = (body, status = 200, headers = {}) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: Object.assign({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }, headers),
+  });
+
+const DDL = [
+  "CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, hash TEXT NOT NULL, salt TEXT NOT NULL, created_at INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, lang TEXT NOT NULL, body TEXT NOT NULL, updated_at INTEGER NOT NULL)",
+];
+
+let ready = null;
+
+export async function db(env) {
+  if (!env.DB) return false;
+  if (!ready) {
+    ready = env.DB.batch(DDL.map((sql) => env.DB.prepare(sql))).catch((error) => {
+      ready = null;
+      throw error;
+    });
+  }
+  await ready;
+  return true;
+}
+
+const hex = (buffer) => Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+function random(bytes) {
+  return hex(crypto.getRandomValues(new Uint8Array(bytes)));
+}
+
+async function digest(password, salt) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: new TextEncoder().encode(salt), iterations: ITERATIONS, hash: "SHA-256" }, key, 256);
+  return hex(bits);
+}
+
+function cookieHeader(request, value, maxAge) {
+  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
+  return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
+}
+
+function readCookie(request) {
+  const header = request.headers.get("cookie") || "";
+  const match = header.match(new RegExp("(?:^|; )" + COOKIE + "=([a-f0-9]{32})"));
+  return match ? match[1] : "";
+}
+
+export async function current(request, env) {
+  const id = readCookie(request);
+  if (!id) return null;
+  const row = await env.DB.prepare(
+    "SELECT s.user_id AS id, u.email AS email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at > ?"
+  )
+    .bind(id, Date.now())
+    .first();
+  return row || null;
+}
+
+async function session(env, userId, request) {
+  const id = random(16);
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
+    .bind(id, userId, now, now + DAYS * 86400000)
+    .run();
+  return cookieHeader(request, id, DAYS * 86400);
+}
+
+export async function onRequestGet({ request, env }) {
+  if (!(await db(env))) return json({ error: "Accounts are not set up yet." }, 503);
+  const user = await current(request, env);
+  if (!user) return json({ error: "Not signed in" }, 401);
+  return json({ email: user.email });
+}
+
+export async function onRequestPost({ request, env }) {
+  const origin = request.headers.get("origin") || "";
+  if (!ORIGIN.test(origin) && !LOCAL.test(origin)) return json({ error: "Not allowed" }, 403);
+  if (!(await db(env))) return json({ error: "Accounts are not set up yet." }, 503);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Bad request" }, 400);
+  }
+
+  if (body.action === "logout") {
+    const id = readCookie(request);
+    if (id) await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(id).run();
+    return json({ ok: true }, 200, { "set-cookie": cookieHeader(request, "", 0) });
+  }
+
+  const email = String(body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
+  if (!EMAIL.test(email) || email.length > 120) return json({ error: "Enter a valid email." }, 400);
+  if (password.length < 8) return json({ error: "The password needs at least 8 characters." }, 400);
+  if (password.length > 200) return json({ error: "That password is too long." }, 400);
+
+  if (body.action === "signup") {
+    const exists = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+    if (exists) return json({ error: "That email already has an account." }, 409);
+    const salt = random(16);
+    const id = random(16);
+    await env.DB.prepare("INSERT INTO users (id, email, hash, salt, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(id, email, await digest(password, salt), salt, Date.now())
+      .run();
+    const cookie = await session(env, id, request);
+    return json({ email }, 200, { "set-cookie": cookie });
+  }
+
+  if (body.action === "login") {
+    const user = await env.DB.prepare("SELECT id, email, hash, salt FROM users WHERE email = ?").bind(email).first();
+    const wrong = json({ error: "That email and password do not match." }, 401);
+    if (!user) return wrong;
+    const hash = await digest(password, user.salt);
+    if (hash !== user.hash) return wrong;
+    const cookie = await session(env, user.id, request);
+    return json({ email: user.email }, 200, { "set-cookie": cookie });
+  }
+
+  return json({ error: "Bad request" }, 400);
+}

@@ -5,6 +5,7 @@ import {
   HighlightStyle, javascript, tags, autocompletion, completionKeymap, startCompletion,
   hoverTooltip, linter, setDiagnostics, forEachDiagnostic
 } from "./cm.js";
+import { me, setupAuth } from "../assets/account.js";
 
 const TS_URL = "https://cdn.jsdelivr.net/npm/typescript@5.6.3/lib/typescript.js";
 const LIB_BASE = "https://cdn.jsdelivr.net/npm/typescript@5.6.3/lib/";
@@ -386,6 +387,7 @@ const typingExtensions = [
   }),
   EditorView.updateListener.of((update) => {
     if (!update.docChanged) return;
+    persist();
     let dot = false;
     update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
       if (inserted.toString().slice(-1) === ".") dot = true;
@@ -410,6 +412,15 @@ const stopButton = document.getElementById("stop");
 const resetButton = document.getElementById("reset");
 const clearButton = document.getElementById("clear");
 const langButtons = [...document.querySelectorAll(".seg-btn")];
+const nameInput = document.getElementById("name");
+const extEl = document.getElementById("ext");
+const savedEl = document.getElementById("saved");
+const filesEl = document.getElementById("files");
+const newButton = document.getElementById("new");
+const downloadButton = document.getElementById("download");
+const shareButton = document.getElementById("share");
+const deleteButton = document.getElementById("delete");
+const saveButton = document.getElementById("save");
 
 const editorTheme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "var(--code-bg)", color: "var(--code-ink)", fontSize: "13.5px" },
@@ -438,6 +449,165 @@ const highlight = HighlightStyle.define([
   { tag: [tags.variableName, tags.definition(tags.variableName)], color: "#e8e3d5" },
   { tag: tags.invalid, color: "#c87a63" }
 ]);
+
+const OPEN_KEY = "ip.pg.open";
+const DRAFT_KEY = "ip.pg.draft";
+let account = null;
+let files = [];
+let current = null;
+let saveTimer = 0;
+let savedTimer = 0;
+let formMode = "login";
+
+function cleanName(value) {
+  return String(value || "").replace(/\.(js|ts)$/i, "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+}
+
+function fileName() {
+  return (current ? current.name : "snippet") + (lang === "ts" ? ".ts" : ".js");
+}
+
+function markSaved(text) {
+  savedEl.textContent = text;
+  clearTimeout(savedTimer);
+  if (text === "Saved") savedTimer = setTimeout(() => { savedEl.textContent = ""; }, 1400);
+}
+
+async function call(method, query, body) {
+  const response = await fetch("/api/items" + (query || ""), method === "GET" ? {} : {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body || {})
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Something went wrong.");
+  return data;
+}
+
+function draft() {
+  return { name: current.name, lang: lang, code: view ? view.state.doc.toString() : "" };
+}
+
+function keepDraft() {
+  clearTimeout(saveTimer);
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft()));
+  } catch (error) {}
+}
+
+async function flush() {
+  clearTimeout(saveTimer);
+  if (!current || !view) return;
+  if (current.guest) {
+    keepDraft();
+    return;
+  }
+  const code = view.state.doc.toString();
+  if (code === current.saved && current.name === current.savedName && lang === current.savedLang) return;
+  try {
+    const data = await call("POST", "", { op: "save", kind: "file", id: current.id, name: current.name, lang: lang, code: code });
+    current.saved = code;
+    current.savedName = current.name;
+    current.savedLang = lang;
+    const entry = files.find((file) => file.id === current.id);
+    if (entry) {
+      entry.name = current.name;
+      entry.lang = lang;
+      entry.updated = data.updated;
+    }
+    markSaved("Saved");
+  } catch (error) {
+    markSaved("Not saved");
+  }
+}
+
+function persist() {
+  if (!current) return;
+  clearTimeout(saveTimer);
+  if (current.guest) {
+    saveTimer = setTimeout(keepDraft, 400);
+    return;
+  }
+  saveTimer = setTimeout(flush, 900);
+}
+
+function syncFile() {
+  if (!current) return;
+  nameInput.value = current.name;
+  nameInput.style.width = "calc(" + Math.max(4, current.name.length) + "ch + 6px)";
+  extEl.textContent = lang === "ts" ? ".ts" : ".js";
+}
+
+function renderFiles() {
+  filesEl.textContent = "";
+  if (!files.length) {
+    const hint = document.createElement("p");
+    hint.className = "pg-files-hint";
+    hint.textContent = account ? "No files yet." : "Sign in to keep your files here.";
+    filesEl.appendChild(hint);
+    return;
+  }
+  files.forEach((file) => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "pg-file-row";
+    row.setAttribute("aria-current", current && current.id === file.id ? "true" : "false");
+    const name = document.createElement("span");
+    name.className = "pg-file-name";
+    name.textContent = file.name;
+    const ext = document.createElement("span");
+    ext.className = "pg-file-ext";
+    ext.textContent = file.lang === "ts" ? ".ts" : ".js";
+    row.append(name, ext);
+    row.addEventListener("click", () => openFile(file.id));
+    filesEl.appendChild(row);
+  });
+}
+
+function show(file) {
+  current = { id: file.id, name: file.name, lang: file.lang, code: file.code, saved: file.code, savedName: file.name, savedLang: file.lang, guest: !file.id };
+  lang = file.lang === "ts" ? "ts" : "js";
+  langButtons.forEach((button) => button.classList.toggle("is-on", button.dataset.lang === lang));
+  if (file.id) localStorage.setItem(OPEN_KEY, file.id);
+  syncFile();
+  mount(file.code || "");
+  clearOut();
+  setStatus("");
+  stop();
+  markSaved("");
+}
+
+async function openFile(id) {
+  if (current && current.id === id) return;
+  await flush();
+  show(await call("GET", "?kind=file&id=" + id));
+  renderFiles();
+}
+
+async function newFile() {
+  await flush();
+  try {
+    const data = await call("POST", "", { op: "create", kind: "file", name: "untitled", lang: lang, code: "" });
+    files.unshift({ id: data.file.id, name: data.file.name, lang: data.file.lang, updated: data.file.updated });
+    show(data.file);
+    renderFiles();
+    nameInput.focus();
+    nameInput.select();
+  } catch (error) {
+    setStatus(error.message);
+  }
+}
+
+async function loadList() {
+  const data = await call("GET", "?kind=file");
+  files = data.files || [];
+  if (!files.length) return false;
+  const last = localStorage.getItem(OPEN_KEY);
+  const pick = files.find((file) => file.id === last) || files[0];
+  show(await call("GET", "?kind=file&id=" + pick.id));
+  renderFiles();
+  return true;
+}
 
 let lang = "js";
 let view = null;
@@ -502,13 +672,14 @@ function mount(content) {
 
 function setLang(next) {
   if (next === lang) return;
-  const edited = view.state.doc.toString() !== snippets[lang];
+  const text = view.state.doc.toString();
   lang = next;
+  if (current) current.lang = next;
   langButtons.forEach((button) => button.classList.toggle("is-on", button.dataset.lang === lang));
-  mount(edited ? view.state.doc.toString() : snippets[lang]);
-  clearOut();
-  setStatus("");
-  stop();
+  syncFile();
+  renderFiles();
+  mount(text);
+  flush();
 }
 
 function stop() {
@@ -668,11 +839,143 @@ clearButton.addEventListener("click", () => {
 });
 resetButton.addEventListener("click", () => {
   stop();
-  clearOut();
-mount(snippets[lang]);
+  if (!current) return;
+  mount(snippets[lang]);
   clearOut();
   setStatus("");
+  persist();
 });
+
+newButton.addEventListener("click", () => {
+  if (account) newFile();
+  else askToSave();
+});
+
+deleteButton.addEventListener("click", async () => {
+  if (!current) return;
+  if (!window.confirm("Delete " + fileName() + "?")) return;
+  try {
+    await call("POST", "", { op: "delete", kind: "file", id: current.id });
+    files = files.filter((file) => file.id !== current.id);
+    current = null;
+    if (files.length) {
+      const data = await call("GET", "?id=" + files[0].id);
+      show(data);
+      renderFiles();
+    } else {
+      await newFile();
+    }
+  } catch (error) {
+    setStatus(error.message);
+  }
+});
+
+nameInput.addEventListener("input", () => {
+  const clean = cleanName(nameInput.value);
+  if (clean !== nameInput.value) nameInput.value = clean;
+  nameInput.style.width = "calc(" + Math.max(4, nameInput.value.length) + "ch + 6px)";
+  if (!current) return;
+  current.name = clean || "untitled";
+  const entry = files.find((file) => file.id === current.id);
+  if (entry) entry.name = current.name;
+  renderFiles();
+  persist();
+});
+
+nameInput.addEventListener("blur", () => {
+  if (!nameInput.value) nameInput.value = "untitled";
+  if (!current) return;
+  current.name = nameInput.value || "untitled";
+  persist();
+});
+
+downloadButton.addEventListener("click", () => {
+  const blob = new Blob([view.state.doc.toString()], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName();
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+shareButton.addEventListener("click", async () => {
+  shareButton.disabled = true;
+  shareButton.textContent = "Sharing";
+  try {
+    const response = await fetch("/api/share", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: fileName(), code: view.state.doc.toString(), lang: lang })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.id) throw new Error(data.error || "Could not make a link.");
+    const link = location.origin + "/playground/share.html?id=" + data.id;
+    try {
+      await navigator.clipboard.writeText(link);
+      shareButton.textContent = "Link copied";
+    } catch (error) {
+      shareButton.textContent = "Share";
+      window.prompt("Copy this link", link);
+    }
+    setTimeout(() => { shareButton.textContent = "Share"; }, 2000);
+  } catch (error) {
+    shareButton.textContent = "Share";
+    setStatus(error.message);
+  } finally {
+    shareButton.disabled = false;
+  }
+});
+function guest() {
+  account = null;
+  files = [];
+  saveButton.hidden = false;
+  let kept = null;
+  try {
+    kept = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+  } catch (error) {}
+  const file = kept && typeof kept.code === "string"
+    ? { name: cleanName(kept.name) || "snippet", lang: kept.lang === "ts" ? "ts" : "js", code: kept.code }
+    : { name: "snippet", lang: "js", code: snippets.js };
+  show(file);
+  renderFiles();
+}
+
+async function enter(email) {
+  account = email;
+  saveButton.hidden = true;
+  const carry = current && current.guest && view && view.state.doc.toString().trim()
+    ? { name: current.name, lang: lang, code: view.state.doc.toString() }
+    : null;
+  current = null;
+  try {
+    const had = await loadList();
+    if (carry) {
+      const data = await call("POST", "", { op: "create", kind: "file", name: carry.name, lang: carry.lang, code: carry.code });
+      files.unshift({ id: data.file.id, name: data.file.name, lang: data.file.lang, updated: data.file.updated });
+      show(data.file);
+      renderFiles();
+      localStorage.removeItem(DRAFT_KEY);
+    } else if (!had) {
+      const data = await call("POST", "", { op: "create", kind: "file", name: "snippet", lang: "js", code: snippets.js });
+      files = [{ id: data.file.id, name: data.file.name, lang: data.file.lang, updated: data.file.updated }];
+      show(data.file);
+      renderFiles();
+    }
+  } catch (error) {
+    setStatus(error.message);
+  }
+}
+
+const auth = setupAuth(enter);
+
+function askToSave() {
+  auth.ask();
+}
+
+saveButton.addEventListener("click", askToSave);
+
+
 langButtons.forEach((button) => button.addEventListener("click", () => setLang(button.dataset.lang)));
 
 document.getElementById("theme").addEventListener("click", () => {
@@ -691,4 +994,9 @@ if (saved) {
 document.documentElement.dataset.theme = theme;
 
 clearOut();
-mount(snippets[lang]);
+
+(async () => {
+  const email = await me();
+  if (email) await enter(email);
+  else guest();
+})();
