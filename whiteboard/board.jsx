@@ -54,7 +54,7 @@ function paint() {
   saveButton.hidden = Boolean(account);
   deleteButton.hidden = !account || !current;
   nameInput.value = current ? current.name : (nameInput.value || "board");
-  nameInput.style.width = "calc(" + Math.max(4, nameInput.value.length) + "ch + 12px)";
+  nameInput.style.width = "calc(" + Math.max(4, nameInput.value.length) + "ch + 20px)";
   boardsEl.textContent = "";
   if (!account) {
     const hint = document.createElement("span");
@@ -259,7 +259,7 @@ function render() {
 render();
 
 nameInput.addEventListener("input", () => {
-  nameInput.style.width = "calc(" + Math.max(4, nameInput.value.length) + "ch + 12px)";
+  nameInput.style.width = "calc(" + Math.max(4, nameInput.value.length) + "ch + 20px)";
   if (!current) return;
   current.name = nameInput.value.replace(/[^\w -]/g, "").slice(0, 40) || "board";
   paint();
