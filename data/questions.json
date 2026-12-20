@@ -1491,14 +1491,54 @@
 "q": "What is useEffect for, what does the dependency array do, and what is cleanup for?",
 "blocks": [
 {
-"type": "lines",
+"type": "parts",
+"parts": [
+{
+"label": "What it is",
 "lines": [
-"useEffect synchronizes a component with something outside React, such as a timer or a subscription. It runs after React commits, usually after paint, though an interaction can cause it to run before paint. With no dependency array it runs after each commit. An empty array means no reactive dependencies, while listed dependencies are compared with Object.is. Cleanup runs before setup repeats and when the component unmounts."
+"useEffect runs code after React finishes rendering, for work that has to happen outside React: starting a timer, opening a subscription, fetching data."
+]
+},
+{
+"label": "Why it exists",
+"lines": [
+"Rendering should stay pure, so a component only returns UI. Anything that touches the outside world goes in an effect, which runs after the render reaches the page."
+]
+},
+{
+"label": "The dependency array decides when it runs again",
+"rows": [
+{
+"term": "No array",
+"text": "runs after every render."
+},
+{
+"term": "Empty array []",
+"text": "runs once, after the first render."
+},
+{
+"term": "With values",
+"text": "runs after the first render, then only when one of those values changes."
+}
+]
+},
+{
+"label": "Cleanup",
+"lines": [
+"The function you return runs before the effect runs again, and when the component unmounts. That is how the old timer or subscription is stopped before a new one starts."
+]
+},
+{
+"label": "Example",
+"lines": [
+"With [], a timer sets one interval on mount and clears it on unmount. With [seconds], it restarts every time seconds changes."
+]
+}
 ]
 },
 {
 "type": "mistake",
-"text": "Do not omit a reactive dependency just to stop an Effect from rerunning. Change the logic if the dependency is not actually needed."
+"text": "Do not add a value to the array just to stop the effect from running. If the value is not used inside the effect, leave it out."
 }
 ]
 },
