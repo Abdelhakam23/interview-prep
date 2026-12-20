@@ -4846,16 +4846,63 @@
    "q": "How does Suspense work with data in practice?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Suspense renders a fallback while something below it is not ready. With a data layer that supports it, a compatible framework or a cached promise read with use can suspend the component. React shows the fallback while it waits, then retries rendering. Suspense does not fetch anything itself, which is why a component that fetches in useEffect never suspends.",
-      "In practice: one boundary per section rather than one for the whole page, so a slow panel does not blank the header; an error boundary next to it, because a rejected promise goes to the nearest one; and a prefetch or a transition on navigation, so the fallback does not flash on a fast response. In the App Router the boundary is loading.tsx or a Suspense around the async component, and in React 19 use(promise) reads a promise in render under the same rules."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "A component that is not ready throws a promise, or calls `use(promise)`. React catches it at the nearest `Suspense` boundary, shows the fallback, and retries the render when the promise resolves. In practice I never throw a promise by hand: the source is already Suspense-aware, such as `useSuspenseQuery`, an async Server Component, or `React.lazy` for code."
+       ]
+      },
+      {
+       "label": "The rule that matters",
+       "lines": [
+        "Create the promise in a stable place: a cache, a parent, or the server. A promise created inside the component on every render throws again on every retry, and the component loops forever."
+       ]
+      },
+      {
+       "label": "Why several boundaries",
+       "lines": [
+        "Each boundary streams independently, so the header can appear while the comments are still loading. One boundary around the whole page gives one slowest-thing wait."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "<Suspense fallback={<StoriesSkeleton />}>\n  <Stories />\n</Suspense>\n\nfunction Stories() {\n  const { data } = useSuspenseQuery({ queryKey: [\"stories\"], queryFn: getStories });\n  return <StoryList stories={data} />;\n}",
-     "text": "The supported query can suspend the subtree until its results are ready."
+     "type": "code",
+     "code": "function Profile({ id }) {\n  const { data } = useSuspenseQuery({\n    queryKey: [\"user\", id],\n    queryFn: () => getUser(id),\n  });\n  // data is always defined here\n  return <h1>{data.name}</h1>;\n}\n\n<ErrorBoundary fallback={<Error />}>\n  <Suspense fallback={<ProfileSkeleton />}>\n    <Profile id={1} />\n    <Suspense fallback={<PostsSkeleton />}>\n      <Posts userId={1} />\n    </Suspense>\n  </Suspense>\n</ErrorBoundary>"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Source",
+      "How it suspends"
+     ],
+     "rows": [
+      [
+       "`useSuspenseQuery`",
+       "throws a cached promise"
+      ],
+      [
+       "an async Server Component",
+       "awaits on the server"
+      ],
+      [
+       "`use(promise)`",
+       "suspends until it resolves"
+      ],
+      [
+       "`React.lazy`",
+       "waits for the code chunk"
+      ],
+      [
+       "a hand-thrown promise",
+       "works, and is easy to get wrong"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Creating the promise inside the component body: every retry makes a new one, so the boundary shows the fallback forever."
     }
    ],
    "n": 68
@@ -5579,10 +5626,63 @@
    "q": "What do you actually use Redux DevTools for?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Watching the action log to see what actually dispatched and in what order, inspecting the state diff for one action to check the reducer did only what I expected, and replaying a bug by importing a state snapshot from a bug report. Time travel is useful for reproducing a sequence, and the action list helps identify which store update may have triggered a render; React’s profiler can check the rendering cause."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Mostly four things. The action log shows which action fired, with its payload, and in what order. The state diff for each action shows which field actually changed. Time travel lets me jump back and forward to reproduce a bug, and export a state to hand a teammate a reproduction. And I dispatch actions by hand to put the UI in a state that is tedious to click to."
+       ]
+      },
+      {
+       "label": "What it catches that reading code does not",
+       "lines": [
+        "An action that changes nothing, or a burst of actions from one click. Both are visible in the log before any component looks wrong."
+       ]
+      },
+      {
+       "label": "The Trace tab",
+       "lines": [
+        "It shows the line that dispatched an action, which is how I find the source in a codebase I do not know yet."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// the log: what fired, in order\n{ type: \"cart/added\", payload: { id: 7 } }\n{ type: \"user/loaded\", payload: { id: 3 } }\n\n// the diff under each action\n// items: [] -> [ { id: 7 } ]\n// user: no change   <- suspicious\n\n// time travel: jump to the state before the\n// action, then replay step by step\n\n// dispatch by hand to test a state\n{ type: \"checkout/failed\", payload: \"card\" }"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Tab",
+      "What I use it for"
+     ],
+     "rows": [
+      [
+       "Action",
+       "the order and payloads"
+      ],
+      [
+       "State",
+       "the whole tree at one point"
+      ],
+      [
+       "Diff",
+       "which field an action touched"
+      ],
+      [
+       "Trace",
+       "the line that dispatched it"
+      ],
+      [
+       "Jump",
+       "time travel to a state"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Reading only the State tab: it shows where the app ended up, not which action put it there, so the diff is what finds the culprit."
     }
    ]
   },
@@ -5597,10 +5697,71 @@
    "q": "Why is fetching inside useEffect a problem?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Because you end up hand-writing the parts a data library already has: loading and error state, caching so a back navigation does not refetch, deduplication of two components asking for the same thing, ignoring stale responses or cancelling requests when appropriate, retries, and refetching when the data goes stale. The naive effect also has a race: two requests can resolve out of order and the older response wins. An Effect can still be appropriate for a small client-only case. For app-wide fetching, a framework or query library usually gives a better default."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "It works for a demo, but I end up hand-writing everything a data layer needs: loading and error state, race conditions where an old response overwrites a new one, cancellation on unmount, caching, deduplication of identical requests, retries, and refetching when the tab regains focus. Effects also run twice in development under StrictMode, and they do not run at all on the server, so server rendering does not remove the waterfall."
+       ]
+      },
+      {
+       "label": "What the race looks like",
+       "lines": [
+        "Two requests for different ids, the slower one resolves last, and the screen shows the wrong record. The abort controller in the cleanup is the manual fix, and it is the first thing people forget."
+       ]
+      },
+      {
+       "label": "What I use instead",
+       "lines": [
+        "A server cache library, or the framework's own data loading. It gives the same behaviour without the bookkeeping."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// hand-rolled, and still incomplete\nuseEffect(() => {\n  const controller = new AbortController();\n  setLoading(true);\n  const url = `/api/users/${id}`;\n  fetch(url, { signal: controller.signal })\n    .then((r) => r.json())\n    .then(setUser)\n    .catch((e) => {\n      if (e.name !== \"AbortError\") setError(e);\n    })\n    .finally(() => setLoading(false));\n  // prevents the stale response\n  return () => controller.abort();\n}, [id]);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "What the data layer needs",
+      "In an effect"
+     ],
+     "rows": [
+      [
+       "loading and error state",
+       "two `useState` each"
+      ],
+      [
+       "race conditions",
+       "abort or a request id"
+      ],
+      [
+       "cancellation on unmount",
+       "cleanup"
+      ],
+      [
+       "caching",
+       "none"
+      ],
+      [
+       "deduplication",
+       "none"
+      ],
+      [
+       "retries",
+       "none"
+      ],
+      [
+       "refetch on focus",
+       "none"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Leaving out the abort in the cleanup: switch records quickly and the slowest response wins, so the screen shows the record you already left."
     }
    ]
   },
@@ -5614,10 +5775,74 @@
    "q": "What does TanStack Query give you that a manual fetch does not?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "It treats server data as a cache with a lifecycle instead of as component state. You declare a key and a fetch function; it deduplicates identical requests, caches the result, marks it stale after a time, refetches on focus, reconnect or mount, provides an AbortSignal that a query function can use for cancellation, retries failures, and gives you isLoading, isFetching, isError and data without any of that in your component. Mutations can invalidate the affected queries explicitly, which is the part people underestimate."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "It manages server state, which is a cache of data I do not own. Out of the box: caching by query key, deduplication of identical requests, background refetching with stale-while-revalidate, retries with backoff, loading and error states, refetch on focus and reconnect, pagination and infinite queries, mutations with invalidation and optimistic updates, garbage collection, and devtools."
+       ]
+      },
+      {
+       "label": "The idea behind it",
+       "lines": [
+        "Server data needs freshness rules, not a hand-managed copy in `useState`. The library decides when the copy is fresh, when to refetch, and when to drop it."
+       ]
+      },
+      {
+       "label": "What it does not do",
+       "lines": [
+        "Client state. A modal being open or a draft comment is not server data, and putting it in the query cache is a category error."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "const qc = useQueryClient();\n\nconst todos = useQuery({\n  queryKey: [\"todos\"],\n  queryFn: fetchTodos,\n  staleTime: 60_000,\n});\n\nconst add = useMutation({\n  mutationFn: createTodo,\n  onSuccess: () => qc.invalidateQueries({\n    queryKey: [\"todos\"],\n  }),\n});"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Manual fetch in an effect",
+      "TanStack Query"
+     ],
+     "rows": [
+      [
+       "cache",
+       "none",
+       "by query key"
+      ],
+      [
+       "deduplication",
+       "none",
+       "built in"
+      ],
+      [
+       "refetch on focus",
+       "write it",
+       "built in"
+      ],
+      [
+       "retries",
+       "write it",
+       "with backoff"
+      ],
+      [
+       "invalidation after a write",
+       "manual",
+       "`invalidateQueries`"
+      ],
+      [
+       "garbage collection",
+       "none",
+       "`gcTime`"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Keeping server rows in `useState` after fetching: the cache and the copy disagree after the first mutation, and nothing refetches."
     }
    ]
   },
@@ -5631,19 +5856,63 @@
    "q": "How do query keys drive caching, refetching and invalidation?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The query key is the identity of the data. Two components using the same key share one cache entry and one request. Changing the key, for example adding a filter, is a different entry, and going back to the old key can show its data immediately if the cache entry is still available. Invalidation matches by key prefix: invalidating stories hits stories, stories list and stories with filters, which is why keys are built as arrays from the most general to the most specific."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "The query key is the identity of a query and its dependency list. TanStack Query caches by the serialised key, so a different key is a different cache entry and fetches on its own. Every variable the `queryFn` uses has to be in the key, or two different requests share one entry."
+       ]
+      },
+      {
+       "label": "Hierarchy",
+       "lines": [
+        "Keys are arrays, and invalidation works by prefix. Invalidating `['todos']` marks every query that starts with it as stale and refetches the active ones, while `['todos', { status: 'done' }]` touches only that list."
+       ]
+      },
+      {
+       "label": "Why a key factory",
+       "lines": [
+        "String keys typed by hand drift. A small factory keeps every key in one place, and TypeScript checks the shape."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "useQuery({\n  queryKey: [\"stories\", { category, page }],\n  queryFn: () => getStories({ category, page }),\n});\nqueryClient.invalidateQueries({ queryKey: [\"stories\"] });",
-     "text": "Changing the category or page creates a different entry; invalidating the stories prefix matches both."
+     "type": "code",
+     "code": "useQuery({\n  queryKey: [\"todos\", { status, page }],\n  queryFn: () => fetchTodos({ status, page }),\n});\n\n// every todos query\nqc.invalidateQueries({ queryKey: [\"todos\"] });\n\n// one filtered list\nqc.invalidateQueries({\n  queryKey: [\"todos\", { status: \"done\" }],\n});\n\n// write straight into the cache\nqc.setQueryData([\"todo\", id], updated);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Key",
+      "What it means"
+     ],
+     "rows": [
+      [
+       "`['todos']`",
+       "every todos query"
+      ],
+      [
+       "`['todos', { page: 2 }]`",
+       "a different entry"
+      ],
+      [
+       "`['todo', id]`",
+       "one record"
+      ],
+      [
+       "prefix invalidation",
+       "all keys under it"
+      ],
+      [
+       "a missing variable",
+       "two requests, one entry"
+      ]
+     ]
     },
     {
      "type": "mistake",
-     "text": "Every changing input used by the fetch should be part of the key, not hidden only inside the fetch function."
+     "text": "Leaving a filter out of the key: page 1 and page 2 share a cache entry, so the list flickers between them."
     }
    ]
   },
@@ -5657,32 +5926,63 @@
    "q": "staleTime, gcTime and refetchOnWindowFocus: what is the difference?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "staleTime is how long data is considered fresh: fresh data usually avoids stale-triggered refetches. gcTime is how long an unused cache entry is kept before it is garbage collected, five minutes by default. refetchOnWindowFocus normally refetches stale data when the app becomes visible again; it can also be configured to always refetch. The defaults are staleTime 0 and refetch on focus, which surprises people: it means a cached result is immediately eligible for stale-triggered refetching, not that it polls continuously."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "`staleTime` is how long data counts as fresh: while it is fresh, no background refetch happens, and the default is zero, so data is stale the moment it arrives. `gcTime` is how long an unused entry stays in memory before it is collected, five minutes by default. `refetchOnWindowFocus` refetches stale queries when the tab regains focus, and it is on by default."
+       ]
+      },
+      {
+       "label": "How they interact",
+       "lines": [
+        "A query with a long `staleTime` shows cache without a request even on focus. A query with a long `gcTime` and no observers keeps its data, so going back to the screen is instant but not necessarily fresh."
+       ]
+      },
+      {
+       "label": "How I set them",
+       "lines": [
+        "Config that changes rarely gets a long `staleTime` and no focus refetch. A feed or a balance gets a short one and keeps the focus refetch."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
-     "rows": [
-      {
-       "term": "staleTime",
-       "text": "How long a result is considered fresh."
-      },
-      {
-       "term": "gcTime",
-       "text": "How long an unused query stays in the cache."
-      },
-      {
-       "term": "refetchOnWindowFocus",
-       "text": "Whether regaining visibility can trigger a refetch."
-      }
+     "type": "code",
+     "code": "useQuery({\n  queryKey: [\"config\"],\n  queryFn: fetchConfig,\n  // fresh for ten minutes\n  staleTime: 10 * 60_000,\n  // kept for thirty after unmount\n  gcTime: 30 * 60_000,\n  // no refetch when the tab returns\n  refetchOnWindowFocus: false,\n});"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Setting",
+      "Question it answers"
      ],
-     "roomy": true
+     "rows": [
+      [
+       "`staleTime`",
+       "how long before a refetch is allowed"
+      ],
+      [
+       "`gcTime`",
+       "how long unused data stays in memory"
+      ],
+      [
+       "`refetchOnWindowFocus`",
+       "refetch when the tab returns"
+      ],
+      [
+       "`refetchOnMount`",
+       "refetch when a component mounts"
+      ],
+      [
+       "defaults",
+       "`0`, `5 min`, `true`"
+      ]
+     ]
     },
     {
      "type": "mistake",
-     "text": "Stale data is still cached and can still be displayed. Stale does not mean removed."
+     "text": "Raising `gcTime` to stop refetches: it only keeps unused data in memory. Freshness is `staleTime`."
     }
    ]
   },
