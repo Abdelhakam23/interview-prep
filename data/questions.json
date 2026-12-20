@@ -2595,7 +2595,7 @@
 "blocks": [
 {
 "type": "p",
-"text": "I am Mahmoud, a frontend developer from Cairo. I graduated from Sadat City University in computers in 2024, then worked about six months as a frontend developer at a software company, building interfaces against real APIs, before my military service interrupted it. Since then I have shipped my own products: Hekaya, an Arabic story app with a React Native client and a Next.js and Node API, an e-commerce store, a portfolio builder, and a component library organised by site type. My stack is React, Next.js, TypeScript and Node, and I am looking for a frontend role where I can own features end to end."
+"text": "I am a frontend developer from Cairo. I graduated from Sadat City University in computers in 2024, then worked about six months as a frontend developer at a software company, building interfaces against real APIs, before my military service interrupted it. Since then I have shipped my own products: Hekaya, an Arabic story app with a React Native client and a Next.js and Node API, an e-commerce store, a portfolio builder, and a component library organised by site type. My stack is React, Next.js, TypeScript and Node, and I am looking for a frontend role where I can own features end to end."
 }
 ]
 },
