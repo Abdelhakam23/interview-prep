@@ -5016,16 +5016,63 @@
    "q": "How do you split a context so it does not re-render the whole tree?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Every component that reads a context re-renders when the provider's value changes, and an object literal in the value is a new object on every render, so that change happens every render. The fix is to split by how often things change: one context for the state, one for the actions that never change, so a component that only calls an action will no longer re-render because that state context changed.",
-      "Where that is still not enough, the honest answer is that context is not a store: a component that reads the list re-renders when the list changes, whatever you do. That is the point where a selector-based store, such as Zustand, earns its place. An external store can also use useSyncExternalStore with a selected snapshot."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Every consumer re-renders when the value changes, so I make the value change less often and make each consumer depend on less. The first move is splitting state and dispatch into two contexts: `dispatch` never changes, so a component that only dispatches never re-renders. Then I split by domain, theme and auth and cart in separate providers, and memoise each value."
+       ]
+      },
+      {
+       "label": "The subtler one",
+       "lines": [
+        "Keep the provider's children as a prop. If the provider builds its subtree inline, every provider render creates new element objects and the whole subtree re-renders regardless of context."
+       ]
+      },
+      {
+       "label": "When context stops being the tool",
+       "lines": [
+        "State that changes on every keystroke or every frame belongs in a store with selectors, or in local state. Context notifies every consumer, by design."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const StoriesContext = createContext<Story[]>([]);\nconst StoriesActionsContext = createContext<StoriesActions | null>(null);\n\nfunction StoriesProvider({ children }: { children: ReactNode }) {\n  const [stories, setStories] = useState<Story[]>([]);\n  const actions = useMemo<StoriesActions>(\n    () => ({ add: (story) => setStories((current) => [...current, story]) }),\n    [],\n  );\n  return (\n    <StoriesActionsContext.Provider value={actions}>\n      <StoriesContext.Provider value={stories}>{children}</StoriesContext.Provider>\n    </StoriesActionsContext.Provider>\n  );\n}",
-     "text": "The actions object is separate from the state, so state-only changes do not publish a new actions value."
+     "type": "code",
+     "code": "// children as a prop: a provider update does\n// not re-create the subtree\nfunction Provider({ children }) {\n  const [state, setState] = useState(init);\n  const value = useMemo(\n    () => ({ state, setState }), [state]);\n  return (\n    <Ctx.Provider value={value}>\n      {children}\n    </Ctx.Provider>\n  );\n}\n\n// state and dispatch split\nconst State = createContext(null);\nconst Dispatch = createContext(null);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Technique",
+      "What it saves"
+     ],
+     "rows": [
+      [
+       "split state and dispatch",
+       "dispatch-only components never re-render"
+      ],
+      [
+       "split by domain",
+       "a theme change leaves the cart alone"
+      ],
+      [
+       "memoise the value",
+       "no new object per render"
+      ],
+      [
+       "children as a prop",
+       "the subtree is not rebuilt"
+      ],
+      [
+       "store with selectors",
+       "consumers subscribe to one field"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Building the provider's children inline in its render: the subtree is recreated on every provider update, so splitting the context saves nothing."
     }
    ],
    "n": 71
@@ -5039,11 +5086,71 @@
    "q": "Which React 19 changes replace patterns you used to write by hand?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Function components can now receive ref as a prop, so new React 19 code usually does not need forwardRef. Context can be rendered as <Context value={...}> instead of <Context.Provider>. use(promise) and use(Context) read a promise or a context in render, which removes some Suspense plumbing and makes useContext optional. useActionState, form action and useFormStatus replace the manual pending and error state around a form, and useOptimistic replaces a hand-written optimistic update.",
-      "Also: a ref callback can return a cleanup function, which lets the callback release what it set up; supported title, meta and link metadata can be rendered from components and moved into head. What has not changed: error boundaries are still class components, data fetching and caching are still a framework's or a query library's job, and the older patterns keep working, so a mixed codebase is fine."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "React 19 turned several patterns I used to write by hand into built-ins. Form result and pending state collapsed into `useActionState` with `<form action>`; the spinner in a submit button became `useFormStatus`; manual optimistic updates and rollbacks became `useOptimistic`. `ref` became a normal prop, so `forwardRef` is no longer needed in new code, and `<Context value>` replaces `<Context.Provider value>`."
+       ]
+      },
+      {
+       "label": "Data and metadata",
+       "lines": [
+        "`use(promise)` suspends until a promise resolves, inside a `Suspense` boundary, and `use(context)` can be called conditionally. `<title>`, `<meta>` and `<link>` render anywhere and are hoisted to the head, which removes the head library for most apps."
+       ]
+      },
+      {
+       "label": "What is still mine",
+       "lines": [
+        "Where the data comes from, error handling, and whether an optimistic update is honest. The new APIs remove bookkeeping, not judgement."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "function Comments({ commentsPromise }) {\n  // suspends until the promise resolves\n  const comments = use(commentsPromise);\n  return comments.map((c) => (\n    <p key={c.id}>{c.text}</p>\n  ));\n}\n\n<Suspense fallback={<Skeleton />}>\n  <Comments commentsPromise={load()} />\n</Suspense>"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Hand-written pattern",
+      "React 19"
+     ],
+     "rows": [
+      [
+       "pending and error state plus `onSubmit`",
+       "`useActionState`"
+      ],
+      [
+       "a spinner in the submit button",
+       "`useFormStatus`"
+      ],
+      [
+       "manual optimistic state",
+       "`useOptimistic`"
+      ],
+      [
+       "`forwardRef` wrapper",
+       "`ref` as a prop"
+      ],
+      [
+       "`<Context.Provider value>`",
+       "`<Context value>`"
+      ],
+      [
+       "`react-helmet`",
+       "`<title>`, `<meta>` in components"
+      ],
+      [
+       "`useMemo` everywhere",
+       "React Compiler, opt-in"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Upgrading to React 19 and keeping `forwardRef` wrappers everywhere: they still work, but new components pay for a layer that no longer exists."
     }
    ],
    "n": 72
@@ -5058,11 +5165,67 @@
    "q": "When is local state enough, and when does an app actually need a store?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Local state is enough when one component and its children own the value and nothing else reads it. A store earns its place when several unrelated parts of the tree need the same state, when it needs to be logged or inspected, or when the update",
-      "rules are complex enough to deserve a reducer with tests. Server data is a separate question: that belongs in a data library, not in a client store."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I start with local state and move it up only when there is a concrete pain. `useState` or `useReducer` is enough while one component or a small subtree uses the data. Lifting state, composition, or a feature-scoped context covers the next step. A store earns its place when many distant parts read and write the same client state, when updates arrive from many sources, or when I need an action log and time travel."
+       ]
+      },
+      {
+       "label": "The category that gets confused",
+       "lines": [
+        "Server data is not client state. It belongs in a server cache such as TanStack Query, which handles caching, refetching and staleness. Putting fetched rows into a store means re-implementing all of that by hand."
+       ]
+      },
+      {
+       "label": "What a store costs",
+       "lines": [
+        "A dependency, a second source of truth, and a place for state to outlive the screen that owned it."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// one component: local state\nconst [open, setOpen] = useState(false);\n\n// a parent and its children: lift it\n<Filters\n  value={filters} onChange={setFilters} />\n\n// one feature: a scoped provider\n<CartProvider><CartPage /></CartProvider>\n\n// distant readers, many writers: a store\nconst count =\n  useStore((s) => s.cart.items.length);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Scope",
+      "Where the state goes"
+     ],
+     "rows": [
+      [
+       "one component",
+       "`useState`"
+      ],
+      [
+       "parent and children",
+       "lift it, pass props"
+      ],
+      [
+       "one feature",
+       "a provider at the feature root"
+      ],
+      [
+       "shareable filters",
+       "the URL"
+      ],
+      [
+       "many distant readers",
+       "a store"
+      ],
+      [
+       "data from the server",
+       "a server cache, not a store"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Copying fetched server data into a store: two sources of truth, and every refetch has to remember to update both."
     }
    ]
   },
@@ -5076,32 +5239,63 @@
    "q": "Explain Redux data flow: action, reducer, store, selector. Why immutability?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The UI dispatches an action, a plain object describing what happened. A reducer takes the current state and the action and returns a new state. The store holds that state and notifies subscribers. Components read through selectors. A subscription can skip a store-driven render when its selected value has not changed.",
-      "Immutability is what makes change detection cheap: changing a slice creates a new reference, so the subscriber can look for a changed reference rather than walking the whole object, time travel works because every state is a snapshot, and nothing mutates behind React's back."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Redux is a one-way loop. The UI dispatches an action, a plain object describing what happened. The store passes the current state and the action to a reducer, a pure function that returns the next state. The store saves it and notifies subscribers, and components read what they need through selectors."
+       ]
+      },
+      {
+       "label": "Why immutability",
+       "lines": [
+        "Redux and React both detect change by comparing references. Mutate the state in place and the reference is the same, so the change is invisible: no re-render, and time-travel debugging shows the same object at every step. Return a new object instead."
+       ]
+      },
+      {
+       "label": "What a selector is",
+       "lines": [
+        "A function from state to the piece a component needs. Keeping selectors outside the component means the same derivation is used everywhere and can be memoised."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "// action: a plain object\n{ type: \"cart/added\", payload: { id: 7 } }\n\n// reducer: pure, returns a new state\nfunction cart(state = { items: [] }, action) {\n  switch (action.type) {\n    case \"cart/added\":\n      return {\n        ...state,\n        items: [...state.items, action.payload],\n      };\n    default:\n      return state;\n  }\n}\n\n// selector: what the component needs\nconst selectCount = (state) =>\n  state.cart.items.length;\nconst count = useSelector(selectCount);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Piece",
+      "What it does"
+     ],
      "rows": [
-      {
-       "term": "Action",
-       "text": "Describes what happened."
-      },
-      {
-       "term": "Reducer",
-       "text": "Computes the next state from the previous state and action."
-      },
-      {
-       "term": "Store",
-       "text": "Holds the current state and notifies subscribers."
-      },
-      {
-       "term": "Selector",
-       "text": "Reads or derives the data a component needs."
-      }
+      [
+       "action",
+       "describes what happened"
+      ],
+      [
+       "reducer",
+       "`(state, action) => newState`, pure"
+      ],
+      [
+       "store",
+       "holds state, runs reducers, notifies"
+      ],
+      [
+       "selector",
+       "picks or derives from state"
+      ],
+      [
+       "dispatch",
+       "the only way to change state"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Pushing into `state.items` inside a reducer: the reference does not change, so nothing re-renders and DevTools shows one state for every step."
     }
    ]
   },
@@ -5115,15 +5309,74 @@
    "q": "Why Redux Toolkit instead of hand-written Redux?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "RTK removes the boilerplate that made Redux painful: createSlice writes the action creators and reducers from one object, Immer lets you write mutations that produce immutable updates, the store is configured with sane defaults including thunk and DevTools, and TypeScript types come from the slice instead of being written by hand. It also ships RTK Query for server data."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Redux Toolkit is the official way to write Redux now, and it removes both the boilerplate and the usual mistakes. `configureStore` sets up DevTools and the default middleware, `createSlice` generates the action creators and the reducer together, and Immer lets me write updates that look like mutations and become immutable ones."
+       ]
+      },
+      {
+       "label": "What it replaces",
+       "lines": [
+        "Action type constants, action creators, switch statements across files, and the spread-everything updates that were easy to get wrong."
+       ]
+      },
+      {
+       "label": "Async",
+       "lines": [
+        "`createAsyncThunk` for one-off requests, and RTK Query when the app is mostly server data with caching and invalidation."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const favouritesSlice = createSlice({\n  name: \"favourites\",\n  initialState: [] as string[],\n  reducers: {\n    toggled(state, action: PayloadAction<string>) {\n      const index = state.indexOf(action.payload);\n      if (index === -1) state.push(action.payload);\n      else state.splice(index, 1);\n    },\n  },\n});",
-     "text": "Immer translates the update syntax inside createSlice into a new immutable state."
+     "type": "code",
+     "code": "import { configureStore, createSlice }\n  from \"@reduxjs/toolkit\";\n\nconst cartSlice = createSlice({\n  name: \"cart\",\n  initialState: { items: [] },\n  reducers: {\n    added(state, action) {\n      // Immer turns this into a new state\n      state.items.push(action.payload);\n    },\n    removed(state, action) {\n      state.items = state.items.filter(\n        (i) => i.id !== action.payload);\n    },\n  },\n});\n\nexport const { added, removed } =\n  cartSlice.actions;\n\nconst store = configureStore({\n  reducer: { cart: cartSlice.reducer },\n});"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Hand-written Redux",
+      "Redux Toolkit"
+     ],
+     "rows": [
+      [
+       "Action types",
+       "constants by hand",
+       "generated by `createSlice`"
+      ],
+      [
+       "Action creators",
+       "written by hand",
+       "generated"
+      ],
+      [
+       "Updates",
+       "spread every level",
+       "Immer, written as mutations"
+      ],
+      [
+       "Store setup",
+       "middleware by hand",
+       "`configureStore`"
+      ],
+      [
+       "DevTools",
+       "add by hand",
+       "on by default"
+      ],
+      [
+       "Async",
+       "thunk by hand",
+       "`createAsyncThunk`, RTK Query"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Mutating state outside a slice, in a plain reducer: Immer only applies inside `createSlice`, so the mutation goes through unnoticed."
     }
    ]
   },
@@ -5137,28 +5390,67 @@
    "q": "Redux, Zustand or context: how do you choose for a new project?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Redux when the app is large, many teams touch it, you want strict structure, DevTools and time travel, or you already have RTK Query in the stack. Zustand when the state is small to medium and you want a store without ceremony: one file, selectors, no provider. Context when the value is genuinely static or low-frequency, like a theme or the current user, and when the subtree is limited.",
-      "The wrong answer is picking a store because it is popular. The right question is how many consumers, how often it changes, and who owns it."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "First I ask what the state is. Data from the server goes to TanStack Query, and anything shareable goes to the URL. Then, for client state: context for values that rarely change, such as theme and the signed-in user. Zustand for most apps, because it is tiny, needs no provider and re-renders only the components that select a field. Redux Toolkit when a large team needs strict conventions, middleware and time travel."
+       ]
+      },
+      {
+       "label": "How I decide",
+       "lines": [
+        "Pick the least machinery that solves the problem, and move up only when a concrete pain appears. Migrating from Zustand to Redux later is cheaper than carrying Redux conventions nothing needed."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Choosing by popularity. The tool has to match the shape of the state and the size of the team, not the front page of a job board."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "// context: rarely changes\nconst ThemeContext = createContext(\"light\");\n\n// Zustand: selectors, no provider\nconst useCart = createStore((set) => ({\n  items: [],\n  add: (item) => set((s) => ({\n    items: [...s.items, item],\n  })),\n}));\nconst count = useCart((s) => s.items.length);\n\n// Redux Toolkit: conventions and DevTools\nconst store = configureStore({\n  reducer: { cart: cartReducer },\n});"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Situation",
+      "Choice"
+     ],
      "rows": [
-      {
-       "term": "Redux Toolkit",
-       "text": "Use for shared state that benefits from agreed update patterns and debugging tools."
-      },
-      {
-       "term": "Zustand",
-       "text": "Use for a small store API and selector-based subscriptions."
-      },
-      {
-       "term": "Context",
-       "text": "Use to pass a scoped value through the tree without threading it through props."
-      }
+      [
+       "theme, locale, current user",
+       "context"
+      ],
+      [
+       "most app state",
+       "Zustand"
+      ],
+      [
+       "large team, strict conventions",
+       "Redux Toolkit"
+      ],
+      [
+       "server data",
+       "TanStack Query"
+      ],
+      [
+       "filters, tabs, page",
+       "the URL"
+      ],
+      [
+       "one screen's state",
+       "local state"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Reaching for Redux on a small app because it is the known tool: the boilerplate outlives the problem it was meant to solve."
     }
    ]
   },
