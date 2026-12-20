@@ -62,17 +62,28 @@
     const line = document.createElement("div");
     line.className = "chat-msg " + kind;
     if (kind.startsWith("bot")) {
+      const inline = (value) => {
+        value.replace(/^#{1,6}\s+/gm, "").split(/(\*\*[^*]+\*\*)/g).forEach((piece) => {
+          if (/^\*\*[^*]+\*\*$/.test(piece)) {
+            const strong = document.createElement("strong");
+            strong.textContent = piece.slice(2, -2);
+            line.appendChild(strong);
+          } else if (piece) {
+            line.appendChild(document.createTextNode(piece));
+          }
+        });
+      };
       const fence = /```[a-zA-Z0-9]*\n?([\s\S]*?)```/g;
       let at = 0;
       let match;
       while ((match = fence.exec(text))) {
-        if (match.index > at) line.appendChild(document.createTextNode(text.slice(at, match.index)));
+        if (match.index > at) inline(text.slice(at, match.index));
         const pre = document.createElement("pre");
         pre.textContent = match[1].replace(/\n$/, "");
         line.appendChild(pre);
         at = match.index + match[0].length;
       }
-      if (at < text.length) line.appendChild(document.createTextNode(text.slice(at)));
+      if (at < text.length) inline(text.slice(at));
     } else {
       line.textContent = text;
     }
