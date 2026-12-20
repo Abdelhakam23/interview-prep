@@ -64,19 +64,19 @@
 "q": "Walk me through what happens when the browser runs a piece of JavaScript: engine, call stack, event loop, queues.",
 "blocks": [
 {
-"type": "p",
-"text": "I think of the call stack as the list of functions the JavaScript engine is running right now. The engine runs my synchronous code first, one line at a time. If I start a timer or a network request, the browser handles it while my code keeps running."
+"type": "lines",
+"lines": [
+"I start with the call stack.",
+"That's where the engine runs my code.",
+"I let the browser handle timers.",
+"My code keeps going in the meantime.",
+"When my code finishes, microtasks run.",
+"Then the event loop picks the next task."
+]
 },
 {
-"type": "p",
-"text": "The event loop decides what can run next once the current code finishes. It runs any waiting microtasks before picking up the next task. That also gives the browser a chance to repaint before it runs more JavaScript."
-},
-{
-"type": "code",
-"code": "console.log(\"start\");\nsetTimeout(() => console.log(\"timer\"), 0);\nPromise.resolve().then(() => {\n  console.log(\"promise\");\n});\nconsole.log(\"end\");\n\n// Output: start, end, promise, timer"
-},
-{
-"type": "p",
+"type": "example",
+"code": "console.log(\"start\");\nsetTimeout(() => console.log(\"timer\"), 0);\nPromise.resolve().then(() => {\n  console.log(\"promise\");\n});\nconsole.log(\"end\");\n\n// Output: start, end, promise, timer",
 "text": "Start and end log right away; the promise callback runs before the timer because microtasks go first."
 },
 {
@@ -93,8 +93,8 @@
 ]
 },
 {
-"type": "p",
-"text": "Common mistake: A zero-delay timer does not run immediately. It still waits for the current code and any queued microtasks to finish."
+"type": "mistake",
+"text": "A zero-delay timer does not run immediately. It still waits for the current code and any queued microtasks to finish."
 },
 {
 "type": "figure",
