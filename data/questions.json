@@ -66,12 +66,8 @@
 {
 "type": "lines",
 "lines": [
-"I start with the call stack.",
-"That's where the engine runs my code.",
-"I let the browser handle timers.",
-"My code keeps going in the meantime.",
-"When my code finishes, microtasks run.",
-"Then the event loop picks the next task."
+"The call stack runs one function at a time. A timer or a network request doesn't block it, the browser handles that in the background. When the current code finishes, the event loop clears every waiting microtask, then it takes the next task.",
+"A promise callback is a microtask. A setTimeout callback, a click handler, or a network response is a task (macrotask). Because microtasks go first, a promise callback always runs before a setTimeout, even with zero delay."
 ]
 },
 {
