@@ -67,7 +67,7 @@
 "type": "lines",
 "lines": [
 "The call stack runs one function at a time. A timer or a network request doesn't block it, the browser handles that in the background. When the current code finishes, the event loop clears every waiting microtask, then it takes the next task.",
-"A promise callback is a microtask. A setTimeout callback, a click handler, or a network response is a task (macrotask). Because microtasks go first, a promise callback always runs before a setTimeout, even with zero delay."
+"A promise callback is a microtask. A setTimeout callback, a click handler, or a network response is a task (macrotask). The event loop empties the microtask queue before the next task, so a promise callback that's already queued runs before a setTimeout, even with zero delay. If the promise resolves later, after the timer's task has run, the timer callback comes first."
 ]
 },
 {
