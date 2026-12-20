@@ -2595,7 +2595,7 @@
 "blocks": [
 {
 "type": "p",
-"text": "I am a frontend developer from Cairo. I graduated from Sadat City University in computers in 2024, then worked about six months as a frontend developer at a software company, building interfaces against real APIs, before my military service interrupted it. Since then I have shipped my own products: Hekaya, an Arabic story app with a React Native client and a Next.js and Node API, an e-commerce store, a portfolio builder, and a component library organised by site type. My stack is React, Next.js, TypeScript and Node, and I am looking for a frontend role where I can own features end to end."
+"text": "I am a frontend developer. I studied computer science, spent my first months in a software company building interfaces against real APIs, and since then I have shipped products of my own: a mobile app with a React Native client and a Next.js and Node API, an e-commerce store, a portfolio builder, and a component library organised by site type. My stack is React, Next.js, TypeScript and Node, and I am looking for a frontend role where I can own features end to end."
 }
 ]
 },
@@ -2608,11 +2608,11 @@
 "Q1",
 "D5"
 ],
-"q": "Why NIX, and why this role?",
+"q": "Why this company, and why this role?",
 "blocks": [
 {
 "type": "p",
-"text": "Because NIX builds real products for international clients across healthcare, education, real estate and automation, and that is the kind of work where frontend decisions matter for years rather than weeks. The structured path from middle to senior with mentoring is the part I want: I have been teaching myself in public for a year and I want the review culture that comes with a team. And this role asks for exactly the stack I work in every day, React, TypeScript and Next.js, plus the testing and accessibility discipline I want to be held to."
+"text": "Because a company like this builds real products for international clients across healthcare, education, real estate and automation, and that is the kind of work where frontend decisions matter for years rather than weeks. The structured path from middle to senior with mentoring is the part I want: I want the review culture that comes with a team, not only my own judgement. And this role asks for exactly the stack I work in every day, React, TypeScript and Next.js, plus the testing and accessibility discipline I want to be held to."
 }
 ]
 },
@@ -2632,7 +2632,7 @@
 },
 {
 "type": "p",
-"text": "One from your own record that fits: on the Hekaya Android build the app flashed white on a cold start before the first screen appeared. The measurement was simple: the built APK had no native splash resources at all. The cause was that the project still used the old splash key in app.json, which current Expo ignores unless the splash-screen plugin is configured, so there was no native splash and the phone showed a blank window. The fix was to configure the plugin, rebuild, and check the splash drawable inside the APK rather than trusting the config. The result is a cold start that goes from the splash straight to the first screen. The part they remember is that you checked the artefact instead of the setting."
+"text": "One story that fits: on a React Native app I was shipping, the app flashed white on a cold start before the first screen appeared. The measurement was simple: the built APK had no native splash resources at all. The cause was that the project still used the old splash key in app.json, which current Expo ignores unless the splash-screen plugin is configured, so there was no native splash and the phone showed a blank window. The fix was to configure the plugin, rebuild, and check the splash drawable inside the APK rather than trusting the config. The result is a cold start that goes from the splash straight to the first screen. The part they remember is that you checked the artefact instead of the setting."
 }
 ]
 },
@@ -2653,7 +2653,7 @@
 },
 {
 "type": "p",
-"text": "Fill it from your own record, and keep it small and real: a scope disagreement with a client on freelance work, a review comment you pushed back on and then accepted, or a choice between two libraries where you were outvoted. Say what the other person's argument was in one sentence before you say yours, because that is the part interviewers listen for. Then say what actually happened, including if you were the one who changed position."
+"text": "Fill it from your own record, and keep it small and real: a scope disagreement on a client project, a review comment you pushed back on and then accepted, or a choice between two libraries where you were outvoted. Say what the other person's argument was in one sentence before you say yours, because that is the part interviewers listen for. Then say what actually happened, including if you were the one who changed position."
 }
 ]
 },
@@ -2684,7 +2684,7 @@
 "blocks": [
 {
 "type": "p",
-"text": "By building the smallest real thing in it and reading the official docs, not by watching a course end to end. I read the getting-started guide, then rebuild one screen I already understand in the new stack, which gives me a reference point for every concept. Then I read an existing codebase in that stack and copy its patterns. That is how I moved from Flutter to React Native when I built the Hekaya app, and how I picked up the App Router for the portfolio site."
+"text": "By building the smallest real thing in it and reading the official docs, not by watching a course end to end. I read the getting-started guide, then rebuild one screen I already understand in the new stack, which gives me a reference point for every concept. Then I read an existing codebase in that stack and copy its patterns. That is how I moved from one mobile framework to another on an app I was building, and how I picked up a file-based router in a framework I already knew."
 }
 ]
 },
