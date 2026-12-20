@@ -6,12 +6,24 @@ const COOKIE = "pg_session";
 const ORIGIN = /^https:\/\/([a-z0-9-]+\.)?react-interview-prep\.pages\.dev$/;
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+const LIMITS = {
+  loginIp: { max: 12, window: 600 },
+  loginEmail: { max: 6, window: 600 },
+  signupIp: { max: 6, window: 3600 },
+  signupEmail: { max: 3, window: 3600 },
+  resendIp: { max: 6, window: 3600 },
+  resendEmail: { max: 3, window: 3600 },
+};
 
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), {
     status,
     headers: Object.assign({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }, headers),
   });
+
+const tooMany = () => json({ error: "Too many tries just now. Wait a few minutes and try again." }, 429);
 
 const DDL = [
   "CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, hash TEXT NOT NULL, salt TEXT NOT NULL, created_at INTEGER NOT NULL)",
@@ -98,6 +110,43 @@ async function sendVerify(request, env, userId, email) {
   return !!result.sent;
 }
 
+const key = (name) => new Request("https://limit.internal/auth/" + encodeURIComponent(name));
+
+async function used(name) {
+  const hit = await caches.default.match(key(name));
+  return hit ? Number(await hit.text()) || 0 : 0;
+}
+
+async function count(name, rule) {
+  const total = await used(name);
+  await caches.default.put(key(name), new Response(String(total + 1), { headers: { "cache-control": `max-age=${rule.window}` } }));
+}
+
+async function over(name, rule) {
+  return (await used(name)) >= rule.max;
+}
+
+async function clear(name) {
+  await caches.default.delete(key(name));
+}
+
+async function human(request, env, token) {
+  if (!env.TURNSTILE_SECRET) return true;
+  if (!token) return false;
+  const body = new FormData();
+  body.append("secret", env.TURNSTILE_SECRET);
+  body.append("response", String(token));
+  const ip = request.headers.get("cf-connecting-ip");
+  if (ip) body.append("remoteip", ip);
+  try {
+    const response = await fetch(TURNSTILE, { method: "POST", body });
+    const data = await response.json();
+    return !!data.success;
+  } catch (error) {
+    return false;
+  }
+}
+
 export async function onRequestGet({ request, env }) {
   if (!(await db(env))) return json({ error: "Accounts are not set up yet." }, 503);
   const user = await current(request, env);
@@ -125,11 +174,16 @@ export async function onRequestPost({ request, env }) {
 
   const email = String(body.email || "").trim().toLowerCase();
   const password = String(body.password || "");
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
   if (!EMAIL.test(email) || email.length > 120) return json({ error: "Enter a valid email." }, 400);
-  if (password.length < 8) return json({ error: "The password needs at least 8 characters." }, 400);
-  if (password.length > 200) return json({ error: "That password is too long." }, 400);
 
   if (body.action === "signup") {
+    if (password.length < 8) return json({ error: "The password needs at least 8 characters." }, 400);
+    if (password.length > 200) return json({ error: "That password is too long." }, 400);
+    if ((await over("signup:ip:" + ip, LIMITS.signupIp)) || (await over("signup:email:" + email, LIMITS.signupEmail))) return tooMany();
+    await count("signup:ip:" + ip, LIMITS.signupIp);
+    await count("signup:email:" + email, LIMITS.signupEmail);
+    if (!(await human(request, env, body.token))) return json({ error: "Finish the quick check and try again." }, 403);
     const exists = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
     if (exists) return json({ error: "That email already has an account." }, 409);
     const salt = random(16);
@@ -143,17 +197,29 @@ export async function onRequestPost({ request, env }) {
   }
 
   if (body.action === "resend") {
+    if ((await over("resend:ip:" + ip, LIMITS.resendIp)) || (await over("resend:email:" + email, LIMITS.resendEmail))) return tooMany();
+    await count("resend:ip:" + ip, LIMITS.resendIp);
+    await count("resend:email:" + email, LIMITS.resendEmail);
     const user = await env.DB.prepare("SELECT id, email, verified FROM users WHERE email = ?").bind(email).first();
-    if (user && !user.verified) await sendVerify(request, env, user.id, user.email);
-    return json({ ok: true });
+    if (!user || user.verified) return json({ ok: true, sent: true });
+    const mailed = await sendVerify(request, env, user.id, user.email);
+    return json({ ok: true, sent: mailed });
   }
 
   if (body.action === "login") {
+    if (!password) return json({ error: "That email and password do not match." }, 401);
+    if ((await over("login:ip:" + ip, LIMITS.loginIp)) || (await over("login:email:" + email, LIMITS.loginEmail))) return tooMany();
     const user = await env.DB.prepare("SELECT id, email, hash, salt, verified FROM users WHERE email = ?").bind(email).first();
-    const wrong = json({ error: "That email and password do not match." }, 401);
-    if (!user) return wrong;
+    const wrong = async () => {
+      await count("login:ip:" + ip, LIMITS.loginIp);
+      await count("login:email:" + email, LIMITS.loginEmail);
+      return json({ error: "That email and password do not match." }, 401);
+    };
+    if (!user) return await wrong();
     const hash = await digest(password, user.salt);
-    if (hash !== user.hash) return wrong;
+    if (hash !== user.hash) return await wrong();
+    await clear("login:ip:" + ip);
+    await clear("login:email:" + email);
     const cookie = await session(env, user.id, request);
     return json({ email: user.email, verified: !!user.verified }, 200, { "set-cookie": cookie });
   }
