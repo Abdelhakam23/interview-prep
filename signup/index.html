@@ -76,6 +76,7 @@
             <input id="password" type="password" autocomplete="new-password" required minlength="8" />
           </label>
           <p class="auth-error" id="error" role="alert"></p>
+          <div class="auth-turnstile" id="turnstile" hidden></div>
           <button class="auth-submit" type="submit" id="submit">Create account</button>
           <p class="auth-alt">Already have an account? <a href="/login/" id="alt">Sign in</a></p>
         </form>
@@ -107,7 +108,29 @@
 <script type="module">
 import { authenticate, me, resendVerification } from "/assets/account.js";
 
-const next = new URLSearchParams(location.search).get("next") || "/playground/";
+const TURNSTILE_SITE_KEY = "0x4AAAAAAG4_GaCYFJ4Togp2";
+let turnstileOn = false;
+try {
+  const response = await fetch("/api/config");
+  turnstileOn = !!(await response.json()).turnstile;
+} catch (problem) {}
+if (turnstileOn) {
+  const widget = document.getElementById("turnstile");
+  widget.hidden = false;
+  const script = document.createElement("script");
+  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  script.async = true;
+  script.onload = () => window.turnstile.render(widget, { sitekey: TURNSTILE_SITE_KEY, theme: "auto" });
+  document.head.appendChild(script);
+}
+
+function safeNext(value) {
+  const path = String(value || "");
+  if (path.startsWith("/") && !path.startsWith("//")) return path;
+  return "/playground/";
+}
+
+const next = safeNext(new URLSearchParams(location.search).get("next"));
 const form = document.getElementById("form");
 const submit = document.getElementById("submit");
 const error = document.getElementById("error");
@@ -119,9 +142,9 @@ const note = document.getElementById("resend-note");
 document.getElementById("resend").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   button.disabled = true;
-  await resendVerification(document.getElementById("done-mail").textContent);
+  const result = await resendVerification(document.getElementById("done-mail").textContent);
   note.hidden = false;
-  note.textContent = "Link sent. Give it a minute to arrive.";
+  note.textContent = result.ok && result.sent ? "Link sent. Give it a minute to arrive." : result.error || "We could not send the message just now. Try again in a minute.";
   button.disabled = false;
 });
 
@@ -147,7 +170,8 @@ form.addEventListener("submit", async (event) => {
   submit.disabled = true;
   error.textContent = "";
   try {
-    const data = await authenticate("signup", document.getElementById("email").value, document.getElementById("password").value);
+    const token = turnstileOn && window.turnstile ? window.turnstile.getResponse() : "";
+    const data = await authenticate("signup", document.getElementById("email").value, document.getElementById("password").value, token);
     form.hidden = true;
     document.querySelector(".auth-main-in").classList.add("is-done");
     document.getElementById("done").hidden = false;

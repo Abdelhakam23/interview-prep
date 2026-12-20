@@ -99,7 +99,13 @@
 <script type="module">
 import { authenticate, me, resendVerification } from "/assets/account.js";
 
-const next = new URLSearchParams(location.search).get("next") || "/playground/";
+function safeNext(value) {
+  const path = String(value || "");
+  if (path.startsWith("/") && !path.startsWith("//")) return path;
+  return "/playground/";
+}
+
+const next = safeNext(new URLSearchParams(location.search).get("next"));
 const form = document.getElementById("form");
 const submit = document.getElementById("submit");
 const error = document.getElementById("error");
@@ -145,9 +151,9 @@ if (await me()) location.replace(next);
 document.getElementById("resend").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   button.disabled = true;
-  await resendVerification(document.getElementById("pending-mail").textContent);
+  const result = await resendVerification(document.getElementById("pending-mail").textContent);
   note.hidden = false;
-  note.textContent = "Link sent. Give it a minute to arrive.";
+  note.textContent = result.ok && result.sent ? "Link sent. Give it a minute to arrive." : result.error || "We could not send the message just now. Try again in a minute.";
   button.disabled = false;
 });
 

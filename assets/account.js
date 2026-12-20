@@ -5,11 +5,11 @@ export async function me() {
   return data.email || null;
 }
 
-export async function authenticate(action, email, password) {
+export async function authenticate(action, email, password, token) {
   const response = await fetch("/api/auth", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action: action, email: email, password: password })
+    body: JSON.stringify({ action: action, email: email, password: password, token: token || "" })
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Something went wrong.");
@@ -22,7 +22,9 @@ export async function resendVerification(email) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ action: "resend", email: email })
   });
-  return response.ok;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) return { ok: false, sent: false, error: data.error || "Something went wrong." };
+  return { ok: true, sent: data.sent !== false };
 }
 
 export async function signOut() {
