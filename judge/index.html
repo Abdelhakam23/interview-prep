@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Judge trial — Interview Prep</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="../assets/style.css" />
+<link rel="stylesheet" href="judge.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="Interview Prep, home">
+      <span class="brand-mark" aria-hidden="true">ip</span>
+      <span class="brand-name">Interview&nbsp;Prep</span>
+    </a>
+    <nav class="topnav" aria-label="Sections">
+      <a href="/questions/">Questions</a>
+      <a href="/questions/#/coding">Coding</a>
+      <a href="/playground/">Playground</a>
+    </nav>
+  </div>
+</header>
+
+<main class="jd" id="main">
+  <div class="jd-head">
+    <h1>Server-side judge</h1>
+    <p>Trial build. Your code leaves the browser, runs on the server against hidden tests, and only the verdict comes back.</p>
+  </div>
+
+  <div class="jd-bar">
+    <label class="jd-field">Task
+      <select id="task">
+        <option value="palindrome">1. Palindrome</option>
+        <option value="two-sum">4. Two sum</option>
+        <option value="debounce">13. Debounce</option>
+        <option value="emitter">24. Event emitter</option>
+      </select>
+    </label>
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" class="seg-btn is-on" data-lang="js">JavaScript</button>
+      <button type="button" class="seg-btn" data-lang="ts">TypeScript</button>
+    </div>
+    <label class="jd-check"><input type="checkbox" id="direct" /> Send TypeScript to the runner</label>
+    <div class="jd-actions">
+      <button type="button" class="btn-quiet" id="correct">Load correct</button>
+      <button type="button" class="btn-quiet" id="wrong">Load wrong</button>
+      <button type="button" class="btn-quiet" id="slow">Load slow</button>
+      <button type="button" class="btn-run" id="submit">Submit</button>
+    </div>
+  </div>
+
+  <p class="jd-task" id="task-line"></p>
+
+  <div class="jd-grid">
+    <div class="jd-work">
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your code"></textarea>
+    </div>
+    <aside class="jd-side">
+      <div class="jd-verdict" id="verdict" data-state="idle">
+        <span class="jd-verdict-label" id="verdict-label">Ready</span>
+        <span class="jd-verdict-msg" id="verdict-msg">Write a solution, then submit.</span>
+        <span class="jd-verdict-ms" id="verdict-ms"></span>
+      </div>
+      <h2 class="jd-side-title">Runs</h2>
+      <ol class="jd-runs" id="runs"></ol>
+    </aside>
+  </div>
+</main>
+
+<footer class="foot" id="site-footer"></footer>
+<script src="/assets/footer.js" defer></script>
+<script type="module" src="judge.js"></script>
+</body>
+</html>
