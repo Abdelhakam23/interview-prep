@@ -256,7 +256,8 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .study-parts{border:1px solid var(--rule);border-radius:12px;background:var(--surface);padding:14px 16px;min-width:0}
 .study-part+.study-part{margin-top:15px}
 .study-part h4{margin:0 0 6px;font-family:var(--sans);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);font-weight:600;line-height:1.4}
-.study-part p{line-height:1.5;margin:0 0 5px}
+.study-part p{line-height:1.55;margin:0 0 5px}
+.study-part p+p{margin-top:11px}
 .study-part p:last-child{margin-bottom:0}
 .study-part .answer-terms{margin:2px 0 0;max-width:none;padding:0}
 .study-part .answer-terms>div:first-child{border-top:none}
@@ -652,3 +653,6 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
   .code::after{content:"";position:absolute;top:41px;right:0;bottom:0;width:16px;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,0),var(--code-bg))}
   .study-answer{padding-bottom:52px}
 }
+
+/* MOBILE-CODE */
+@media(max-width:640px){.code pre{padding:13px 12px 15px}.code code{font-size:11.5px;line-height:1.85}}

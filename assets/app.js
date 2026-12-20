@@ -37,21 +37,26 @@ const state = {
 };
 
 const paras = (text) => {
-  const t = String(text).trim();
-  if (t.length <= 260) return [t];
+  const t = String(text).replace(/\s+/g, " ").trim();
+  if (!t) return [""];
   const sentences = t.match(/[^.!?]+[.!?]+["')\]]?\s*|[^.!?]+$/g) || [t];
   const out = [];
   let cur = "";
+  let count = 0;
   for (const sentence of sentences) {
-    cur += sentence;
-    const stops = (cur.match(/[.!?]/g) || []).length;
-    if (stops >= 2 && cur.trim().length >= 120) {
-      out.push(cur.trim());
-      cur = "";
+    const sentenceText = sentence.trim();
+    const next = cur ? `${cur} ${sentenceText}` : sentenceText;
+    if (cur && (count >= 2 || next.length > 200)) {
+      out.push(cur);
+      cur = sentenceText;
+      count = 1;
+    } else {
+      cur = next;
+      count += 1;
     }
   }
-  if (cur.trim()) out.push(cur.trim());
-  return out.length ? out : [t];
+  if (cur) out.push(cur);
+  return out;
 };
 
 const esc = (s) =>
