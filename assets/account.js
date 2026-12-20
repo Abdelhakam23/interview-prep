@@ -13,7 +13,16 @@ export async function authenticate(action, email, password) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Something went wrong.");
-  return data.email;
+  return data;
+}
+
+export async function resendVerification(email) {
+  const response = await fetch("/api/auth", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "resend", email: email })
+  });
+  return response.ok;
 }
 
 export async function signOut() {
@@ -61,7 +70,7 @@ export function setupAuth(onSignedIn) {
       const signed = await authenticate(mode, email.value, password.value);
       dialog.close();
       password.value = "";
-      await onSignedIn(signed);
+      await onSignedIn(signed.email);
     } catch (problem) {
       error.textContent = problem.message;
     } finally {
