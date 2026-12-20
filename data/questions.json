@@ -2781,11 +2781,69 @@
    "q": "Talk about React starting from Fiber. What problem did Fiber solve?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Before Fiber, React rendered a tree recursively and could not pause: once it started it had to finish, so a large render blocked the main thread and the page dropped frames. Fiber rewrote the work as a linked list of units that can be paused, resumed, thrown away and prioritised. That is what made concurrent features possible: transitions and deferred values can interrupt or restart background rendering, and Suspense can coordinate when parts of the tree are ready.",
-      "It did not make rendering free. It made rendering interruptible."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Before React 16 the reconciler walked the whole tree recursively and synchronously, and once it started it could not stop, so a large update blocked the main thread and the page froze. Fiber is a rewrite of that reconciler: every component becomes a plain object holding its type, props, state, links to parent, child and sibling, and effect flags. Work is cut into small units that can be paused, resumed, prioritised or thrown away, which is what makes concurrent rendering possible. React can yield to the browser for input, give a keystroke priority over filtering a long list, and pick the work back up afterwards."
+       ]
+      },
+      {
+       "label": "The two phases",
+       "lines": [
+        "Render is interruptible, pure, and builds a work-in-progress tree. Commit is synchronous: it applies the DOM changes and runs layout effects. A double buffer holds the current tree and the work-in-progress tree, and they swap on commit."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Fiber does not make rendering faster. The total work is the same or more; what it buys is responsiveness, because the work can be interrupted."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// a fiber is a plain object, not a DOM node\nconst fiber = {\n  type: TodoItem,\n  key: \"3\",\n  pendingProps: { title: \"New\" },\n  memoizedState: null,\n  child: null,         // first child fiber\n  sibling: nextSibling,\n  return: parentFiber, // parent link\n  flags: Update,\n};\n\n// render: pure, can be paused or discarded\n// commit: synchronous, writes to the DOM"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Stack reconciler",
+      "Fiber"
+     ],
+     "rows": [
+      [
+       "Traversal",
+       "recursive, one pass",
+       "linked list of units"
+      ],
+      [
+       "Interruptible",
+       "no",
+       "yes, at unit boundaries"
+      ],
+      [
+       "Priority",
+       "one queue",
+       "urgent and transition lanes"
+      ],
+      [
+       "Double buffer",
+       "no",
+       "current and work-in-progress"
+      ],
+      [
+       "Enables",
+       "nothing extra",
+       "Suspense, transitions, streaming"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Selling Fiber as a speed-up: it does not do less work, it makes the same work interruptible so typing stays responsive."
     }
    ]
   },
@@ -2799,23 +2857,69 @@
    "q": "Props versus state. What does lifting state up mean?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Props are passed in and are read-only inside the component. State is owned by the component, changes over time and triggers a re-render when it changes through its setter. Lifting state up means moving it to the closest common parent of the components that need it, and passing it down with a setter, so there is one source of truth instead of two copies that drift."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Props are inputs a parent passes to a child, and they are read-only for the child. State is data the component owns and can change, and changing it schedules a re-render. When two siblings need the same value, I lift the state to their closest common parent: the parent owns it, passes it down as props, and passes the setter down as a callback so the children can ask for a change."
+       ]
+      },
+      {
+       "label": "How I choose",
+       "lines": [
+        "If a value never changes inside the component, it is a prop. If it changes because of a user action the component handles, it is state. If a sibling needs it too, it moves up one level, and no further than the closest parent that needs it."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Copying a prop into state to \"initialise\" it: the copy freezes at the first render and stops following the prop. Compute it during render, or reset with a `key`."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "function Parent() {\n  // state lives in the closest common parent\n  const [query, setQuery] = useState(\"\");\n  return (\n    <>\n      <SearchBox\n        value={query} onChange={setQuery} />\n      <Results query={query} />\n    </>\n  );\n}\n\n// props down, events up\nconst SearchBox = ({ value, onChange }) => (\n  <input\n    value={value}\n    onChange={(e) => onChange(e.target.value)}\n  />\n);\n\nconst Results = ({ query }) => (\n  <p>Searching for: {query}</p>\n);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Props",
+      "State"
+     ],
      "rows": [
-      {
-       "term": "Props",
-       "text": "Read-only inputs received from a parent."
-      },
-      {
-       "term": "State",
-       "text": "A value React retains for a component between renders."
-      }
+      [
+       "Owner",
+       "the parent",
+       "the component itself"
+      ],
+      [
+       "Mutable by the child",
+       "no",
+       "yes, through the setter"
+      ],
+      [
+       "Causes a re-render",
+       "when the parent renders",
+       "when it is set"
+      ],
+      [
+       "Passed down",
+       "yes, as values",
+       "only by lifting or context"
+      ],
+      [
+       "Typical use",
+       "configuration, data",
+       "user input, toggles"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Mirroring a prop into state with `useState(props.value)`: the copy stops updating when the prop changes, so the UI drifts from the data."
     }
    ]
   },
@@ -2829,15 +2933,63 @@
    "q": "useState: how does batching work, and why is the value inside a callback stale?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "setState schedules an update; it does not mutate the value in place. React can batch several updates into one render, so reading the variable in the same handler gives you the value from that render. When the next value depends on the previous one, pass the updater function, which receives the latest value."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Updates are batched: several `setState` calls in one event handler schedule a single re-render at the end, and React 18 batches everywhere, including promises and timeouts. `setState` does not change the variable in the current render. The value is a constant for that render, so anything that runs later still sees the value from the render that created it, which is the stale closure."
+       ]
+      },
+      {
+       "label": "The fix",
+       "lines": [
+        "Use the functional updater, `setCount(c => c + 1)`, so each update is applied to the latest queued value rather than to the value captured in the render. For a value a long-lived callback must read as current, keep it in a ref and read `ref.current`."
+       ]
+      },
+      {
+       "label": "Why three calls give one",
+       "lines": [
+        "Each `count + 1` is computed from the same `count`, so the three updates queue the same number. The updater form queues functions, and React applies them in order to the latest value."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  return <>\n    <output>{count}</output>\n    <button onClick={() => {\n      setCount(count + 1);\n      setCount(count + 1);\n    }}>Replace</button>\n    <button onClick={() => {\n      setCount(c => c + 1);\n      setCount(c => c + 1);\n    }}>Update</button>\n  </>;\n}",
-     "text": "Starting at zero, clicking Replace adds one; clicking Update instead adds two by applying both updater functions."
+     "type": "code",
+     "code": "// every call reads count from this render\nconst count = 0;\nconst queued = [count + 1, count + 1,\n  count + 1];\nconsole.log(queued, queued.at(-1));\n// [1, 1, 1] 1\n\n// updaters queue functions, applied in order\nconst updaters = [\n  (c) => c + 1,\n  (c) => c + 1,\n  (c) => c + 1,\n];\nconst next = updaters.reduce(\n  (c, fn) => fn(c), 0);\nconsole.log(next);\n// 3"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Code in one handler",
+      "Result"
+     ],
+     "rows": [
+      [
+       "`setCount(count + 1)` three times",
+       "1"
+      ],
+      [
+       "`setCount(c => c + 1)` three times",
+       "3"
+      ],
+      [
+       "`setCount(count + 1)` after an `await`",
+       "1, if `count` is stale"
+      ],
+      [
+       "reading `count` in a timeout",
+       "the value at click time"
+      ],
+      [
+       "reading `ref.current` in a timeout",
+       "the latest value"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Basing an update on the captured value inside a timeout or an interval: it re-applies the value from the render where the closure was created, so the counter sticks."
     }
    ]
   },
@@ -2929,10 +3081,71 @@
    "q": "When should you not use an effect at all?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "When the thing you are reacting to is a prop or state change that can be handled during render or in the event handler that caused it. Deriving a value from props does not need an effect; it needs a calculation. Resetting state when a prop changes is better done with a key. A fetch on mount is better done by a data library or by the router. The official guidance is to remove effects that only pass data between parts of your own render."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "An effect is for synchronising with something outside React: a subscription, the DOM, a timer, a network client. It is not for computing values from props or state, because that can happen during render. It is not for reacting to a click, which belongs in the handler, and it is not the way to reset state when a prop changes, which is what a `key` is for."
+       ]
+      },
+      {
+       "label": "What each mistake costs",
+       "lines": [
+        "Derived state in an effect renders twice and can show one stale frame. Resetting in an effect shows the old value for a frame. Event logic in an effect runs on every render that touches the flag, not only on the click."
+       ]
+      },
+      {
+       "label": "When an effect is right",
+       "lines": [
+        "The component talks to something outside React, and the effect's cleanup undoes it. If the code only moves data between React values, it does not need an effect."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// bad: derived state, one extra render\nuseEffect(() => {\n  setFullName(first + \" \" + last);\n}, [first, last]);\n\n// good: compute during render\nconst fullName = first + \" \" + last;\n\n// bad: reset on prop change\nuseEffect(() => setComment(\"\"), [postId]);\n\n// good: a new instance per post\n<Comment key={postId} />\n\n// bad: event logic in an effect\nuseEffect(() => {\n  if (submitted) post(form);\n}, [submitted]);\n\n// good: in the handler\nconst onSubmit = () => post(form);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "You want to",
+      "Do this instead"
+     ],
+     "rows": [
+      [
+       "derive a value from props or state",
+       "compute it during render"
+      ],
+      [
+       "memoise an expensive computation",
+       "`useMemo`, not an effect"
+      ],
+      [
+       "reset state when a prop changes",
+       "`key` on the component"
+      ],
+      [
+       "respond to a click or a submit",
+       "the event handler"
+      ],
+      [
+       "tell the parent something changed",
+       "lift the state up"
+      ],
+      [
+       "fetch data",
+       "a data library or the framework"
+      ],
+      [
+       "sync with a real external system",
+       "`useEffect` with cleanup"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Wrapping every computation in an effect \"to be safe\": each one adds a render, a dependency list to maintain, and a chance of a stale frame."
     }
    ]
   },
@@ -2946,24 +3159,69 @@
    "q": "useLayoutEffect versus useEffect: when does the difference actually matter?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Both run after the DOM is updated. useEffect usually lets the browser paint first, so a visible change can flash. useLayoutEffect runs synchronously before paint, so it is for measuring the DOM and correcting layout before the user sees it: tooltip position, scroll restoration, an element size you need in the same frame. It blocks paint, so I keep it for measurement only. Neither Effect runs on the server, where there is no layout to measure."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "`useEffect` runs after the browser has painted. `useLayoutEffect` runs synchronously after the DOM is updated but before paint, and the browser waits for it, so it can block the frame. The difference matters when I measure the DOM and then change what is on screen: positioning a tooltip, sizing a popover, restoring scroll. Otherwise the user sees one frame in the wrong place first."
+       ]
+      },
+      {
+       "label": "The default",
+       "lines": [
+        "`useEffect`, unless the measurement has to be applied before the frame is shown. A layout effect that does heavy work delays paint for everyone on the page."
+       ]
+      },
+      {
+       "label": "On the server",
+       "lines": [
+        "`useLayoutEffect` does not run during server rendering and warns about it. For code that has to run in both places, use `useEffect`, or an isomorphic layout effect helper."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
-     "rows": [
-      {
-       "term": "useEffect",
-       "text": "Synchronizes with an external system after commit, usually after paint."
-      },
-      {
-       "term": "useLayoutEffect",
-       "text": "Runs before paint and can block it; use for layout work that cannot visibly flash."
-      }
+     "type": "code",
+     "code": "function Tooltip({ anchorRef, children }) {\n  const [pos, setPos] = useState(\n    { top: 0, left: 0 });\n\n  useLayoutEffect(() => {\n    const r = anchorRef.current\n      .getBoundingClientRect();\n    // applied before paint: no flicker\n    setPos({ top: r.bottom, left: r.left });\n  }, [anchorRef]);\n\n  return <div style={pos}>{children}</div>;\n}\n\n// render -> commit DOM -> useLayoutEffect\n//        -> paint -> useEffect"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "useEffect",
+      "useLayoutEffect"
      ],
-     "roomy": true
+     "rows": [
+      [
+       "Runs",
+       "after paint",
+       "before paint"
+      ],
+      [
+       "Blocks the frame",
+       "no",
+       "yes"
+      ],
+      [
+       "Use for",
+       "subscriptions, fetch, timers",
+       "measure, then position"
+      ],
+      [
+       "Server render",
+       "runs, no DOM",
+       "does not run, warns"
+      ],
+      [
+       "Cost of misuse",
+       "a late update",
+       "a slow frame"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Measuring an element in `useEffect` and then positioning it: the browser has already painted the wrong position, so the user sees the jump."
     }
    ]
   },
@@ -2978,31 +3236,65 @@
    "q": "useMemo, useCallback and React.memo: what does each one really prevent?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "useMemo remembers a computed result, useCallback remembers a function reference, and React.memo can skip a render caused by a parent when the component’s props have not changed. None prevents updates from the component’s own state or a context it reads. Use them when there is an expensive calculation or an actual need for a stable reference."
-     ]
-    },
-    {
-     "type": "terms",
-     "rows": [
+     "type": "parts",
+     "parts": [
       {
-       "term": "useMemo",
-       "text": "Caches a computed value while its dependencies stay the same."
+       "lines": [
+        "`React.memo` skips a re-render when the props are shallow-equal to the previous ones. `useMemo` caches the result of a calculation between renders, and `useCallback` caches the function itself. The real value is in the last two keeping a stable reference, so a memoised child or an effect dependency does not see a new value on every render."
+       ]
       },
       {
-       "term": "useCallback",
-       "text": "Keeps a function reference stable while its dependencies stay the same."
+       "label": "They work as a pair",
+       "lines": [
+        "`useCallback` on its own does nothing useful: the child still re-renders unless it is wrapped in `memo`. `memo` on its own is defeated by an inline object or arrow prop, because a new reference is created every render."
+       ]
       },
       {
-       "term": "React.memo",
-       "text": "Can skip a parent-driven render when props compare equal."
+       "label": "When not to",
+       "lines": [
+        "Both add a comparison and keep memory alive. For a cheap component that re-renders once, they cost more than they save, so I reach for them when a profile shows a problem."
+       ]
       }
      ]
     },
     {
+     "type": "code",
+     "code": "const Row = memo(function Row({\n  item, onSelect,\n}) {\n  return (\n    <li onClick={() => onSelect(item.id)}>\n      {item.name}\n    </li>\n  );\n});\n\nfunction List({ items }) {\n  const [q, setQ] = useState(\"\");\n  // cached value, recomputed on change\n  const visible = useMemo(\n    () => items.filter(\n      (i) => i.name.includes(q)),\n    [items, q]);\n  // stable identity for the memo child\n  const onSelect = useCallback(\n    (id) => select(id), []);\n  return visible.map((i) => (\n    <Row key={i.id} item={i}\n      onSelect={onSelect} />\n  ));\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Caches",
+      "Prevents"
+     ],
+     "rows": [
+      [
+       "`React.memo`",
+       "the component output",
+       "re-render when props are equal"
+      ],
+      [
+       "`useMemo`",
+       "a value",
+       "recompute and a new reference"
+      ],
+      [
+       "`useCallback`",
+       "a function",
+       "a new function reference"
+      ],
+      [
+       "`useRef`",
+       "a value across renders",
+       "nothing, it is a box"
+      ]
+     ],
+     "note": "Only `memo` stops a render. The hooks keep references stable so `memo` and effect deps can work."
+    },
+    {
      "type": "mistake",
-     "text": "Memoization cannot help a child if one of its compared props is recreated every render."
+     "text": "`useCallback` without `memo` on the child: the function identity is stable, the child still re-renders, and the hook has bought nothing."
     }
    ]
   },
