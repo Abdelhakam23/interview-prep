@@ -36,6 +36,13 @@ function firstError(text) {
   return line.replace(/\s+at .*$/, "").slice(0, 200);
 }
 
+// Only the error class is safe to echo: the runner's error text can carry the
+// hidden tests, because the tests live in the same file as the user's code.
+function errorName(text) {
+  const match = String(text || "").match(/([A-Za-z]*Error)/);
+  return match ? match[1] : "Error";
+}
+
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("origin") || "";
   if (!ORIGIN.test(origin) && !LOCAL.test(origin)) return json({ error: "Not allowed" }, 403);
@@ -119,12 +126,12 @@ export async function onRequestPost({ request, env }) {
 
   if (details.result === "failure") {
     const text = details.stdout || "";
-    const fatal = text.includes(MARK + " FATAL") ? firstError(text.slice(text.indexOf(MARK + " FATAL") + MARK.length + 7)) : "";
+    const source = text.includes(MARK + " FATAL") ? text.slice(text.indexOf(MARK + " FATAL")) : details.stderr;
     return json({
       ...base,
       verdict: "error",
       test: last === null ? null : last + 1,
-      message: fatal || firstError(details.stderr) || "The code crashed.",
+      message: "Runtime error (" + errorName(source) + ").",
     });
   }
 
@@ -144,7 +151,7 @@ export async function onRequestPost({ request, env }) {
       ...base,
       verdict: "error",
       test: failed.i + 1,
-      message: "Runtime error on test " + (failed.i + 1) + ": " + failed.error,
+      message: "Runtime error on test " + (failed.i + 1) + " (" + errorName(failed.error) + ").",
     });
   }
 
