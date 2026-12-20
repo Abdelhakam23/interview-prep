@@ -14,7 +14,7 @@
       </div>
       <form class="chat-form">
         <label class="chat-label" for="chat-input">Your question</label>
-        <div class="chat-turnstile" id="chat-turnstile" hidden></div>
+        <div class="chat-turnstile" id="chat-turnstile"></div>
         <div class="chat-row">
           <textarea id="chat-input" rows="2" placeholder="Explain this question differently"></textarea>
           <button class="chat-send" type="submit">Send</button>
@@ -42,11 +42,11 @@
   let turnstileId = null;
 
   function showTurnstile() {
-    root.querySelector("#chat-turnstile").hidden = false;
+    root.querySelector("#chat-turnstile").dataset.open = "true";
   }
 
   function hideTurnstile() {
-    root.querySelector("#chat-turnstile").hidden = true;
+    delete root.querySelector("#chat-turnstile").dataset.open;
   }
 
   async function setupTurnstile() {
