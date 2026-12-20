@@ -3308,10 +3308,69 @@
    "q": "useRef: what are the two different things you use it for?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "A ref is a box whose current property persists across renders without causing one when it changes. I use it for two things: a handle on a DOM node, such as focusing an input or measuring an element, and a mutable value that must survive renders but must not trigger them, such as a timer id, the previous value of a prop, or a flag that stops a double submit."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "`useRef` has two jobs. The first is a handle to a DOM element: focusing an input, measuring a node, scrolling, playing a video. The second is a mutable box that survives re-renders without causing one, for a timer id, the previous value, or a flag. Changing `ref.current` does not re-render, so anything the screen depends on belongs in state instead."
+       ]
+      },
+      {
+       "label": "How I tell them apart",
+       "lines": [
+        "If the value must appear on screen, it is state. If it is bookkeeping the render reads but the user never sees, it is a ref."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Reading or writing `ref.current` during render makes the render impure. React may render a component without committing it, so the ref can be written twice or thrown away. Write it in an effect or an event handler."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "function Form() {\n  const inputRef = useRef(null);  // 1: DOM node\n  const timerRef = useRef(null);  // 2: a box\n\n  const start = () => {\n    timerRef.current = setTimeout(save, 2000);\n  };\n  const stop = () =>\n    clearTimeout(timerRef.current);\n\n  return (\n    <>\n      <input ref={inputRef} />\n      <button\n        onClick={() =>\n          inputRef.current.focus()}>\n        Focus\n      </button>\n      <button onClick={start}>Start</button>\n      <button onClick={stop}>Stop</button>\n    </>\n  );\n}\n\n// the previous value, kept across renders\nfunction usePrevious(value) {\n  const ref = useRef();\n  useEffect(() => {\n    ref.current = value;\n  });\n  return ref.current;\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "useState",
+      "useRef"
+     ],
+     "rows": [
+      [
+       "Survives a re-render",
+       "yes",
+       "yes"
+      ],
+      [
+       "Update triggers a render",
+       "yes",
+       "no"
+      ],
+      [
+       "Value visible in the UI",
+       "yes",
+       "no"
+      ],
+      [
+       "Use for",
+       "data the screen shows",
+       "DOM nodes, timers, flags"
+      ],
+      [
+       "Safe to read in render",
+       "yes",
+       "no, read in effects"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Putting a value the UI renders into a ref: changing it never re-renders, so the screen keeps showing the old value."
     }
    ]
   },
@@ -3326,15 +3385,64 @@
    "q": "How does context work, and why does a context change re-render consumers?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Context passes a value down the tree without prop drilling. A provider holds the value, and every component calling useContext for that context re-renders when the provider value changes according to Object.is. That is the trap: an object literal created in the provider re-renders every consumer on every render, so the value is memoized, or the context is split so consumers subscribe only to what they need."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Context lets a provider make a value available to any descendant without passing props through every level. `useContext` subscribes the component to the nearest provider above it. When that value changes, compared with `Object.is`, every component that reads it re-renders, even if it only uses one field, and `memo` on a parent does not stop it."
+       ]
+      },
+      {
+       "label": "The common bug",
+       "lines": [
+        "Passing a new object literal as the value, `value={{ user, setUser }}`, creates a new object on every provider render, so every consumer re-renders every time. Wrap it in `useMemo`, or pass primitives."
+       ]
+      },
+      {
+       "label": "What it is for",
+       "lines": [
+        "Low-frequency data: theme, locale, the current user. Fast-changing state in context re-renders the whole subtree, so it belongs closer to where it is used."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const value = useMemo(() => ({ theme, setTheme }), [theme]);\nreturn (\n  <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>\n);",
-     "text": "Memoizing the provider value avoids publishing a new object while the theme is unchanged."
+     "type": "code",
+     "code": "const ThemeContext = createContext(\"light\");\n\nfunction App() {\n  const [theme, setTheme] = useState(\"light\");\n  // stable identity: consumers re-render\n  // only when theme actually changes\n  const value = useMemo(\n    () => ({ theme, setTheme }), [theme]);\n\n  return (\n    <ThemeContext.Provider value={value}>\n      <Page />\n    </ThemeContext.Provider>\n  );\n}\n\nconst Button = () => {\n  const { theme } = useContext(ThemeContext);\n  return <button\n    className={theme}>Save</button>;\n};"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Context",
+      "Props"
+     ],
+     "rows": [
+      [
+       "Reaches",
+       "any descendant",
+       "one level at a time"
+      ],
+      [
+       "Re-render on change",
+       "every consumer",
+       "the subtree that got new props"
+      ],
+      [
+       "Good for",
+       "theme, locale, user",
+       "data a component needs"
+      ],
+      [
+       "Bad for",
+       "fast-changing state",
+       "deep drilling of one value"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Writing `value={{ user, setUser }}` inline: a new object every render, so every consumer re-renders on every parent update."
     }
    ]
   },
@@ -3349,28 +3457,74 @@
    "q": "useReducer or useState: how do you decide?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "useState is for independent values with simple updates. useReducer is for state where several fields change together, where the next state depends on the previous one in a few ways, or where the update logic deserves a name and its own tests. It also lets you pass dispatch down instead of several setters, and the reducer stays pure, so it is easy to unit test."
-     ]
-    },
-    {
-     "type": "example",
-     "code": "type Action =\n  | { type: \"start\" }\n  | { type: \"fail\"; message: string }\n  | { type: \"done\"; data: Story[] };",
-     "text": "The action union names the allowed updates so the reducer can handle each one explicitly."
-    },
-    {
-     "type": "terms",
-     "rows": [
+     "type": "parts",
+     "parts": [
       {
-       "term": "useState",
-       "text": "Use for simple updates or independent values."
+       "lines": [
+        "`useState` for independent, simple values. `useReducer` when the state is an object with several related fields, when the next state depends on the previous one in more than a trivial way, or when there are many kinds of update. It puts the transitions in one pure function I can test on its own, and it gives a stable `dispatch` identity that is convenient to pass down."
+       ]
       },
       {
-       "term": "useReducer",
-       "text": "Use when related updates are easier to express as actions handled by one pure function."
+       "label": "How I decide",
+       "lines": [
+        "If two or more `setState` calls always happen together, the fields are one piece of state and a reducer keeps them consistent. If the updates are one value going up and down, `useState` is shorter."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "A reducer that mutates `state` instead of returning a new object: React compares by identity, so nothing re-renders."
+       ]
       }
      ]
+    },
+    {
+     "type": "code",
+     "code": "function reducer(state, action) {\n  switch (action.type) {\n    case \"add\":\n      return { ...state, items: [\n        ...state.items, action.item] };\n    case \"remove\":\n      return { ...state, items: state.items\n        .filter((i) => i.id !== action.id) };\n    case \"clear\":\n      return { ...state, items: [] };\n    default:\n      throw new Error(\"Unknown action\");\n  }\n}\n\nlet state = { items: [] };\nstate = reducer(state,\n  { type: \"add\", item: { id: 1 } });\nstate = reducer(state,\n  { type: \"add\", item: { id: 2 } });\nconsole.log(state.items.length);\n// 2\nstate = reducer(state,\n  { type: \"remove\", id: 1 });\nconsole.log(state.items);\n// [ { id: 2 } ]"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "useState",
+      "useReducer"
+     ],
+     "rows": [
+      [
+       "Simple values",
+       "best",
+       "overkill"
+      ],
+      [
+       "Several related fields",
+       "several setters",
+       "one reducer"
+      ],
+      [
+       "Next state from the last",
+       "functional updater",
+       "built in"
+      ],
+      [
+       "Many update types",
+       "switch in handlers",
+       "named actions"
+      ],
+      [
+       "Testability",
+       "render the component",
+       "test the reducer"
+      ],
+      [
+       "Stable callback",
+       "no",
+       "`dispatch` is stable"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Mutating the state object in a reducer and returning it: the reference is unchanged, so React sees no change and skips the render."
     }
    ]
   },
@@ -3384,24 +3538,74 @@
    "q": "Controlled versus uncontrolled components. Which do you prefer for forms?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "In a controlled input React holds the value and changes are passed back to React through an event handler; in an uncontrolled input the DOM holds it and you read it with a ref or on submit. Controlled is the default because validation, formatting and conditional UI need the value during typing. Uncontrolled is fine for a large form where you only need the values at submit, and it avoids a re-render per keystroke."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "In a controlled component React state is the single source of truth: the input's `value` comes from state and every keystroke goes through `onChange`. In an uncontrolled component the DOM keeps the value and I read it when I need it, from a ref or from `FormData` on submit. I go controlled when the UI reacts to every keystroke: live validation, formatting, dependent fields, a disabled submit button."
+       ]
+      },
+      {
+       "label": "When I go uncontrolled",
+       "lines": [
+        "Large or simple forms. Uncontrolled avoids a re-render per keystroke, and a library such as React Hook Form gives validation without that cost."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "A controlled input with `value` but no `onChange` is read-only, and React warns about it. Mixing `value` and `defaultValue` on the same input is the same bug in disguise."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
-     "rows": [
-      {
-       "term": "Controlled",
-       "text": "React supplies the input’s current value."
-      },
-      {
-       "term": "Uncontrolled",
-       "text": "The DOM holds the current value; read it when needed."
-      }
+     "type": "code",
+     "code": "// controlled: state is the truth\nfunction Controlled() {\n  const [email, setEmail] = useState(\"\");\n  return (\n    <input\n      value={email}\n      onChange={(e) => setEmail(e.target.value)}\n    />\n  );\n}\n\n// uncontrolled: the DOM keeps it\nfunction Uncontrolled() {\n  const onSubmit = (e) => {\n    e.preventDefault();\n    const data = Object.fromEntries(\n      new FormData(e.currentTarget));\n    save(data);\n  };\n  return (\n    <form onSubmit={onSubmit}>\n      <input name=\"email\" defaultValue=\"\" />\n      <button>Save</button>\n    </form>\n  );\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Controlled",
+      "Uncontrolled"
      ],
-     "roomy": true
+     "rows": [
+      [
+       "Source of truth",
+       "React state",
+       "the DOM"
+      ],
+      [
+       "Re-render per keystroke",
+       "yes",
+       "no"
+      ],
+      [
+       "Live validation",
+       "easy",
+       "harder"
+      ],
+      [
+       "Initial value",
+       "`value`",
+       "`defaultValue`"
+      ],
+      [
+       "File input",
+       "not possible",
+       "the only option"
+      ],
+      [
+       "Best for",
+       "dependent fields",
+       "big simple forms"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Giving an input `value` and no `onChange`: the field looks editable and refuses every keystroke."
     }
    ]
   },
@@ -3415,10 +3619,69 @@
    "q": "Why is using the array index as a key a bug?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "React uses the key to match an element between renders. With an index key, deleting the first row makes the remaining items receive new index keys, so React reuses the wrong DOM node and the wrong local state: an input keeps the text of the row above it, an animation replays, a checkbox stays checked on the wrong item. Use a stable id from the data. Index is only acceptable for a static list that never reorders."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "React uses the key to match elements between renders, so the key is the item's identity. With the index as the key, the identity is the position, not the item. Reorder, filter, or insert at the top and React reuses the wrong instances: an input's text, a checkbox, or focus sticks to the position and lands on the wrong row."
+       ]
+      },
+      {
+       "label": "What to use",
+       "lines": [
+        "A stable unique id from the data, such as `t.id` from the database. The index is acceptable only for a list that never reorders, never filters, and holds no local state."
+       ]
+      },
+      {
+       "label": "Never do this",
+       "lines": [
+        "`key={Math.random()}` or `key={crypto.randomUUID()}` during render. Every render makes a new key, so every row remounts and loses its state."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// bug: the key is the position\n{todos.map((t, i) => (\n  <TodoItem key={i} todo={t} />\n))}\n\n// correct: the key is the item\n{todos.map((t) => (\n  <TodoItem key={t.id} todo={t} />\n))}\n\n// delete A from [A, B, C]\n// index keys: key0 now holds B, so B\n//   inherits A's state, and C remounts\n// id keys: A's instance is removed,\n//   B and C keep their state"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Index key",
+      "Id key"
+     ],
+     "rows": [
+      [
+       "Identity",
+       "the position",
+       "the item"
+      ],
+      [
+       "After a delete",
+       "state shifts down a row",
+       "only the row is removed"
+      ],
+      [
+       "After a sort",
+       "every row mismatched",
+       "rows move with state"
+      ],
+      [
+       "Local input state",
+       "lands on the wrong row",
+       "stays with its item"
+      ],
+      [
+       "Acceptable when",
+       "static list, no state",
+       "any list that changes"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Using the index as the key in a filterable or sortable list: after one delete, the typed text and checkbox state of a row appear on its neighbour."
     }
    ]
   },
@@ -3433,15 +3696,71 @@
    "q": "Error boundaries: how do you write one, and what do they not catch?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "An error boundary is a class component that renders a fallback if a descendant throws during rendering. getDerivedStateFromError sets the fallback state, and componentDidCatch can report the error. A boundary does not catch event-handler errors, ordinary asynchronous callbacks, errors in its own render, or errors during server-side rendering. Some framework and React APIs forward errors to a boundary, so check the API’s contract."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "An error boundary is a class component that catches errors thrown while rendering, in lifecycle methods, and in the constructors of its children, and shows a fallback instead of crashing the tree. It does not catch errors in event handlers, in async code such as promises and timers, in server rendering, or in the boundary itself. In practice I use `react-error-boundary` and place boundaries around routes and around independent widgets."
+       ]
+      },
+      {
+       "label": "Why a class",
+       "lines": [
+        "The hooks API has no equivalent. `getDerivedStateFromError` returns the state that renders the fallback, and `componentDidCatch` is where the error goes to logging."
+       ]
+      },
+      {
+       "label": "For async and handlers",
+       "lines": [
+        "`try/catch` in the handler, or catch in the effect and put the error into state, then throw it during render so the boundary sees it."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "class Boundary extends React.Component<\n  { fallback: React.ReactNode; children: React.ReactNode },\n  {\n    failed: boolean;\n  }\n> {\n  state = { failed: false };\n  static getDerivedStateFromError() {\n    return { failed: true };\n  }\n  render() {\n    return this.state.failed ? this.props.fallback : this.props.children;\n  }\n}",
-     "text": "If a descendant throws during render, the boundary marks itself failed and renders the fallback."
+     "type": "code",
+     "code": "class ErrorBoundary extends React.Component {\n  state = { error: null };\n\n  static getDerivedStateFromError(error) {\n    return { error };\n  }\n\n  componentDidCatch(error, info) {\n    logToService(error, info.componentStack);\n  }\n\n  render() {\n    if (this.state.error) {\n      return <p>Something went wrong.</p>;\n    }\n    return this.props.children;\n  }\n}\n\n<ErrorBoundary><Widget /></ErrorBoundary>"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Where the error happens",
+      "Boundary catches it"
+     ],
+     "rows": [
+      [
+       "rendering a child",
+       "yes"
+      ],
+      [
+       "a lifecycle method",
+       "yes"
+      ],
+      [
+       "a constructor",
+       "yes"
+      ],
+      [
+       "an event handler",
+       "no, use try/catch"
+      ],
+      [
+       "a promise or a timeout",
+       "no, catch it yourself"
+      ],
+      [
+       "inside the boundary itself",
+       "no, it crashes the parent"
+      ],
+      [
+       "server rendering",
+       "no"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Expecting a boundary to catch a failed fetch: a rejected promise never reaches it, so the error has to be caught and put into state first."
     }
    ]
   },
@@ -3455,10 +3774,69 @@
    "q": "Why does my effect run twice in development, and what is StrictMode doing?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "StrictMode runs extra checks in development. For components under a root Strict Mode boundary, React runs an extra setup and cleanup cycle for Effects on mount. It also calls some render-related functions again to expose impure code. Duplicate subscriptions usually mean setup was missing a matching cleanup. These checks do not run in production."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "In development, `StrictMode` mounts, unmounts and mounts each component again, and double-invokes render, to expose bugs early: effects without cleanup, and renders with side effects. It does not happen in production. If an effect breaks on the second run, the effect is missing its cleanup, and the fix is a correct cleanup, not removing StrictMode or guarding with a ref."
+       ]
+      },
+      {
+       "label": "What the second run proves",
+       "lines": [
+        "The first mount's effect ran, its cleanup ran, then the effect ran again. A subscription, a timer or a request that survives the cleanup leaks, and StrictMode is showing me that."
+       ]
+      },
+      {
+       "label": "The pattern",
+       "lines": [
+        "Set up in the effect, tear down in the returned function: abort the request, clear the timer, unsubscribe."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "useEffect(() => {\n  const controller = new AbortController();\n\n  fetch(url, { signal: controller.signal })\n    .then(setData)\n    .catch((e) => {\n      if (e.name !== \"AbortError\") setError(e);\n    });\n\n  // the first run is cleaned up here\n  return () => controller.abort();\n}, [url]);\n\n// dev:  mount -> effect -> cleanup -> effect\n// prod: mount -> effect"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Development",
+      "Production"
+     ],
+     "rows": [
+      [
+       "Mounts",
+       "twice, on purpose",
+       "once"
+      ],
+      [
+       "Effect runs",
+       "twice, with a cleanup between",
+       "once"
+      ],
+      [
+       "Render called",
+       "twice",
+       "once"
+      ],
+      [
+       "What it exposes",
+       "missing cleanup, impure render",
+       "nothing"
+      ],
+      [
+       "Correct response",
+       "fix the cleanup",
+       "nothing to do"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Removing StrictMode, or adding a `didMount` ref guard, to stop the double effect: that hides the missing cleanup, which still leaks in production on a real remount."
     }
    ]
   },
@@ -3472,33 +3850,69 @@
    "q": "React 18 concurrency: useTransition, useDeferredValue and Suspense. What problem do they solve?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Concurrency lets React prepare a render and interrupt it. useTransition marks an update as non-urgent, so React can interrupt the rendering of heavy filter results to handle typing, and gives you isPending to show a subtle loading state. useDeferredValue keeps the old value on screen while the new one renders, for the same reason when you do not own the setter. Suspense lets a subtree show a fallback when a child suspends while reading supported data or lazy-loaded code. All three are about keeping the input responsive while something expensive happens."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "`useTransition`, `useDeferredValue` and `Suspense` solve one problem: keeping the UI responsive while React does expensive rendering. `useTransition` marks an update as non-urgent, so React renders it in the background, keeps the old UI interactive, and reports `isPending`. `useDeferredValue` gives a lagging copy of a value when I do not control the setter. `Suspense` lets a component declare that it is waiting and show a fallback."
+       ]
+      },
+      {
+       "label": "How I choose",
+       "lines": [
+        "If I own the setter and want to mark the update, `useTransition`. If the value arrives as a prop, `useDeferredValue`. If a subtree has to wait for data or code, `Suspense` with a fallback."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "A transition does not make the work cheaper. It lets React interrupt and postpone it, so the input stays responsive while the list catches up."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "function Search({ items }: { items: string[] }) {\n  const [query, setQuery] = useState(\"\");\n  const [filter, setFilter] = useState(\"\");\n  const [pending, startTransition] = useTransition();\n  const results = items.filter(item => item.includes(filter));\n  return <>\n    <label>Search <input value={query} onChange={e => {\n      const next = e.target.value;\n      setQuery(next);\n      startTransition(() => setFilter(next));\n    }} /></label>\n    <p aria-busy={pending}>{results.length} matches</p>\n  </>;\n}",
-     "text": "The input state updates immediately; the filter state is updated in a transition and can render in the background."
+     "type": "code",
+     "code": "function Search({ items }) {\n  const [query, setQuery] = useState(\"\");\n  const [filter, setFilter] = useState(\"\");\n  const [isPending, startTransition] =\n    useTransition();\n\n  const onChange = (e) => {\n    setQuery(e.target.value);        // urgent\n    startTransition(() => {\n      setFilter(e.target.value);     // can wait\n    });\n  };\n\n  return (\n    <>\n      <input value={query}\n        onChange={onChange} />\n      {isPending && <Spinner />}\n      <HeavyList\n        items={items} filter={filter} />\n    </>\n  );\n}\n\n// the prop version, when I do not\n// own the setter\nconst deferred = useDeferredValue(query);\n\n<Suspense fallback={<Skeleton />}>\n  <Comments />\n</Suspense>"
     },
     {
-     "type": "terms",
-     "rows": [
-      {
-       "term": "useTransition",
-       "text": "Marks eligible state updates as non-urgent and exposes pending state."
-      },
-      {
-       "term": "useDeferredValue",
-       "text": "Lets a slower part of the UI keep using the previous value while an update renders."
-      },
-      {
-       "term": "Suspense",
-       "text": "Shows a fallback when a child suspends."
-      }
+     "type": "table",
+     "head": [
+      "API",
+      "Marks",
+      "Gives you"
      ],
-     "roomy": true
+     "rows": [
+      [
+       "`useTransition`",
+       "an update you control",
+       "`isPending`, old UI stays"
+      ],
+      [
+       "`useDeferredValue`",
+       "a value you do not own",
+       "a lagging copy"
+      ],
+      [
+       "`Suspense`",
+       "a subtree that waits",
+       "a fallback, streamed"
+      ],
+      [
+       "`startTransition`",
+       "any setState",
+       "no pending flag"
+      ],
+      [
+       "plain `setState`",
+       "nothing, it is urgent",
+       "immediate render"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Wrapping the keystroke itself in a transition: the input then lags. The urgent update is the input; the transition is the expensive list behind it."
     }
    ]
   },
