@@ -65,11 +65,36 @@
 "blocks": [
 {
 "type": "p",
-"text": "JavaScript runs on one call stack. The engine executes your code, and anything asynchronous is handed to the host: timers, network, DOM events. When that work finishes, its callback goes into a queue, and the event loop moves it onto the stack only when the stack is empty."
+"text": "I think of the call stack as the list of functions the JavaScript engine is running right now. The engine runs my synchronous code first, one line at a time. If I start a timer or a network request, the browser handles it while my code keeps running."
 },
 {
 "type": "p",
-"text": "There are two queues that matter. Microtasks (promise callbacks, queueMicrotask) are drained completely after the current task, before anything else. Macrotasks (setTimeout, I/O) run one per turn. Rendering happens between turns, which is why a long synchronous loop freezes the page: the browser never gets a turn to paint."
+"text": "The event loop decides what can run next once the current code finishes. It runs any waiting microtasks before picking up the next task. That also gives the browser a chance to repaint before it runs more JavaScript."
+},
+{
+"type": "code",
+"code": "console.log(\"start\");\nsetTimeout(() => console.log(\"timer\"), 0);\nPromise.resolve().then(() => {\n  console.log(\"promise\");\n});\nconsole.log(\"end\");\n\n// Output: start, end, promise, timer"
+},
+{
+"type": "p",
+"text": "Start and end log right away; the promise callback runs before the timer because microtasks go first."
+},
+{
+"type": "terms",
+"rows": [
+{
+"term": "Microtask",
+"text": "A promise callback is one. The browser runs all waiting microtasks before the next task."
+},
+{
+"term": "Task",
+"text": "A timer callback is one. The browser runs due tasks one at a time."
+}
+]
+},
+{
+"type": "p",
+"text": "Common mistake: A zero-delay timer does not run immediately. It still waits for the current code and any queued microtasks to finish."
 },
 {
 "type": "figure",
