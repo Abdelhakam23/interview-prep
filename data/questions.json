@@ -7820,16 +7820,64 @@
    "q": "How do you test a component that fetches data?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "With a fake server, not a module mock: Mock Service Worker intercepts the request at the network level, so the component, the fetch call and the error handling all run for real. I set up",
-      "handlers per test for success, error and slow responses, render inside a QueryClientProvider with retries off and a fresh cache, and wait for the visible result with findBy. That covers loading, success and failure without touching the component internals."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I mock at the network boundary with MSW, not by mocking `fetch` or the hook. The component runs unchanged, and the same handlers can serve tests, Storybook and local dev. Each test gets a fresh `QueryClient` with retries off, and I test the four states: loading, success, empty and error."
+       ]
+      },
+      {
+       "label": "Why the network boundary",
+       "lines": [
+        "Mocking the hook means the test proves my mock works. Mocking the network keeps the real query, the real cache and the real render path in the test."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Forgetting `retry: false` in tests: a failing query retries three times with backoff, so the error test takes seconds and sometimes times out."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "server.use(http.get(\"/api/stories\", () => HttpResponse.json({ items: [] })));\nrender(<Stories />);\nexpect(await screen.findByText(\"No stories yet\")).toBeInTheDocument();",
-     "text": "The mocked empty response drives the real component to show its empty state."
+     "type": "code",
+     "code": "const server = setupServer(\n  http.get(\"/api/users\", () =>\n    HttpResponse.json([\n      { id: 1, name: \"Sara\" }])),\n);\nbeforeAll(() => server.listen());\nafterEach(() => server.resetHandlers());\nafterAll(() => server.close());\n\nfunction renderWithClient(ui) {\n  const client = new QueryClient({\n    defaultOptions: {\n      queries: { retry: false },\n    },\n  });\n  return render(\n    <QueryClientProvider client={client}>\n      {ui}\n    </QueryClientProvider>\n  );\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "State",
+      "What the test sets up"
+     ],
+     "rows": [
+      [
+       "loading",
+       "assert before the response"
+      ],
+      [
+       "success",
+       "a 200 with data"
+      ],
+      [
+       "empty",
+       "a 200 with `[]`"
+      ],
+      [
+       "error",
+       "a 500, then assert the alert"
+      ],
+      [
+       "retry",
+       "off, or the test waits"
+      ]
+     ],
+     "note": "One handler file can serve the tests, Storybook and the dev server."
+    },
+    {
+     "type": "mistake",
+     "text": "Mocking `useUsers` instead of the network: the test passes while the hook, the cache and the error path are never exercised."
     }
    ]
   },
@@ -7843,10 +7891,67 @@
    "q": "When do you write an end-to-end test instead of an integration test?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "When the risk is in the wiring, not the component: authentication, redirects, cookies, a real browser API, a payment provider, a file upload. An integration test with a mocked network proves the component renders and reacts; it does not prove the app works after a deploy. So the E2E set stays small and covers the paths where a failure costs money or trust."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "An end-to-end test earns its place when the risk is in how the pieces work together in a real environment: signing up, logging in, checkout and payment, file upload, drag and drop, redirects and cookies, auth across pages, third-party integrations, and a smoke test after deploy. If I can verify the behaviour with a rendered component and a mocked API, integration is cheaper, faster and less flaky."
+       ]
+      },
+      {
+       "label": "The rule I apply",
+       "lines": [
+        "A handful of high-value journeys get end-to-end coverage. Everything else lives one level down, where a failure names the component instead of a screenshot."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Rebuilding the whole app flow end to end because it feels more real. The suite gets slow and flaky, and people start ignoring it."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// integration: the form and its rules\nrender(<Signup />);\nawait user.type(\n  screen.getByLabelText(/email/i), \"a@b.c\");\nawait user.click(screen.getByRole(\n  \"button\", { name: /sign up/i }));\nexpect(\n  await screen.findByText(/check your inbox/i)\n).toBeVisible();\n\n// e2e: the journey, real browser\nawait page.goto(\"/login\");\nawait page.getByLabel(\"Email\").fill(\"a@b.c\");\nawait page\n  .getByRole(\"button\", { name: \"Sign in\" })\n  .click();\nawait expect(\n  page.getByText(\"Welcome\")).toBeVisible();"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Cover with",
+      "When"
+     ],
+     "rows": [
+      [
+       "integration",
+       "one screen, mocked API"
+      ],
+      [
+       "end to end",
+       "auth, routing, cookies across pages"
+      ],
+      [
+       "end to end",
+       "payment and checkout"
+      ],
+      [
+       "end to end",
+       "upload, drag and drop"
+      ],
+      [
+       "end to end",
+       "a smoke test after deploy"
+      ],
+      [
+       "integration",
+       "every validation rule"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Writing end-to-end tests for form validation: the same rule is faster and clearer one level down, and the slow suite grows for no extra confidence."
     }
    ]
   },
@@ -7860,23 +7965,69 @@
    "q": "Playwright or Cypress: pick one and defend it.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Playwright. It runs on the real browser engines including WebKit, it has auto-waiting that removes most arbitrary sleeps, it handles multiple tabs, origins and downloads, it has tracing with a timeline and network log for debugging CI failures, and parallel runs are built in. Cypress has the nicer interactive runner and a big plugin ecosystem, but multiple tabs and cross-origin steps can require more setup; Cypress supports cross-origin actions through cy.origin. Both are fine; the debugging story is what decides it for me."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I pick Playwright. It runs Chromium, Firefox and WebKit; it handles multiple tabs, multiple origins and several browser contexts in one test; parallelism works out of the box; auto-waiting removes most flakiness; and it ships a trace viewer, video, screenshots and codegen, with first-class TypeScript and an API client."
+       ]
+      },
+      {
+       "label": "What Cypress is good at",
+       "lines": [
+        "The interactive runner is a nicer place to write a test, and its debugging story is friendly. Its in-browser architecture limits multi-tab and cross-origin work, and easy parallelism is tied to its cloud."
+       ]
+      },
+      {
+       "label": "When not to switch",
+       "lines": [
+        "A team with a stable Cypress suite gets little from a rewrite. New project, new choice."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "test(\"checkout\", async ({ page }) => {\n  await page.goto(\"/\");\n  await page\n    .getByRole(\"button\", {\n      name: \"Add to cart\",\n    })\n    .click();\n  await page\n    .getByRole(\"link\", { name: \"Checkout\" })\n    .click();\n  await expect(\n    page.getByText(\"Order confirmed\")\n  ).toBeVisible();\n});"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Playwright",
+      "Cypress"
+     ],
      "rows": [
-      {
-       "term": "Playwright",
-       "text": "Browser automation with tracing, context isolation and cross-browser runs."
-      },
-      {
-       "term": "Cypress",
-       "text": "An interactive runner with command retrying and an ecosystem for app tests."
-      }
+      [
+       "Browsers",
+       "Chromium, Firefox, WebKit",
+       "Chromium, Firefox"
+      ],
+      [
+       "Multi-tab, multi-origin",
+       "yes",
+       "limited"
+      ],
+      [
+       "Parallel",
+       "built in, free",
+       "easiest with the cloud"
+      ],
+      [
+       "Debugging",
+       "trace viewer, UI mode",
+       "time-travel runner"
+      ],
+      [
+       "Languages",
+       "TS, Python, Java, .NET",
+       "JS and TS"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Choosing a runner for its interactive mode alone: the tests run in CI, so the debugging story that matters is the trace after a failure."
     }
    ]
   },
@@ -7890,10 +8041,63 @@
    "q": "What do you mock, and what should you never mock?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "I mock at the boundary: the network, the clock, and third-party services I do not control. I do not mock the module under test, the UI components it renders, or the state management it uses, because then the test proves the mock works. The exception is a genuinely slow or non-deterministic dependency, such as an audio player or an analytics call, and even then I prefer a fake implementation over a spy that asserts calls."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I mock what is outside my control or expensive: the network with MSW, time with fake timers, randomness, browser APIs that jsdom does not implement such as `matchMedia` and `IntersectionObserver`, third-party services such as payments and analytics, and the filesystem or email. I never mock the thing under test, its children, React, the router or the state library."
+       ]
+      },
+      {
+       "label": "Why the line is there",
+       "lines": [
+        "The more I mock, the less the test proves. Mocking a child component hides the integration bug the test existed to catch, and mocking the router means testing a router that does not exist."
+       ]
+      },
+      {
+       "label": "The rule of thumb",
+       "lines": [
+        "Mock at the edges of the app. Inside the app, use the real thing with a test wrapper."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// the boundary: the network\nserver.use(http.post(\"/api/pay\", () =>\n  HttpResponse.json({ ok: true })));\n\n// time and browser APIs\nvi.useFakeTimers();\nvi.stubGlobal(\"IntersectionObserver\", class {\n  observe() {}\n  disconnect() {}\n});\n\n// do not do this\n// hides integration bugs\nvi.mock(\"./ProductCard\");\nvi.mock(\"react-router\");  // you test your mock"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Mock it",
+      "Never mock it"
+     ],
+     "rows": [
+      [
+       "the network",
+       "the component under test"
+      ],
+      [
+       "time and randomness",
+       "its children"
+      ],
+      [
+       "missing browser APIs",
+       "React itself"
+      ],
+      [
+       "payments, analytics",
+       "the router"
+      ],
+      [
+       "the filesystem, email",
+       "the state library"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Mocking a child component to make the test simpler: the wiring between parent and child is exactly what the test was for."
     }
    ]
   },
@@ -7908,10 +8112,63 @@
    "q": "A test is flaky in CI. How do you find the cause?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Usually one of four things: a fixed sleep that is sometimes too short, so I replace it with a wait on a real condition; shared state between tests, so each test sets up and tears down its own data; animation or transition timing, so I disable animations in the test environment; or a real clock and timezone, so I freeze time. Playwright trace and the failure screenshot help me narrow down the cause, and I fix the cause instead of adding a retry."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "First reproduce it, then classify it. I rerun the test many times in the same CI environment to confirm it is flaky, then read the failure logs, the screenshot and the trace. The usual causes are timing and async: a missing `await`, or a fixed sleep instead of waiting for a condition. After that: shared state between tests, an unmocked network, the clock and the timezone, randomness, animations, and CI machines that are slower than a laptop."
+       ]
+      },
+      {
+       "label": "The fix",
+       "lines": [
+        "Auto-waiting assertions, isolated state, fake timers and deterministic data. A blind retry or a longer timeout hides the cause and slows the suite down."
+       ]
+      },
+      {
+       "label": "If it cannot be fixed today",
+       "lines": [
+        "Quarantine the test with a ticket, so the suite stays trustworthy while someone looks."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// flaky: a fixed wait\nawait page.waitForTimeout(2000);\n\n// stable: wait for the condition\nawait expect(page.getByRole(\"status\"))\n  .toHaveText(\"Saved\");\n\n// expose order dependence\n// npx playwright test --repeat-each=20\n// vitest --sequence.shuffle"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Symptom",
+      "Likely cause"
+     ],
+     "rows": [
+      [
+       "passes locally, fails in CI",
+       "slower CPU, parallelism"
+      ],
+      [
+       "fails only when run together",
+       "shared state or order"
+      ],
+      [
+       "intermittent timeout",
+       "a fixed sleep, no wait"
+      ],
+      [
+       "fails at midnight",
+       "timezone or clock"
+      ],
+      [
+       "fails on a random run",
+       "randomness or animation"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Adding a retry to a flaky test: it goes green, the bug stays, and the suite quietly loses its meaning."
     }
    ]
   },
@@ -7925,10 +8182,63 @@
    "q": "What does WCAG level AA actually require from a React app?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "WCAG 2.2 Level AA means meeting all applicable Level A and AA success criteria. Common checks include text contrast at least 4.5 to 1 and large text 3 to 1, all applicable functionality operable by keyboard with a visible focus indicator, no content that only makes sense through colour, form fields with labels and error messages announced, images with alt text or explicitly decorative, a logical heading order and landmarks, and text that can be resized to 200 percent without loss and content that reflows at narrow widths where applicable. For a React app the hard parts are focus management after navigation and in modals, and live regions for async results."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "WCAG is organised around four principles: perceivable, operable, understandable and robust. Level AA in practice means 4.5:1 contrast for text and 3:1 for large text and UI components, everything reachable and usable by keyboard with a visible focus indicator and no traps, text that resizes to 200% and reflows at 320px, alt text for meaningful images, a label on every input, and error messages that say what to fix."
+       ]
+      },
+      {
+       "label": "The React-specific parts",
+       "lines": [
+        "Focus management on route changes and when a modal opens, status messages announced with `role=\"status\"` or `aria-live`, headings and landmarks in a sensible order, and nothing conveyed by colour alone."
+       ]
+      },
+      {
+       "label": "The parts people forget",
+       "lines": [
+        "`prefers-reduced-motion`, target sizes big enough to hit, captions for video, and a page title that changes with the route."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// a status message a screen reader announces\n<p role=\"status\">{saved ? \"Saved\" : \"\"}</p>\n\n// motion that respects the setting\n@media (prefers-reduced-motion: reduce) {\n  * { animation: none; transition: none; }\n}\n\n// the title follows the route\nuseEffect(() => {\n  document.title = `${title} · App`;\n}, [title]);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Principle",
+      "In a React app"
+     ],
+     "rows": [
+      [
+       "perceivable",
+       "alt text, contrast, captions"
+      ],
+      [
+       "operable",
+       "keyboard, visible focus, no traps"
+      ],
+      [
+       "understandable",
+       "labels, errors, predictable nav"
+      ],
+      [
+       "robust",
+       "valid HTML, correct ARIA"
+      ],
+      [
+       "AA numbers",
+       "4.5:1 text, 3:1 large and UI"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Checking contrast on the design tokens only: the component that puts a grey label on a tinted card is where the ratio actually fails."
     }
    ]
   },
@@ -7942,11 +8252,63 @@
    "q": "When does adding ARIA make accessibility worse?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The first rule of ARIA is not to use ARIA: use the native element that already has the semantics. Adding role=\"button\" to a div gives it a button role but not an accessible name or keyboard behaviour by itself, and a",
-      "wrong role is worse than no role, because a screen reader now announces something untrue. ARIA is for the cases HTML cannot express: a custom combobox, a live region, aria-expanded on a disclosure, aria-current on the active nav item. It changes the announcement, never the behaviour, so both still have to be written."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "ARIA is for the cases HTML cannot express. Used on top of correct elements it usually makes things worse, because it describes behaviour that is not there. A `role=\"button\"` on a div announces a button, but nothing makes Enter or Space work, and the element is not in the tab order."
+       ]
+      },
+      {
+       "label": "The usual damage",
+       "lines": [
+        "A redundant role on a real button, `aria-label` that differs from the visible text so voice control cannot find it, `aria-hidden` on something focusable so focus lands on an invisible element, live regions that announce on every keystroke, and states such as `aria-expanded` that are set once and never updated."
+       ]
+      },
+      {
+       "label": "The order I follow",
+       "lines": [
+        "A native element first, then a behaviour fix, and ARIA only for what is left."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// bad: announces a button, behaves like a div\n<div role=\"button\" aria-label=\"Close\"\n  onClick={close}>\n  x\n</div>\n\n// good: a real button, the icon is decoration\n<button type=\"button\" onClick={close}\n  aria-label=\"Close dialog\">\n  <XIcon aria-hidden=\"true\" />\n</button>\n\n// bad: hides a focusable element\n<div aria-hidden=\"true\">\n  <button>Pay</button>\n</div>"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Pattern",
+      "What breaks"
+     ],
+     "rows": [
+      [
+       "`role=\"button\"` on a div",
+       "no keyboard, no focus"
+      ],
+      [
+       "`<button role=\"button\">`",
+       "redundant, harmless but noise"
+      ],
+      [
+       "`aria-label` unlike the text",
+       "voice control cannot match it"
+      ],
+      [
+       "`aria-hidden` on focusable",
+       "focus lands on nothing"
+      ],
+      [
+       "`aria-expanded` set once",
+       "the state lies"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Adding `role=\"button\"` and `tabIndex` to a div and stopping there: it is focusable now, but Enter and Space still do nothing."
     }
    ]
   },
@@ -7960,19 +8322,71 @@
    "q": "How do you make a modal keyboard accessible, including focus handling?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Use a native dialog opened with showModal where possible. It makes the rest of the document inert and provides modal focus and Escape handling. Either way: move focus into the dialog when it opens, keep Tab inside it, restore focus to the element that opened it on close, close on Escape, mark the background inert or aria-hidden, and give the dialog a name with aria-labelledby. Backdrop dismissal is optional, and the close button is a real button with an accessible name."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "A native `<dialog>` with `showModal()` does most of it: it moves focus inside, makes the rest of the page inert, sits in the top layer, closes on Escape and returns focus to the trigger. When I build one by hand, the checklist is the same work done manually: `role=\"dialog\"` with `aria-modal` and a label, focus moved in on open, Tab and Shift+Tab looping inside, Escape to close, focus returned to the element that opened it, and the background made inert."
+       ]
+      },
+      {
+       "label": "What people forget",
+       "lines": [
+        "The background scroll, the return focus, and the fact that a focus trap has to include the dialog's own close button."
+       ]
+      },
+      {
+       "label": "When not to build it",
+       "lines": [
+        "A tested library such as Radix, React Aria or Headless UI handles the edge cases, including nested dialogs."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "function openDialog() {\n  dialogRef.current?.showModal();\n}\n\n<dialog ref={dialogRef} aria-labelledby=\"dialog-title\">\n  <h2 id=\"dialog-title\">Delete story?</h2>\n  <form method=\"dialog\">\n    <button>Cancel</button>\n  </form>\n</dialog>;",
-     "text": "The accessibility behavior requires opening the dialog with showModal, not just rendering the element."
+     "type": "code",
+     "code": "function Modal({\n  open, onClose, title, children,\n}) {\n  const ref = useRef(null);\n\n  useEffect(() => {\n    const el = ref.current;\n    if (!el) return;\n    if (open && !el.open) el.showModal();\n    if (!open && el.open) el.close();\n  }, [open]);\n\n  return (\n    <dialog ref={ref} onClose={onClose}\n      aria-labelledby=\"modal-title\">\n      <h2 id=\"modal-title\">{title}</h2>\n      {children}\n      <button onClick={onClose}>Close</button>\n    </dialog>\n  );\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Requirement",
+      "Native `<dialog>`"
+     ],
+     "rows": [
+      [
+       "focus moves in",
+       "yes"
+      ],
+      [
+       "focus trapped",
+       "yes"
+      ],
+      [
+       "Escape closes",
+       "yes"
+      ],
+      [
+       "background inert",
+       "yes"
+      ],
+      [
+       "top layer, no z-index",
+       "yes"
+      ],
+      [
+       "focus returns to trigger",
+       "yes"
+      ],
+      [
+       "scroll lock",
+       "no, add it"
+      ]
+     ]
     },
     {
      "type": "mistake",
-     "text": "Do not mark a dialog modal unless users outside it are actually prevented from interacting with the page."
+     "text": "Building the overlay and forgetting to return focus on close: the keyboard user is dropped back at the top of the page instead of on the button they pressed."
     }
    ]
   },
@@ -7986,15 +8400,67 @@
    "q": "Accessible forms: labels, errors and screen-reader announcements.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Every input has a label, associated with htmlFor and id, not a placeholder. The error is text next to the field, linked with aria-describedby, and the field gets aria-invalid. When an error appears after submit, a polite live region announces a summary, and focus moves to the first invalid field. Required fields are marked with the required attribute and not only with an asterisk. And the message says what to do, not just that something is wrong."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Every input needs a programmatic label: a `<label for>` or a wrapping label. A placeholder is not a label, because it disappears as soon as the user types. Related controls go in a `<fieldset>` with a `<legend>`, required fields are marked in text as well as with `required`, and errors appear next to the field in words, linked with `aria-describedby` and marked with `aria-invalid`."
+       ]
+      },
+      {
+       "label": "On submit",
+       "lines": [
+        "Move focus to the first invalid field, or to an error summary that is focusable and announced. Do not validate on every keystroke; validate on blur or on submit, so the user is not told they are wrong mid-word."
+       ]
+      },
+      {
+       "label": "The small wins",
+       "lines": [
+        "`autocomplete` on personal data, `inputmode` for numeric fields, and an error message that says how to fix it."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "<label htmlFor=\"email\">Email</label>\n<input\n  id=\"email\"\n  type=\"email\"\n  aria-invalid={Boolean(error)}\n  aria-describedby={error ? \"email-error\" : undefined}\n/>\n{error && (\n  <p id=\"email-error\" role=\"alert\">\n    {error}\n  </p>\n)}",
-     "text": "The label names the field and aria-describedby links the error text to it."
+     "type": "code",
+     "code": "function Field({ id, label, error, ...props }) {\n  const errId = `${id}-error`;\n  return (\n    <div>\n      <label htmlFor={id}>{label}</label>\n      <input id={id} aria-invalid={!!error}\n        aria-describedby={\n          error ? errId : undefined}\n        {...props} />\n      {error && (\n        <p id={errId} role=\"alert\">{error}</p>\n      )}\n    </div>\n  );\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Need",
+      "How"
+     ],
+     "rows": [
+      [
+       "a label",
+       "`<label for>` or a wrapping label"
+      ],
+      [
+       "a group",
+       "`<fieldset>` and `<legend>`"
+      ],
+      [
+       "required",
+       "the attribute and visible text"
+      ],
+      [
+       "an error",
+       "text near the field, `aria-describedby`"
+      ],
+      [
+       "invalid state",
+       "`aria-invalid`"
+      ],
+      [
+       "announcement",
+       "`role=\"alert\"` or a live region"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Using the placeholder as the label: it vanishes on the first keystroke, and a screen reader may never have announced it."
     }
    ]
   },
@@ -8009,15 +8475,67 @@
    "q": "How do you check accessibility in a pipeline rather than by hand?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Automated checks first, because they catch the mechanical failures: axe-core through jest-axe on component tests, and the axe integration in Playwright across the main pages, failing the build on serious violations. That helps catch some problems with contrast, names, labels and landmark structure. It cannot tell me whether the flow makes sense, so the manual pass is keyboard only through the main flow plus one screen reader, and that is a checklist item on the PR, not a hope."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I layer the automation, knowing it catches roughly a third of real issues. `eslint-plugin-jsx-a11y` in the editor and in CI, `jest-axe` in component tests, the Storybook a11y addon on every story, `@axe-core/playwright` in end-to-end runs, and Lighthouse CI with a minimum accessibility score. The pipeline fails on a new violation, so the baseline cannot drift."
+       ]
+      },
+      {
+       "label": "What automation cannot see",
+       "lines": [
+        "Whether the focus order makes sense, whether an error message is understandable, whether the contrast holds in every state, and whether the screen reader announces what it should. A keyboard-only pass and a screen reader spot check stay manual."
+       ]
+      },
+      {
+       "label": "Where I put the gate",
+       "lines": [
+        "On the pull request, comparing against the base branch, so an old violation does not block unrelated work."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const results = await new AxeBuilder({ page }).analyze();\nexpect(results.violations).toEqual([]);",
-     "text": "This test fails if its configured axe scan reports a violation; passing is not complete conformance."
+     "type": "code",
+     "code": "// component test\nimport { axe } from \"jest-axe\";\n\ntest(\"no a11y violations\", async () => {\n  const { container } = render(<SignupForm />);\n  expect(await axe(container))\n    .toHaveNoViolations();\n});\n\n// end to end\nconst results = await new AxeBuilder({ page })\n  .withTags([\"wcag2a\", \"wcag2aa\"])\n  .analyze();\nexpect(results.violations).toEqual([]);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Layer",
+      "Catches"
+     ],
+     "rows": [
+      [
+       "lint",
+       "bad patterns in JSX"
+      ],
+      [
+       "component axe",
+       "missing labels, roles"
+      ],
+      [
+       "Storybook addon",
+       "every state of a component"
+      ],
+      [
+       "e2e axe",
+       "whole pages, real DOM"
+      ],
+      [
+       "Lighthouse CI",
+       "a score floor per route"
+      ],
+      [
+       "manual",
+       "focus order, wording, real screen reader"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Treating a green axe run as accessibility done: it cannot tell whether the focus order makes sense or whether the error message is understandable."
     }
    ]
   },
@@ -8032,10 +8550,63 @@
    "q": "A page feels slow. How do you find out why, in order?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "In order: measure before touching anything, using Lighthouse for the first picture and the Performance panel for the real one. I look for the largest contentful paint and what it is, long tasks blocking the main thread, the network waterfall for a request that waits on another, and the bundle for what is shipped but unused. Then I fix the biggest measured cost, and measure again. The order matters: optimising without a profile is guessing."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I measure before I change anything, on a production build with the CPU and network throttled. Lighthouse or PageSpeed gives the Core Web Vitals and the obvious problems. The network panel shows large or slow requests, waterfalls and missing compression or caching. The performance panel shows long tasks and layout thrash, and the React Profiler shows which components re-render and why. The bundle analyzer shows the heavy dependencies, and real-user monitoring shows whether my laptop is the problem."
+       ]
+      },
+      {
+       "label": "The first question",
+       "lines": [
+        "Is it loading, rendering or the backend? Slow first load is a bundle, image, font or TTFB problem. Janky interaction is long tasks and re-renders. Slow after a navigation is a data waterfall or a missing cache."
+       ]
+      },
+      {
+       "label": "Then",
+       "lines": [
+        "Fix the biggest bottleneck, and measure again. One change at a time, or the numbers tell me nothing."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// where the time goes, in the app\nconst t0 = performance.now();\nawait loadData();\nconsole.log(\"data\", performance.now() - t0);\n\n// real users, not my laptop\nimport {\n  onLCP, onINP, onCLS,\n} from \"web-vitals\";\nonLCP(console.log);\nonINP(console.log);\nonCLS(console.log);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Symptom",
+      "Look at"
+     ],
+     "rows": [
+      [
+       "slow first load",
+       "bundle, images, fonts, TTFB"
+      ],
+      [
+       "janky clicks",
+       "long tasks, re-renders"
+      ],
+      [
+       "slow after navigating",
+       "data waterfall, no cache"
+      ],
+      [
+       "slow only for some users",
+       "real-user monitoring"
+      ],
+      [
+       "slow only in development",
+       "the dev build itself"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Optimising from a development build: it is unminified, unbatched and full of checks, so the profile shows work production never does."
     }
    ]
   },
