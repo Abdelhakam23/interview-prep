@@ -8621,27 +8621,64 @@
    "q": "Core Web Vitals: what are they and what moves each one?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "LCP measures when the largest eligible content element in the viewport becomes visible: it moves with server response time, render-blocking resources and image size. INP summarizes interaction latency through the next paint across the visit: it moves with long tasks, heavy re-renders and big event handlers. CLS measures unexpected layout shift: it moves with images and embeds without dimensions and with fonts that swap late. The 75th percentile is the number that counts, not my laptop."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Three metrics, measured at the 75th percentile of real users. LCP is when the largest piece of content appears, and good is under 2.5 seconds. INP is responsiveness to clicks and keys, good under 200 milliseconds, and it replaced FID. CLS is visual stability, good under 0.1."
+       ]
+      },
+      {
+       "label": "What moves LCP",
+       "lines": [
+        "A faster TTFB, a CDN, preloading the hero image, modern image formats with the right sizes, fewer render-blocking files, and static rendering."
+       ]
+      },
+      {
+       "label": "What moves INP and CLS",
+       "lines": [
+        "INP comes down when long tasks are broken up and less JavaScript runs on interaction. CLS comes down when images and embeds have dimensions, space is reserved for banners, and fonts are matched to their fallback."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
+     "type": "code",
+     "code": "// LCP: the hero, never lazy-loaded\n<img src=\"/hero.avif\" width={1200} height={600}\n  fetchpriority=\"high\" alt=\"\" />\n\n// INP: keep the input urgent\nconst [isPending, startTransition] =\n  useTransition();\nstartTransition(() => setFilter(value));\n\n// CLS: every image has a box\n<img src=\"/card.webp\"\n  width={300} height={200} alt=\"\" />"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Metric",
+      "Good",
+      "What moves it"
+     ],
      "rows": [
-      {
-       "term": "LCP",
-       "text": "How soon the largest eligible content becomes visible."
-      },
-      {
-       "term": "INP",
-       "text": "Interaction latency through the next paint."
-      },
-      {
-       "term": "CLS",
-       "text": "Unexpected movement of content during the visit."
-      }
+      [
+       "LCP",
+       "under 2.5s",
+       "TTFB, CDN, hero preload, formats"
+      ],
+      [
+       "INP",
+       "under 200ms",
+       "fewer long tasks, less JS"
+      ],
+      [
+       "CLS",
+       "under 0.1",
+       "dimensions, reserved space, fonts"
+      ],
+      [
+       "measured at",
+       "the 75th percentile",
+       "real users, not a laptop"
+      ]
      ]
+    },
+    {
+     "type": "mistake",
+     "text": "Optimising the average and ignoring the 75th percentile: the metric is defined on real users, so the slow quarter is the score."
     }
    ]
   },
@@ -8656,10 +8693,67 @@
    "q": "How do you diagnose and fix unnecessary re-renders?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "React DevTools Profiler with the \"record why each component rendered\" option, and the highlight-updates setting to see the tree light up on one interaction. Then I look for three things: a new object or function prop created inline, a context value that changes identity on every render, and a selector or derived value that returns a new reference each time. A stable reference can help when a memoized child, context subscription or selector compares identity. Check the profiler again rather than assuming it fixes every render."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Diagnose before fixing. The React DevTools Profiler with \"record why each component rendered\" shows which prop or hook changed, and the highlight-updates overlay shows what re-renders at all. Then I fix the cause in order: move state down or pass children so unchanged subtrees keep their identity, split context or select only what a component needs, stabilise props that a memoised child depends on, and only then memoise."
+       ]
+      },
+      {
+       "label": "Why that order",
+       "lines": [
+        "The first two remove the re-render. Memoisation hides it and adds a comparison to every render, so it comes last."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "`React.memo` on a component that receives an inline object or an inline arrow: the prop is new every render, so the memo never hits."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// typing re-renders ExpensiveTree\nfunction App() {\n  const [text, setText] = useState(\"\");\n  return (\n    <>\n      <input value={text}\n        onChange={(e) =>\n          setText(e.target.value)} />\n      <ExpensiveTree />\n    </>\n  );\n}\n\n// fix: move the state into the input\nfunction SearchBox() {\n  const [text, setText] = useState(\"\");\n  return <input value={text}\n    onChange={(e) =>\n      setText(e.target.value)} />;\n}\nfunction App() {\n  return <><SearchBox /><ExpensiveTree /></>;\n}"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Fix",
+      "What it removes"
+     ],
+     "rows": [
+      [
+       "move state down",
+       "the parent re-render entirely"
+      ],
+      [
+       "pass children",
+       "the subtree keeps its identity"
+      ],
+      [
+       "split context",
+       "consumers that do not need it"
+      ],
+      [
+       "stable props",
+       "a memo that never hit"
+      ],
+      [
+       "`React.memo`",
+       "a re-render that is otherwise correct"
+      ],
+      [
+       "virtualise a list",
+       "rendering rows nobody sees"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Adding `memo` to a component that takes an inline object: the reference changes every render, so the comparison always fails."
     }
    ]
   },
@@ -8673,10 +8767,67 @@
    "q": "How do you cut bundle size on an app that has grown for two years?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Read the bundle report first and find what is actually large: usually a chart library, a date library, an icon set or a moment/lodash-style dependency imported wholesale. Then: import only the modules used, replace a heavy dependency with a smaller one or a platform API, lazy-load routes and heavy widgets, check for a duplicate copy of the same library from two versions, and make sure the production build is the one being measured. ESM is the reliable input for static tree shaking. CommonJS can be harder for bundlers to analyze, so check what the production report actually includes."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Measure with a bundle analyzer first, so I know which modules are actually large. Then split routes and heavy components with dynamic import, replace heavy libraries with lighter ones, and make sure tree shaking can work: ESM, no barrel files that pull in everything. After that, remove duplicate and unused dependencies, drop polyfills the browserslist does not need, and put a size budget in CI so it cannot creep back."
+       ]
+      },
+      {
+       "label": "The usual culprits",
+       "lines": [
+        "A date library imported whole, lodash imported as one object, an icon set imported by the folder, and a rich text editor on the first screen."
+       ]
+      },
+      {
+       "label": "What I do not do",
+       "lines": [
+        "Chase a number by lazy-loading the thing the user came for. The budget protects the first load, not every chunk."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// whole library\nimport _ from \"lodash\";\nimport moment from \"moment\";\n\n// per function, or the platform\nimport debounce from \"lodash/debounce\";\nimport { format } from \"date-fns\";\n\n// load the editor when it is opened\nconst Editor = lazy(() => import(\"./Editor\"));"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Cause",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "one big route chunk",
+       "split by route"
+      ],
+      [
+       "a heavy component below the fold",
+       "dynamic import"
+      ],
+      [
+       "a whole library for one function",
+       "per-function import"
+      ],
+      [
+       "barrel files",
+       "import from the file"
+      ],
+      [
+       "old polyfills",
+       "fix `browserslist`"
+      ],
+      [
+       "no guard",
+       "a size budget in CI"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Lazy-loading the component the page exists to show: the bundle number drops and the user waits for a second request."
     }
    ]
   },
@@ -8690,15 +8841,67 @@
    "q": "Images and fonts: what is your loading strategy?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Images: correct dimensions so nothing is scaled down from 4000px, modern formats, srcset with sizes so a phone does not download the desktop file, loading=\"lazy\" below the fold, and explicit width and height to reserve the space. Fonts: self-host, subset to the characters used, preload a critical font only if it improves the measured load, font-display swap, and a fallback with a similar metric so the swap does not shift layout. Both are usually the cheapest wins on a real page."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "For images: modern formats, a `srcset` with `sizes`, real width and height so nothing jumps, `loading=\"lazy\"` below the fold, and `fetchpriority=\"high\"` plus a preload for the one image that is the LCP. Never lazy-load the LCP image. For fonts: self-host, WOFF2, subset to the characters used, two weights at most, preload the one the first screen needs, and `font-display: swap` with a metric-matched fallback."
+       ]
+      },
+      {
+       "label": "Why the fallback matters",
+       "lines": [
+        "A swap with an unmatched fallback moves the text when the real font arrives, and that is CLS on every page."
+       ]
+      },
+      {
+       "label": "The cheap win",
+       "lines": [
+        "A system font stack, when the brand allows it, removes a request and the layout shift with it."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "<img\n  src={cover}\n  srcSet={`${coverSmall} 480w, ${coverLarge} 1200w`}\n  sizes=\"(max-width: 700px) 100vw, 600px\"\n  width={600}\n  height={400}\n  loading=\"lazy\"\n  alt=\"\"\n/>",
-     "text": "Dimensions reserve space; srcSet and sizes help the browser choose an appropriate image for the displayed width."
+     "type": "code",
+     "code": "<img src=\"hero.avif\"\n  srcset=\"hero-480.avif 480w,\n    hero-1080.avif 1080w\"\n  sizes=\"100vw\" width=\"1080\" height=\"540\"\n  fetchpriority=\"high\" alt=\"\" />\n\n<img src=\"card.webp\" loading=\"lazy\"\n  width=\"300\" height=\"200\" alt=\"Product\" />\n\n<link rel=\"preload\" href=\"/fonts/Inter.woff2\"\n  as=\"font\" type=\"font/woff2\" crossorigin />"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Asset",
+      "Rule"
+     ],
+     "rows": [
+      [
+       "the LCP image",
+       "preload, high priority, never lazy"
+      ],
+      [
+       "below the fold",
+       "`loading=\"lazy\"`"
+      ],
+      [
+       "every image",
+       "width and height set"
+      ],
+      [
+       "fonts",
+       "WOFF2, subset, two weights"
+      ],
+      [
+       "font rendering",
+       "`font-display: swap`"
+      ],
+      [
+       "the fallback",
+       "metric matched, or system stack"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Lazy-loading the hero image: it is usually the LCP element, so the metric gets worse, not better."
     }
    ]
   },
@@ -8713,10 +8916,63 @@
    "q": "When is memoization premature, and what does it cost?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Memoization is premature when the component is cheap and renders rarely: the comparison and the extra code cost more than the render. It pays when a value is expensive to compute and re-renders are frequent, or when a memoized child receives props that would otherwise change identity every render. It also has a real cost: stale closures if the dependencies are wrong, more code to read, and a false sense of performance. So I profile, then memoize the two or three components that show up in the profile."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Memoisation is premature when I have not measured a problem, when the computation is cheap, or when the props change on nearly every render so the cache never hits. The cost is real: memory for the cached values, a dependency comparison on every render, more code to read, and bugs from a missing dependency that freezes a value."
+       ]
+      },
+      {
+       "label": "The order I follow",
+       "lines": [
+        "Restructure first, because moving state down or passing children often removes the render entirely. Then profile. Then memoise the hot spot the profile named."
+       ]
+      },
+      {
+       "label": "What changes the maths",
+       "lines": [
+        "The React Compiler does a lot of this automatically, which makes hand-written `useMemo` around cheap work even harder to justify."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// pointless: cheaper than the memo itself\nconst label = useMemo(\n  () => `Hi ${name}`, [name]);\n\n// pointless: a new object every render\nconst Memoed = memo(Tiny);\n<Memoed style={{ a: 1 }} />\n\n// worth it: measured, expensive\nconst sorted = useMemo(\n  () => bigList.slice().sort(compare),\n  [bigList]);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Situation",
+      "Memoise"
+     ],
+     "rows": [
+      [
+       "a measured expensive sort or filter",
+       "yes"
+      ],
+      [
+       "a string built from one value",
+       "no"
+      ],
+      [
+       "props that change every render",
+       "no, the cache never hits"
+      ],
+      [
+       "an inline object for a memo child",
+       "no, fix the prop"
+      ],
+      [
+       "a component that renders once",
+       "no"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Wrapping every value in `useMemo` as a habit: the comparisons and the noise cost more than the work they avoid."
     }
    ]
   },
@@ -8730,16 +8986,63 @@
    "q": "How do you structure the folders of a large React app?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "By feature, not by file type. Each feature folder holds its components, hooks, api calls, types and tests, and the shared layer holds the design system, utilities and the app shell. Routes stay thin: they compose a feature and read the URL. Inside a feature I keep one public entry",
-      "point so another feature imports the feature, not its internals. The test is that deleting a feature means deleting one folder, and adding one means adding one folder."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Feature-based, not by file type. Each feature owns its components, hooks, API calls, types and tests, and exposes a small public API through its `index.ts`. Shared generic code lives in `shared/`, and the app shell with routing and providers lives in `app/`. Dependencies flow one way: app to features to shared."
+       ]
+      },
+      {
+       "label": "The rules that keep it working",
+       "lines": [
+        "Features do not import each other's internals, tests and styles sit next to the code they cover, and there is no giant `utils` folder that everything depends on."
+       ]
+      },
+      {
+       "label": "Why not by type",
+       "lines": [
+        "A `components/` folder with two hundred files tells me nothing about what the app does, and every change touches four folders at once."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "src/\n  app/           # routes, providers, layout\n  features/\n    stories/     # api, components, hooks, tests\n      index.ts   # public entry point\n    audio/\n  shared/        # reusable UI and utilities",
-     "text": "The app shell and shared components sit alongside features, each with a public entry point."
+     "type": "code",
+     "code": "src/\n  app/            # routing, providers, shell\n  features/\n    auth/\n      components/ hooks/ api/\n      types.ts index.ts\n    cart/\n    products/\n  shared/\n    ui/           # Button, Modal, Input\n    hooks/ lib/ types/\n  main.tsx"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Folder",
+      "Holds"
+     ],
+     "rows": [
+      [
+       "`app/`",
+       "routing, providers, layout"
+      ],
+      [
+       "`features/x/`",
+       "everything that feature owns"
+      ],
+      [
+       "`features/x/index.ts`",
+       "its public API"
+      ],
+      [
+       "`shared/ui/`",
+       "generic components"
+      ],
+      [
+       "`shared/lib/`",
+       "framework-free helpers"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Letting one feature import another's internals: the two become one module with two names, and neither can move."
     }
    ]
   },
@@ -8754,24 +9057,64 @@
    "q": "Micro-frontends and feature flags: what problem do they solve and what do they cost?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Micro-frontends let independent teams deploy parts of one site on their own schedule, which is worth it when the organisation is large and the release cadence is the bottleneck. The cost is real: duplicated dependencies, shared design system drift, cross-app state, harder end-to-end testing, and a routing and auth story that has to be designed. Feature flags solve a different problem more cheaply: ship code dark, release on a switch, and clean the flag up afterwards. For a team of five, flags and a modular monolith win."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Micro-frontends split a large front end into pieces that are built and deployed independently by different teams, using Module Federation, single-spa, iframes or web components. They solve an organisational problem: team autonomy, independent releases, and migrating a legacy app one screen at a time. The cost is complexity: shared dependency and version conflicts, duplicated bundles, inconsistent UX without a design system, harder routing and auth, and harder testing."
+       ]
+      },
+      {
+       "label": "When I would use them",
+       "lines": [
+        "When the organisation is the bottleneck and the teams genuinely own separate domains. A modular monolith with clear feature boundaries is better for almost every other case."
+       ]
+      },
+      {
+       "label": "Feature flags are the smaller tool",
+       "lines": [
+        "They decouple deploy from release: ship dark, roll out by percentage, run an experiment, keep a kill switch. The cost is flag debt and more paths to test, so each flag gets a removal date."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
-     "rows": [
-      {
-       "term": "Micro-frontend",
-       "text": "Separately owned or deployed part of a larger front end."
-      },
-      {
-       "term": "Feature flag",
-       "text": "Controls who sees a feature without requiring a separate deployment."
-      }
+     "type": "code",
+     "code": "// a flag, not a fork\nif (flags.newCheckout) return <NewCheckout />;\nreturn <OldCheckout />;\n// after the rollout, delete the flag\n// and the old path\n\n// a remote module, when teams are\n// really separate\nconst Cart = await import(\"cart/CartWidget\");"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Solves",
+      "Costs"
      ],
-     "roomy": true
+     "rows": [
+      [
+       "micro-frontends",
+       "team autonomy, independent deploys",
+       "duplication, UX drift"
+      ],
+      [
+       "feature flags",
+       "deploy separate from release",
+       "flag debt, more test paths"
+      ],
+      [
+       "a modular monolith",
+       "boundaries without a build",
+       "needs discipline"
+      ],
+      [
+       "a shared design system",
+       "consistency across teams",
+       "its own team to run"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Adopting micro-frontends for a team of six: the coordination cost lands on the same people who were supposed to be freed by it."
     }
    ]
   },
@@ -8786,15 +9129,67 @@
    "q": "XSS in React: what is safe by default, and where can you still get burned?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "React treats strings rendered as JSX text as text, not HTML. That protection does not make arbitrary HTML or links safe. For rich text, sanitize untrusted HTML before rendering it and allow only expected URL schemes for links. A strict Content Security Policy is an extra layer, not a replacement for safe rendering."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "React escapes whatever I put in JSX, so `{userInput}` renders as text and not as markup. That covers the common case and it is why React apps are not automatically vulnerable. I still get burned with `dangerouslySetInnerHTML` on unsanitised content, `javascript:` URLs in an `href`, HTML built on the server, third-party scripts, `eval`, direct DOM writes, and user markdown rendered to HTML."
+       ]
+      },
+      {
+       "label": "The defences",
+       "lines": [
+        "Sanitise HTML with DOMPurify, allow only `http` and `https` in links from users, keep a strict Content Security Policy, and keep dependencies updated. `HttpOnly` cookies keep a stolen session out of JavaScript."
+       ]
+      },
+      {
+       "label": "The trap",
+       "lines": [
+        "Sanitising on the way in and rendering the stored string later with `dangerouslySetInnerHTML`: the second render is the dangerous one, so sanitise at the point of rendering."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const clean = DOMPurify.sanitize(html, {\n  ALLOWED_TAGS: [\"p\", \"strong\", \"em\", \"a\"],\n});\nreturn <div dangerouslySetInnerHTML={{ __html: clean }} />;",
-     "text": "The allowed rich text is sanitized before passing it to React’s HTML rendering API."
+     "type": "code",
+     "code": "<p>{comment}</p>  // safe: escaped\n\n// unsafe\n<div\n  dangerouslySetInnerHTML={{\n    __html: comment }} />\n\n// safer\n<div dangerouslySetInnerHTML={{\n  __html: DOMPurify.sanitize(comment),\n}} />\n\n// a user link, protocol checked\nconst href =\n  /^https?:\\/\\//i.test(url) ? url : \"#\";\n<a href={href}\n  rel=\"noopener noreferrer\">link</a>"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Path",
+      "Safe by default"
+     ],
+     "rows": [
+      [
+       "`{text}` in JSX",
+       "yes, escaped"
+      ],
+      [
+       "`dangerouslySetInnerHTML`",
+       "no"
+      ],
+      [
+       "`href={userUrl}`",
+       "no, `javascript:` runs"
+      ],
+      [
+       "`innerHTML` by hand",
+       "no"
+      ],
+      [
+       "`eval` and `new Function`",
+       "no"
+      ],
+      [
+       "a third-party script",
+       "no, it runs with your origin"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Believing React makes XSS impossible: one `dangerouslySetInnerHTML` with a comment body is all it takes."
     }
    ]
   },
@@ -8809,24 +9204,75 @@
    "q": "Where do you keep auth tokens in a browser app, and what is the real risk?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "For a cookie-based session, use HttpOnly, Secure and an appropriate SameSite setting. HttpOnly prevents JavaScript from reading the cookie, but injected code could still make authenticated requests. Tokens in localStorage are readable by scripts in that origin. For cross-origin APIs, configure credentialed requests and CORS where needed, and choose CSRF defenses for the session design. Keep sensitive data out of token claims and keep access tokens short-lived."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "The trade is between XSS and CSRF. A token in `localStorage` is easy, but any script on the page can read it, so one XSS bug hands over a session that works from anywhere. A server-managed session in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie cannot be read by JavaScript, but it is sent automatically, so it needs CSRF protection. My default is the cookie, or a short-lived access token in memory with a refresh token in an `HttpOnly` cookie."
+       ]
+      },
+      {
+       "label": "What the in-memory option buys",
+       "lines": [
+        "The access token is not on disk and does not survive a refresh, so an exfiltration window is short. The refresh token, which is the valuable one, stays in the cookie."
+       ]
+      },
+      {
+       "label": "The honest limit",
+       "lines": [
+        "No storage is safe while XSS exists. XSS can still make requests as the user, even with an `HttpOnly` cookie."
+       ]
+      }
      ]
     },
     {
-     "type": "terms",
-     "rows": [
-      {
-       "term": "HttpOnly cookie",
-       "text": "Not readable by JavaScript; can be sent automatically with matching requests."
-      },
-      {
-       "term": "localStorage",
-       "text": "Readable by any script running in the origin."
-      }
+     "type": "code",
+     "code": "// set by the server, unreadable by scripts\n// Set-Cookie: sid=abc; HttpOnly; Secure;\n//   SameSite=Lax; Path=/; Max-Age=3600\n\n// never this\nlocalStorage.setItem(\"token\", accessToken);\n\n// short-lived access token in memory\nlet accessToken = null;\nexport const setToken = (t) => {\n  accessToken = t;\n};"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "localStorage",
+      "HttpOnly cookie",
+      "In memory"
      ],
-     "roomy": true
+     "rows": [
+      [
+       "readable by JS",
+       "yes",
+       "no",
+       "yes"
+      ],
+      [
+       "survives a refresh",
+       "yes",
+       "yes",
+       "no"
+      ],
+      [
+       "CSRF risk",
+       "no",
+       "yes, mitigate",
+       "no"
+      ],
+      [
+       "sent automatically",
+       "no",
+       "yes",
+       "no"
+      ],
+      [
+       "lost to one XSS",
+       "yes",
+       "no",
+       "only briefly"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Keeping the refresh token in `localStorage` next to the access token: the long-lived one is now the easy one to steal."
     }
    ]
   },
@@ -8840,10 +9286,67 @@
    "q": "How do you estimate a feature you have never built?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Break it into the smallest pieces I understand, and estimate each one separately: the data model and API, the screens, the edge cases, the tests, the review and the unknowns. Unknowns get a spike or an explicit range, not a guess. I give a range with the assumptions written down, because a single number invites it to be treated as a promise, and I say what would change it. If I have done something similar, I anchor on how long that actually took, not how long it felt."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I break it into small tasks, find the unknowns, and say out loud how uncertain I am. Clarify the requirements and what done means, split into tasks of a day or two, and put a time-boxed spike in front of each unknown. Then I estimate a range, add time for review, testing and deployment, and compare with similar work I have done."
+       ]
+      },
+      {
+       "label": "What I say to the person asking",
+       "lines": [
+        "A range with the assumption attached: \"two to four days, and it depends on the payment sandbox; I will know more after half a day of spike.\" That is more useful than a single number nobody believes."
+       ]
+      },
+      {
+       "label": "What I do not do",
+       "lines": [
+        "Promise a date for something I have not investigated, and then quietly absorb the overrun."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "Feature: \"add saved cards\"\n  spike 0.5d: does the provider's sandbox\n    support stored cards?\n  task 1: API client and types      0.5d\n  task 2: list and select UI        1d\n  task 3: empty and error states    0.5d\n  review, QA, deploy                1d\n\n  Estimate: 3 to 5 days, after the spike."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Step",
+      "Why"
+     ],
+     "rows": [
+      [
+       "clarify done",
+       "the estimate is for a defined thing"
+      ],
+      [
+       "tasks of 1-2 days",
+       "each is verifiable"
+      ],
+      [
+       "a spike per unknown",
+       "turns a guess into a fact"
+      ],
+      [
+       "a range",
+       "honest about uncertainty"
+      ],
+      [
+       "a buffer",
+       "review, QA and deploy are work"
+      ],
+      [
+       "re-estimate",
+       "as the unknown shrinks"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Estimating the coding only: review, testing, QA and the deploy are half the elapsed time, and leaving them out makes the estimate wrong every time."
     }
    ]
   },
@@ -8858,10 +9361,63 @@
    "q": "What do you look for in a code review, and how do you give the feedback?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "I read for correctness first: does it do what the task says, are the edge cases handled, is there a test that would fail if it broke. Then clarity: names, size of functions, is there a simpler way, does it fit the patterns already in the codebase. Then the risks I have been bitten by: a missing dependency, an unhandled error, an index key, a token in the wrong place, an accessibility regression. In the comments I ask questions instead of issuing orders, I say why rather than what, and I mark what is blocking versus what is a preference."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "In order: correctness, design, readability, tests, security, performance where it is obvious, accessibility, and consistency with the team's conventions. Style is automated with a linter and a formatter, so the review is about substance. I keep pull requests small enough that a careful read is possible."
+       ]
+      },
+      {
+       "label": "How I give it",
+       "lines": [
+        "Kind and specific, about the code and not the person, with the reason attached, and marked blocking or nit so the author knows what has to change. A question often lands better than an instruction."
+       ]
+      },
+      {
+       "label": "What I look for first",
+       "lines": [
+        "The edge case that is not handled, and the error path that was never written. Those are the comments that save an incident."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// blocking: the listener leaks on route change\nuseEffect(() => {\n  window.addEventListener(\"resize\", onResize);\n}, []);   // no cleanup\n\n// suggested fix\nuseEffect(() => {\n  window.addEventListener(\"resize\", onResize);\n  return () => {\n    window.removeEventListener(\n      \"resize\", onResize);\n  };\n}, []);"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Comment",
+      "When"
+     ],
+     "rows": [
+      [
+       "blocking",
+       "a bug, a leak, a security issue"
+      ],
+      [
+       "nit",
+       "style or naming, take it or leave it"
+      ],
+      [
+       "question",
+       "a design I do not understand yet"
+      ],
+      [
+       "praise",
+       "something done well"
+      ],
+      [
+       "suggestion",
+       "an alternative, with the reason"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Writing \"this is wrong\" with no reason and no severity: the author cannot tell whether to change it or argue, so the thread stalls."
     }
    ]
   },
@@ -8875,10 +9431,59 @@
    "q": "How do you use an AI coding agent in your day-to-day work?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "As a fast pair, not an oracle. I use it for the parts that are mechanical or unfamiliar: scaffolding a component, writing the first draft of a test, reading an unfamiliar library, a migration where the pattern is already decided. I keep the design decisions, and I read everything before it lands. The workflow is task, diff, review, run the tests and the build, then commit under my own name."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "As a fast junior pair who still needs review. I use it for work that is well defined and easy to check: boilerplate, tests for behaviour that already exists, mechanical refactors, migrations, explaining an unfamiliar file, and a first draft of a component. I keep the design decisions, the task breakdown and the final review, and I never merge something I cannot explain."
+       ]
+      },
+      {
+       "label": "What it is bad at",
+       "lines": [
+        "Ambiguous product decisions, security-critical logic without review, and anything where the context lives in a conversation it never saw."
+       ]
+      },
+      {
+       "label": "How I keep control",
+       "lines": [
+        "Small tasks, one at a time, each with a way to verify it: a test, a type check, or running the app."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "Me:    understand the problem, pick the approach\nMe:    split into small, verifiable tasks\nAgent: implement task 1, run the tests, report\nMe:    read the diff, run the app, adjust\nMe:    next task, or stop and rethink"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Good fit",
+      "Poor fit"
+     ],
+     "rows": [
+      [
+       "boilerplate and CRUD",
+       "ambiguous product decisions"
+      ],
+      [
+       "tests for existing behaviour",
+       "security logic with no review"
+      ],
+      [
+       "mechanical refactors",
+       "architecture without context"
+      ],
+      [
+       "explaining a legacy file",
+       "anything I could not explain myself"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Merging an agent's diff because the tests pass: tests cover what was tested, and nobody has read the part that was not."
     }
    ]
   },
