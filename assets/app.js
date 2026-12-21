@@ -170,10 +170,10 @@ function codeLang(code) {
 
 const COPY_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M6 15V6a2 2 0 0 1 2-2h8"/></svg>`;
 
-function codeBlock(code) {
+function codeBlock(code, label) {
   return `<div class="code">
     <div class="code-top">
-      <span class="code-lang">${codeLang(code)}</span>
+      <span class="code-lang">${label || codeLang(code)}</span>
       <button class="copy" type="button" data-copy>${COPY_ICON}Copy</button>
     </div>
     <pre><code>${highlight(code)}</code></pre>
@@ -352,7 +352,7 @@ const FIGURES = {
 function prose(blocks, query = "") {
   const html = blocks
     .map((b) => {
-      if (b.type === "code") return codeBlock(b.code);
+      if (b.type === "code") return codeBlock(b.code, b.label);
       if (b.type === "figure") return FIGURES[b.id] || "";
       if (b.type === "lines") return `<div class="study-lines">${b.lines.flatMap((line) => paras(line)).map((line) => `<p>${mark(line, query)}</p>`).join("")}</div>`;
       if (b.type === "table") return `<div class="study-table-wrap"><table class="study-table"><thead><tr>${b.head.map((h) => `<th>${mark(h, query)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c, i) => (i === 0 ? `<th scope="row">${mark(c, query)}</th>` : `<td data-label="${esc(b.head[i] || "")}">${mark(c, query)}</td>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -657,7 +657,7 @@ function renderGuide() {
         if (b.type === "p") return `<p>${esc(b.text)}</p>`;
         if (b.type === "qa") return `<p class="qa-q">${esc(b.q)}</p><p>${esc(b.a)}</p>`;
         if (b.type === "term") return `<p class="term">${esc(b.text)}</p>`;
-        if (b.type === "code") return codeBlock(b.code);
+        if (b.type === "code") return codeBlock(b.code, b.label);
         if (b.type === "list")
           return `<ol class="glist">${b.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ol>`;
         if (b.type === "link")
