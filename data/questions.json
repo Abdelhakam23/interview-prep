@@ -291,7 +291,7 @@
     },
     {
      "type": "code",
-     "code": "const box = {\n  value: 4,\n  // regular method\n  get() { return this.value; },\n  // arrow keeps reader's this\n  reader() { return () => this.value; },\n};\n\nconst read = box.reader();\nconsole.log(box.get());              // 4\n// 4: the arrow ignores the new receiver\nconsole.log(read.call({ value: 9 }));\n\nconst loose = box.get;\n// undefined in strict mode: the receiver is gone\nconsole.log(loose());\n// 7: call sets the receiver\nconsole.log(box.get.call({ value: 7 }));"
+     "code": "const box = {\n  value: 4,\n  // regular method\n  get() { return this.value; },\n  // arrow keeps reader's this\n  reader() { return () => this.value; },\n};\n\nconst read = box.reader();\nconsole.log(box.get());              // 4\n// 4: the arrow ignores the new receiver\nconsole.log(read.call({ value: 9 }));\n\nconst loose = box.get;\n// undefined in strict mode: the receiver is\n// gone\nconsole.log(loose());\n// 7: call sets the receiver\nconsole.log(box.get.call({ value: 7 }));"
     },
     {
      "type": "table",
@@ -353,7 +353,7 @@
     },
     {
      "type": "code",
-     "code": "const base = { greet() { return \"hi\"; } };\nconst obj = Object.create(base);\n\n// hi: found on the prototype\nconsole.log(obj.greet());\n// false: not an own property\nconsole.log(Object.hasOwn(obj, \"greet\"));\n\n// own property shadows the prototype\nobj.greet = () => \"yo\";\nconsole.log(obj.greet());                  // yo\nconsole.log(Object.hasOwn(obj, \"greet\"));  // true\n\ndelete obj.greet;\n// hi again: the prototype is still there\nconsole.log(obj.greet());"
+     "code": "const base = { greet() { return \"hi\"; } };\nconst obj = Object.create(base);\n\n// hi: found on the prototype\nconsole.log(obj.greet());\n// false: not an own property\nconsole.log(Object.hasOwn(obj, \"greet\"));\n\n// own property shadows the prototype\nobj.greet = () => \"yo\";\nconsole.log(obj.greet());                  // yo\n// true\nconsole.log(Object.hasOwn(obj, \"greet\"));\n\ndelete obj.greet;\n// hi again: the prototype is still there\nconsole.log(obj.greet());"
     },
     {
      "type": "table",
@@ -403,7 +403,7 @@
     },
     {
      "type": "code",
-     "code": "// true: both sides become 0\nconsole.log(\"0\" == false);\n// false: string versus boolean\nconsole.log(\"0\" === false);\nconsole.log(null == undefined);   // true\nconsole.log(null === undefined);  // false\n// false: use Number.isNaN\nconsole.log(NaN === NaN);\nconsole.log(Object.is(NaN, NaN)); // true\n\nconst qty = document.querySelector(\"#qty\").value; // \"0\"\n// true, but only by luck\nconsole.log(qty == 0);\nconsole.log(qty === 0);           // false\n// true: convert first\nconsole.log(Number(qty) === 0);"
+     "code": "// true: both sides become 0\nconsole.log(\"0\" == false);\n// false: string versus boolean\nconsole.log(\"0\" === false);\nconsole.log(null == undefined);   // true\nconsole.log(null === undefined);  // false\n// false: use Number.isNaN\nconsole.log(NaN === NaN);\nconsole.log(Object.is(NaN, NaN)); // true\n\nconst qty =\n  document.querySelector(\"#qty\").value; // \"0\"\n// true, but only by luck\nconsole.log(qty == 0);\nconsole.log(qty === 0);           // false\n// true: convert first\nconsole.log(Number(qty) === 0);"
     },
     {
      "type": "table",
@@ -472,7 +472,7 @@
     },
     {
      "type": "code",
-     "code": "async function load() {\n  const a = fetch(\"/a\"); // started, not awaited yet\n  const b = fetch(\"/b\"); // started in parallel\n  const [ra, rb] = await Promise.all([a, b]);\n  return [ra.status, rb.status]; // both done\n}\n\nasync function slow() {\n  // waits for a before starting b\n  const a = await fetch(\"/a\");\n  const b = await fetch(\"/b\");\n  return [a.status, b.status];\n}\n\nasync function safe() {\n  try {\n    // a 404 does not reject, but a network failure does\n    await fetch(\"/missing\");\n  } catch (error) {\n    // network errors land here\n    console.log(error.message);\n  }\n}"
+     "code": "async function load() {\n  // started, not awaited yet\n  const a = fetch(\"/a\");\n  const b = fetch(\"/b\"); // started in parallel\n  const [ra, rb] = await Promise.all([a, b]);\n  return [ra.status, rb.status]; // both done\n}\n\nasync function slow() {\n  // waits for a before starting b\n  const a = await fetch(\"/a\");\n  const b = await fetch(\"/b\");\n  return [a.status, b.status];\n}\n\nasync function safe() {\n  try {\n    // a 404 does not reject, but a network\n    // failure does\n    await fetch(\"/missing\");\n  } catch (error) {\n    // network errors land here\n    console.log(error.message);\n  }\n}"
     },
     {
      "type": "table",
@@ -536,7 +536,7 @@
     },
     {
      "type": "code",
-     "code": "const inputs = [Promise.reject(\"failed\"), Promise.resolve(\"ok\")];\n\nPromise.all(inputs)\n  // all: failed\n  .catch((error) => console.log(\"all:\", error));\n\nPromise.allSettled(inputs)\n  .then((results) => console.log(\"allSettled:\", results.map((r) => r.status)));\n// allSettled: [\"rejected\", \"fulfilled\"]\n\nPromise.race(inputs)\n  // race: failed\n  .catch((error) => console.log(\"race:\", error));\n\nPromise.any(inputs)\n  // any: ok\n  .then((value) => console.log(\"any:\", value));"
+     "code": "const inputs = [Promise.reject(\"failed\"),\n  Promise.resolve(\"ok\")];\n\nPromise.all(inputs)\n  // all: failed\n  .catch((error) => console.log(\"all:\", error));\n\nPromise.allSettled(inputs)\n  .then((results) => console.log(\"allSettled:\",\n    results.map((r) => r.status)));\n// allSettled: [\"rejected\", \"fulfilled\"]\n\nPromise.race(inputs)\n  // race: failed\n  .catch((error) => console.log(\"race:\",\n    error));\n\nPromise.any(inputs)\n  // any: ok\n  .then((value) => console.log(\"any:\", value));"
     },
     {
      "type": "table",
@@ -595,7 +595,7 @@
     },
     {
      "type": "code",
-     "code": "console.log(\"one\");        // synchronous\nsetTimeout(() => console.log(\"two\"), 0); // task\nPromise.resolve().then(() => console.log(\"three\")); // microtask\nconsole.log(\"four\");       // synchronous\n\n// Output: one, four, three, two"
+     "code": "console.log(\"one\");        // synchronous\nsetTimeout(() => console.log(\"two\"), 0); // task\nPromise.resolve().then(() => console.log(\n  \"three\")); // microtask\nconsole.log(\"four\");       // synchronous\n\n// Output: one, four, three, two"
     },
     {
      "type": "table",
@@ -660,7 +660,7 @@
     },
     {
      "type": "code",
-     "code": "const original = { settings: { size: 1 } };\n// same nested object\nconst shallow = { ...original };\n// separate tree\nconst deep = structuredClone(original);\n\nshallow.settings.size = 3;\nconsole.log(original.settings.size); // 3: shared\n// 1: independent\nconsole.log(deep.settings.size);\n\n// what a reducer does: copy the path, not the tree\nconst next = { ...original, settings: { ...original.settings, size: 5 } };\nconsole.log(original.settings.size, next.settings.size); // 3 5\n\n// JSON round trip loses information\nconst withDate = { at: new Date(), skip: undefined };\nconsole.log(JSON.parse(JSON.stringify(withDate))); // { at: \"2026-...\" }"
+     "code": "const original = { settings: { size: 1 } };\n// same nested object\nconst shallow = { ...original };\n// separate tree\nconst deep = structuredClone(original);\n\nshallow.settings.size = 3;\n// 3: shared\nconsole.log(original.settings.size);\n// 1: independent\nconsole.log(deep.settings.size);\n\n// what a reducer does: copy the path, not the\n// tree\nconst next = { ...original, settings: {\n  ...original.settings, size: 5 } };\nconsole.log(original.settings.size,\n  next.settings.size); // 3 5\n\n// JSON round trip loses information\nconst withDate = { at: new Date(), skip:\n  undefined };\nconsole.log(JSON.parse(JSON.stringify(\n  withDate))); // { at: \"2026-...\" }"
     },
     {
      "type": "table",
@@ -725,7 +725,7 @@
     },
     {
      "type": "code",
-     "code": "const nums = [2, 3];\n\nconsole.log(nums.map((n) => n * 2));      // [4, 6]\n// undefined\nconsole.log(nums.forEach((n) => n * 2));\nconsole.log(nums.reduce((a, n) => a + n, 0)); // 5\n\nconst byId = nums.reduce((acc, n) => ({ ...acc, [n]: n * 2 }), {});\nconsole.log(byId); // { 2: 4, 3: 6 }\n\n// in JSX the expression must produce elements, so it has to be map\n// {items.map((item) => <Row key={item.id} item={item} />)}"
+     "code": "const nums = [2, 3];\n\n// [4, 6]\nconsole.log(nums.map((n) => n * 2));\n// undefined\nconsole.log(nums.forEach((n) => n * 2));\n// 5\nconsole.log(nums.reduce((a, n) => a + n, 0));\n\nconst byId = nums.reduce((acc, n) => ({ ...acc,\n  [n]: n * 2 }), {});\nconsole.log(byId); // { 2: 4, 3: 6 }\n\n// in JSX the expression must produce elements,\n// so it has to be map\n// {items.map((item) => <Row key={item.id}\n// item={item} />)}"
     },
     {
      "type": "table",
@@ -789,7 +789,7 @@
     },
     {
      "type": "code",
-     "code": "function debounce(fn, delay = 300) {\n  // one timer per debounced function\n  let timer;\n  return (...args) => {\n    // cancel the previous wait\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), delay);\n  };\n}\n\nconst search = debounce(console.log, 20);\nsearch(\"r\");\nsearch(\"rea\");\nsearch(\"react\");\n// Output: react   (the earlier calls were cancelled)\n\nfunction throttle(fn, limit = 300) {\n  let waiting = false;\n  return (...args) => {\n    // ignore calls inside the window\n    if (waiting) return;\n    waiting = true;\n    fn(...args);\n    setTimeout(() => { waiting = false; }, limit);\n  };\n}"
+     "code": "function debounce(fn, delay = 300) {\n  // one timer per debounced function\n  let timer;\n  return (...args) => {\n    // cancel the previous wait\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args),\n      delay);\n  };\n}\n\nconst search = debounce(console.log, 20);\nsearch(\"r\");\nsearch(\"rea\");\nsearch(\"react\");\n// Output: react   (the earlier calls were\n// cancelled)\n\nfunction throttle(fn, limit = 300) {\n  let waiting = false;\n  return (...args) => {\n    // ignore calls inside the window\n    if (waiting) return;\n    waiting = true;\n    fn(...args);\n    setTimeout(() => { waiting = false; },\n      limit);\n  };\n}"
     },
     {
      "type": "table",
@@ -848,7 +848,7 @@
     },
     {
      "type": "code",
-     "code": "document.querySelector(\"#list\").addEventListener(\"click\", (event) => {\n  // the clicked row, even from an icon\n  const item = event.target.closest(\"li\");\n  // clicked the list background\n  if (!item) return;\n  console.log(\"clicked\", item.dataset.id);\n});\n\n// <ul id=\"list\"><li data-id=\"2\"><button>Edit</button></li></ul>\n// clicking the button logs: clicked 2"
+     "code": "document.querySelector(\n  \"#list\").addEventListener(\"click\",\n    (event) => {\n  // the clicked row, even from an icon\n  const item = event.target.closest(\"li\");\n  // clicked the list background\n  if (!item) return;\n  console.log(\"clicked\", item.dataset.id);\n});\n\n// <ul id=\"list\"><li\n// data-id=\"2\"><button>Edit</button></li></ul>\n// clicking the button logs: clicked 2"
     },
     {
      "type": "table",
@@ -963,7 +963,7 @@
     },
     {
      "type": "code",
-     "code": "// ESM\nimport { debounce } from \"./utils.js\";\nexport const version = 2;\nexport default function App() {}\n// dynamic import: its own chunk\nconst heavy = await import(\"./heavy.js\");\n\n// CommonJS\nconst { debounce } = require(\"./utils\");\nmodule.exports = { debounce };\n\n// live bindings: the importer sees the update\n// counter.js:  export let count = 0; export const inc = () => count++;\n// main.js:    import { count, inc } from \"./counter.js\"; inc(); console.log(count); // 1"
+     "code": "// ESM\nimport { debounce } from \"./utils.js\";\nexport const version = 2;\nexport default function App() {}\n// dynamic import: its own chunk\nconst heavy = await import(\"./heavy.js\");\n\n// CommonJS\nconst { debounce } = require(\"./utils\");\nmodule.exports = { debounce };\n\n// live bindings: the importer sees the update\n// counter.js:  export let count = 0; export\n// const inc = () => count++;\n// main.js:    import { count, inc } from\n// \"./counter.js\"; inc(); console.log(count); //\n// 1"
     },
     {
      "type": "table",
@@ -1032,7 +1032,7 @@
     },
     {
      "type": "code",
-     "code": "interface User { id: number; name: string }\ninterface Admin extends User { permissions: string[] }\n\n// declaration merging: this adds to the same interface\ninterface Window { appVersion: string }\n\n// a union, a tuple and a computed type can only be a type alias\ntype Status = \"idle\" | \"loading\" | \"error\";\ntype Pair = [string, number];\ntype Nullable<T> = T | null;\n\nconst admin: Admin = { id: 1, name: \"Mona\", permissions: [\"read\"] };\nconst status: Status = \"idle\";\nconsole.log(admin.name, status); // Mona idle"
+     "code": "interface User { id: number; name: string }\ninterface Admin extends User { permissions:\n  string[] }\n\n// declaration merging: this adds to the same\n// interface\ninterface Window { appVersion: string }\n\n// a union, a tuple and a computed type can only\n// be a type alias\ntype Status = \"idle\" | \"loading\" | \"error\";\ntype Pair = [string, number];\ntype Nullable<T> = T | null;\n\nconst admin: Admin = { id: 1, name: \"Mona\",\n  permissions: [\"read\"] };\nconst status: Status = \"idle\";\nconsole.log(admin.name, status); // Mona idle"
     },
     {
      "type": "table",
@@ -1101,7 +1101,7 @@
     },
     {
      "type": "code",
-     "code": "let a: any = \"x\";\n// a.foo.bar(); // compiles, then crashes at runtime\n\nlet u: unknown = JSON.parse('{\"name\":\"Mona\"}');\n// u.name; // error: must narrow first\nif (typeof u === \"object\" && u !== null && \"name\" in u) {\n  console.log((u as { name: string }).name); // Mona\n}\n\nfunction fail(message: string): never {\n  throw new Error(message);\n}\n\ntype Shape = { kind: \"circle\"; r: number } | { kind: \"square\"; s: number };\nfunction area(shape: Shape): number {\n  switch (shape.kind) {\n    case \"circle\": return Math.PI * shape.r ** 2;\n    case \"square\": return shape.s ** 2;\n  }\n  // a new member makes this a compile error\n  const unhandled: never = shape;\n  return unhandled;\n}"
+     "code": "let a: any = \"x\";\n// a.foo.bar(); // compiles, then crashes at\n// runtime\n\nlet u: unknown = JSON.parse('{\"name\":\"Mona\"}');\n// u.name; // error: must narrow first\nif (typeof u === \"object\" && u !== null &&\n  \"name\" in u) {\n  // Mona\n  console.log((u as { name: string }).name);\n}\n\nfunction fail(message: string): never {\n  throw new Error(message);\n}\n\ntype Shape = { kind: \"circle\"; r: number } | {\n  kind: \"square\"; s: number };\nfunction area(shape: Shape): number {\n  switch (shape.kind) {\n    case \"circle\":\n      return Math.PI * shape.r ** 2;\n    case \"square\": return shape.s ** 2;\n  }\n  // a new member makes this a compile error\n  const unhandled: never = shape;\n  return unhandled;\n}"
     },
     {
      "type": "table",
@@ -1156,7 +1156,7 @@
     },
     {
      "type": "code",
-     "code": "type ApiSuccess<T> = { ok: true; data: T; status: number };\ntype ApiError<E = { message: string; code?: string }> =\n  { ok: false; error: E; status: number };\ntype ApiResponse<T, E = { message: string; code?: string }> =\n  | ApiSuccess<T>\n  | ApiError<E>;\n\nasync function request<T>(url: string): Promise<ApiResponse<T>> {\n  try {\n    const res = await fetch(url);\n    const body = await res.json();\n    return res.ok\n      ? { ok: true, data: body as T, status: res.status }\n      : { ok: false, error: body, status: res.status };\n  } catch (error) {\n    return { ok: false, error: { message: (error as Error).message }, status: 0 };\n  }\n}\n\nconst result = await request<{ id: number }>(\"/api/me\");\n// data exists only here\nif (result.ok) console.log(result.data.id);\nelse console.log(result.error.message);"
+     "code": "type ApiSuccess<T> = { ok: true; data:\n  T; status: number };\ntype ApiError<E = { message: string; code?:\n  string }> =\n  { ok: false; error: E; status: number };\ntype ApiResponse<T, E = { message:\n  string; code?: string }> =\n  | ApiSuccess<T>\n  | ApiError<E>;\n\nasync function request<T>(url: string):\n  Promise<ApiResponse<T>> {\n  try {\n    const res = await fetch(url);\n    const body = await res.json();\n    return res.ok\n      ? { ok: true, data: body as T, status:\n        res.status }\n      : { ok: false, error: body, status:\n        res.status };\n  } catch (error) {\n    return { ok: false, error: { message:\n      (error as Error).message }, status: 0 };\n  }\n}\n\nconst result = await request<{ id:\n  number }>(\"/api/me\");\n// data exists only here\nif (result.ok) console.log(result.data.id);\nelse console.log(result.error.message);"
     },
     {
      "type": "table",
@@ -1206,7 +1206,7 @@
     },
     {
      "type": "code",
-     "code": "type State<T> =\n  | { status: \"idle\" }\n  | { status: \"loading\" }\n  | { status: \"success\"; data: T }\n  | { status: \"error\"; error: string };\n\nfunction render(state: State<string[]>) {\n  switch (state.status) {\n    case \"idle\": return \"nothing yet\";\n    case \"loading\": return \"loading\";\n    // data exists here\n    case \"success\": return state.data.join(\", \");\n    // error exists here\n    case \"error\": return state.error;\n  }\n  // adding a status breaks the build here\n  const unhandled: never = state;\n  return unhandled;\n}\n\nconsole.log(render({ status: \"success\", data: [\"a\", \"b\"] })); // a, b"
+     "code": "type State<T> =\n  | { status: \"idle\" }\n  | { status: \"loading\" }\n  | { status: \"success\"; data: T }\n  | { status: \"error\"; error: string };\n\nfunction render(state: State<string[]>) {\n  switch (state.status) {\n    case \"idle\": return \"nothing yet\";\n    case \"loading\": return \"loading\";\n    // data exists here\n    case \"success\":\n      return state.data.join(\", \");\n    // error exists here\n    case \"error\": return state.error;\n  }\n  // adding a status breaks the build here\n  const unhandled: never = state;\n  return unhandled;\n}\n\nconsole.log(render({ status: \"success\", data:\n  [\"a\", \"b\"] })); // a, b"
     },
     {
      "type": "table",
@@ -1260,7 +1260,7 @@
     },
     {
      "type": "code",
-     "code": "type User = { id: number; name: string; email: string; role: \"admin\" | \"user\" };\n\n// every key optional\ntype UserPatch = Partial<User>;\nconst patch: UserPatch = { name: \"Mona\" };\n\n// only these keys\ntype UserCard = Pick<User, \"id\" | \"name\">;\nconst card: UserCard = { id: 1, name: \"Mona\" };\n\n// everything except id\ntype NewUser = Omit<User, \"id\">;\nconst draft: NewUser = { name: \"Ali\", email: \"a@b.c\", role: \"user\" };\n\ntype RoleLabels = Record<User[\"role\"], string>;\nconst labels: RoleLabels = { admin: \"Admin\", user: \"User\" };\n\nconst loadUser = async () => ({ id: 1 });\ntype Loaded = Awaited<ReturnType<typeof loadUser>>; // { id: number }\n\nconsole.log(patch.name, card.id, labels[draft.role]); // Mona 1 User"
+     "code": "type User = { id: number; name: string; email:\n  string; role: \"admin\" | \"user\" };\n\n// every key optional\ntype UserPatch = Partial<User>;\nconst patch: UserPatch = { name: \"Mona\" };\n\n// only these keys\ntype UserCard = Pick<User, \"id\" | \"name\">;\nconst card: UserCard = { id: 1, name: \"Mona\" };\n\n// everything except id\ntype NewUser = Omit<User, \"id\">;\nconst draft: NewUser = { name: \"Ali\", email:\n  \"a@b.c\", role: \"user\" };\n\ntype RoleLabels = Record<User[\"role\"], string>;\nconst labels: RoleLabels = { admin: \"Admin\",\n  user: \"User\" };\n\nconst loadUser = async () => ({ id: 1 });\ntype Loaded =\n  Awaited<ReturnType<typeof loadUser>>; // { id:\n    number }\n\nconsole.log(patch.name, card.id,\n  labels[draft.role]); // Mona 1 User"
     },
     {
      "type": "table",
@@ -1335,7 +1335,7 @@
     },
     {
      "type": "code",
-     "code": "type Story = { id: string; title: string };\n\nfunction isStory(value: unknown): value is Story { // the predicate\n  return (\n    typeof value === \"object\" && value !== null &&\n    \"id\" in value && typeof value.id === \"string\" &&\n    \"title\" in value && typeof value.title === \"string\"\n  );\n}\n\nconst data: unknown = { id: \"1\", title: \"New\" };\nif (isStory(data)) {\n  console.log(data.title); // New: narrowed to Story\n}\n// false\nconsole.log(isStory({ id: 2, title: \"Bad\" }));"
+     "code": "type Story = { id: string; title: string };\n\nfunction isStory(value: unknown):\n  value is Story { // the predicate\n  return (\n    typeof value === \"object\" && value !==\n      null &&\n    \"id\" in value && typeof value.id ===\n      \"string\" &&\n    \"title\" in value && typeof value.title ===\n      \"string\"\n  );\n}\n\nconst data: unknown = { id: \"1\", title: \"New\" };\nif (isStory(data)) {\n  // New: narrowed to Story\n  console.log(data.title);\n}\n// false\nconsole.log(isStory({ id: 2, title: \"Bad\" }));"
     },
     {
      "type": "table",
@@ -1411,7 +1411,7 @@
     },
     {
      "type": "code",
-     "code": "type ListProps<T> = {\n  items: T[];\n  getKey: (item: T) => string;\n  renderItem: (item: T) => React.ReactNode;\n  onSelect?: (item: T) => void;\n  children?: React.ReactNode;\n};\n\nfunction List<T>({ items, getKey, renderItem, onSelect }: ListProps<T>) {\n  return (\n    <ul>\n      {items.map((item) => (\n        <li key={getKey(item)} onClick={() => onSelect?.(item)}>\n          {renderItem(item)}\n        </li>\n      ))}\n    </ul>\n  );\n}\n\nfunction Search({ onChange }: { onChange: (value: string) => void }) {\n  return <input onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)} />;\n}"
+     "code": "type ListProps<T> = {\n  items: T[];\n  getKey: (item: T) => string;\n  renderItem: (item: T) => React.ReactNode;\n  onSelect?: (item: T) => void;\n  children?: React.ReactNode;\n};\n\nfunction List<T>({ items, getKey, renderItem,\n  onSelect }: ListProps<T>) {\n  return (\n    <ul>\n      {items.map((item) => (\n        <li key={getKey(item)} onClick={() =>\n          onSelect?.(item)}>\n          {renderItem(item)}\n        </li>\n      ))}\n    </ul>\n  );\n}\n\nfunction Search({ onChange }: { onChange:\n  (value: string) => void }) {\n  return <input onChange={(e:\n    React.ChangeEvent<HTMLInputElement>) =\n      > onChange(e.target.value)} />;\n}"
     },
     {
      "type": "table",
@@ -1481,7 +1481,7 @@
     },
     {
      "type": "code",
-     "code": "// runtime list, literal types\nconst sizes = [\"small\", \"large\"] as const;\n// \"small\" | \"large\"\ntype Size = (typeof sizes)[number];\nconst label: Size = sizes[0];\nconsole.log(label); // small\n\n// an enum, for comparison\nenum SizeEnum { Small = \"small\", Large = \"large\" }\nconsole.log(SizeEnum.Small); // small\n\n// numeric enums add a reverse mapping\nenum Level { Low, High }\nconsole.log(Level[0]); // Low"
+     "code": "// runtime list, literal types\nconst sizes = [\"small\", \"large\"] as const;\n// \"small\" | \"large\"\ntype Size = (typeof sizes)[number];\nconst label: Size = sizes[0];\nconsole.log(label); // small\n\n// an enum, for comparison\nenum SizeEnum { Small = \"small\", Large =\n  \"large\" }\nconsole.log(SizeEnum.Small); // small\n\n// numeric enums add a reverse mapping\nenum Level { Low, High }\nconsole.log(Level[0]); // Low"
     },
     {
      "type": "table",
@@ -1552,7 +1552,7 @@
     },
     {
      "type": "code",
-     "code": "type User = { id: string; name: string };\n\nfunction isUser(value: unknown): value is User {\n  return (\n    typeof value === \"object\" && value !== null &&\n    \"id\" in value && typeof value.id === \"string\" &&\n    \"name\" in value && typeof value.name === \"string\"\n  );\n}\n\nasync function getUser(id: string): Promise<User> {\n  const res = await fetch(`/api/users/${id}`);\n  if (!res.ok) throw new Error(`HTTP ${res.status}`);\n  // untrusted\n  const body: unknown = await res.json();\n  if (!isUser(body)) throw new Error(\"Unexpected user shape\");\n  // now it is a User\n  return body;\n}\n\ngetUser(\"1\").then((user) => console.log(user.name));"
+     "code": "type User = { id: string; name: string };\n\nfunction isUser(value: unknown): value is User {\n  return (\n    typeof value === \"object\" && value !==\n      null &&\n    \"id\" in value && typeof value.id ===\n      \"string\" &&\n    \"name\" in value && typeof value.name ===\n      \"string\"\n  );\n}\n\nasync function getUser(id: string):\n  Promise<User> {\n  const res = await fetch(`/api/users/${id}`);\n  if (!res.ok) throw new Error(\n    `HTTP ${res.status}`);\n  // untrusted\n  const body: unknown = await res.json();\n  if (!isUser(body)) throw new Error(\n    \"Unexpected user shape\");\n  // now it is a User\n  return body;\n}\n\ngetUser(\"1\").then((user) => console.log(\n  user.name));"
     },
     {
      "type": "table",
@@ -1616,7 +1616,7 @@
     },
     {
      "type": "code",
-     "code": "function findById<T extends { id: string }>(items: T[], id: string): T | undefined {\n  // item.id is allowed by the constraint\n  return items.find((item) => item.id === id);\n}\n\nconst stories = [{ id: \"1\", title: \"New\" }, { id: \"2\", title: \"Old\" }];\nconst found = findById(stories, \"2\");\n// Old, typed as string | undefined\nconsole.log(found?.title);\n\n// findById([{ name: \"no id\" }], \"1\");\n// error: Property 'id' is missing"
+     "code": "function findById<T extends { id:\n  string }>(items: T[], id: string): T |\n    undefined {\n  // item.id is allowed by the constraint\n  return items.find((item) => item.id === id);\n}\n\nconst stories = [{ id: \"1\", title: \"New\" }, {\n  id: \"2\", title: \"Old\" }];\nconst found = findById(stories, \"2\");\n// Old, typed as string | undefined\nconsole.log(found?.title);\n\n// findById([{ name: \"no id\" }], \"1\");\n// error: Property 'id' is missing"
     },
     {
      "type": "table",
@@ -1676,7 +1676,7 @@
     },
     {
      "type": "code",
-     "code": "type IsString<T> = T extends string ? true : false;\ntype AllStrings<T> = [T] extends [string] ? true : false; // no distribution\n\nconst eachMember: IsString<string | number> = true;  // true | false\nconst whole: AllStrings<string | number> = false;    // the whole union fails\n\n// the built-ins are conditional types too\ntype A = Exclude<\"a\" | \"b\" | 1, string>;   // 1\ntype B = NonNullable<string | null>;       // string\n\nconsole.log(eachMember, whole); // true false"
+     "code": "type IsString<T> = T extends string ? true :\n  false;\ntype AllStrings<T> = [T] extends [string] ?\n  true : false; // no distribution\n\nconst eachMember: IsString<string | number> =\n  true;  // true | false\nconst whole: AllStrings<string | number> =\n  false;    // the whole union fails\n\n// the built-ins are conditional types too\ntype A = Exclude<\"a\" | \"b\" | 1, string>;   // 1\n// string\ntype B = NonNullable<string | null>;\n\nconsole.log(eachMember, whole); // true false"
     },
     {
      "type": "table",
@@ -1736,7 +1736,7 @@
     },
     {
      "type": "code",
-     "code": "type Item<T> = T extends readonly (infer V)[] ? V : never;\nconst names = [\"Ada\", \"Lin\"] as const;\nconst first: Item<typeof names> = names[0];\nconsole.log(first); // Ada\n\ntype Result<T> = T extends (...args: never[]) => infer R ? R : never;\nasync function load() { return { id: 1 }; }\n// { id: number }\ntype Loaded = Awaited<Result<typeof load>>;\n\nconst sample: Loaded = { id: 2 };\nconsole.log(sample.id); // 2"
+     "code": "type Item<T> = T extends readonly (infer V)[] ?\n  V : never;\nconst names = [\"Ada\", \"Lin\"] as const;\nconst first: Item<typeof names> = names[0];\nconsole.log(first); // Ada\n\ntype Result<T> = T extends (...args:\n  never[]) => infer R ? R : never;\nasync function load() { return { id: 1 }; }\n// { id: number }\ntype Loaded = Awaited<Result<typeof load>>;\n\nconst sample: Loaded = { id: 2 };\nconsole.log(sample.id); // 2"
     },
     {
      "type": "table",
@@ -1796,7 +1796,7 @@
     },
     {
      "type": "code",
-     "code": "type Route = { path: string; title: string };\ntype Routes = Record<string, Route>;\n\nconst routes = {\n  home: { path: \"/\", title: \"Home\" },\n  story: { path: \"/story\", title: \"Story\" },\n// checked, and the keys stay literal\n} satisfies Routes;\n\nconsole.log(routes.home.title); // Home\n// error: the key does not exist\n// routes.missing;\n\n// widening drops the literal keys\nconst annotated: Routes = routes;\nconsole.log(annotated.home.path);  // \"/\"\n// const wrong = { home: { path: 1 } } satisfies Routes; // error, caught here"
+     "code": "type Route = { path: string; title: string };\ntype Routes = Record<string, Route>;\n\nconst routes = {\n  home: { path: \"/\", title: \"Home\" },\n  story: { path: \"/story\", title: \"Story\" },\n// checked, and the keys stay literal\n} satisfies Routes;\n\nconsole.log(routes.home.title); // Home\n// error: the key does not exist\n// routes.missing;\n\n// widening drops the literal keys\nconst annotated: Routes = routes;\nconsole.log(annotated.home.path);  // \"/\"\n// const wrong = { home: { path: 1 } } satisfies\n// Routes; // error, caught here"
     },
     {
      "type": "table",
@@ -1856,7 +1856,7 @@
     },
     {
      "type": "code",
-     "code": "type RequiredFields<T> = { [Key in keyof T]-?: T[Key] };   // strip optional\ntype Draft = { title?: string };\nconst story: RequiredFields<Draft> = { title: \"New\" };\nconsole.log(story.title); // New\n\ntype Getters<T> = { [K in keyof T & string as `get${Capitalize<K>}`]: () => T[K] };\ntype Story = { id: string; title: string };\n// { getId: () => string; getTitle: () => string }\ntype StoryGetters = Getters<Story>;\n\nconst getters: StoryGetters = {\n  getId: () => \"1\",\n  getTitle: () => \"New\",\n};\nconsole.log(getters.getTitle()); // New"
+     "code": "type RequiredFields<T> = { [Key in keyof T]-?:\n  T[Key] };   // strip optional\ntype Draft = { title?: string };\nconst story: RequiredFields<Draft> = { title:\n  \"New\" };\nconsole.log(story.title); // New\n\ntype Getters<T> = { [K in keyof T &\n  string as `get${Capitalize<K>}`]:\n    () => T[K] };\ntype Story = { id: string; title: string };\n// { getId: () => string; getTitle: () => string\n// }\ntype StoryGetters = Getters<Story>;\n\nconst getters: StoryGetters = {\n  getId: () => \"1\",\n  getTitle: () => \"New\",\n};\nconsole.log(getters.getTitle()); // New"
     },
     {
      "type": "table",
@@ -1920,7 +1920,7 @@
     },
     {
      "type": "code",
-     "code": "type Size = \"small\" | \"large\";\n// \"button-small\" | \"button-large\"\ntype StyleName = `button-${Size}`;\n\nfunction styleFor(size: Size): StyleName {\n  return `button-${size}`;\n}\nconsole.log(styleFor(\"small\")); // button-small\n\ntype Route = `/stories/${string}`;\nconst link: Route = \"/stories/42\";\n\n// extracting the param back out\ntype Param<T> = T extends `/stories/${infer Id}` ? Id : never;\nconst id: Param<typeof link> = \"42\";\nconsole.log(link, id); // /stories/42 42"
+     "code": "type Size = \"small\" | \"large\";\n// \"button-small\" | \"button-large\"\ntype StyleName = `button-${Size}`;\n\nfunction styleFor(size: Size): StyleName {\n  return `button-${size}`;\n}\nconsole.log(styleFor(\"small\")); // button-small\n\ntype Route = `/stories/${string}`;\nconst link: Route = \"/stories/42\";\n\n// extracting the param back out\ntype Param<T> =\n  T extends `/stories/${infer Id}` ? Id : never;\nconst id: Param<typeof link> = \"42\";\nconsole.log(link, id); // /stories/42 42"
     },
     {
      "type": "table",
