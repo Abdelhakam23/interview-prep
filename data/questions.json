@@ -9497,10 +9497,68 @@
    "q": "How do you write a task for an agent so that it can actually succeed?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Give it the context a new teammate would need and the constraints that decide success: the files it may touch, the existing pattern to follow, the API contract, the acceptance criteria, and what it must not change. One task per run, small enough to review. Then name the checks: the tests to add, the commands that must pass, the lint rule. A vague prompt produces plausible code that does not fit, which costs more to review than writing it myself."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I give the agent what a new teammate would need: the goal and why it matters, the scope (which files, what not to touch), the constraints (stack, patterns, conventions), acceptance criteria I can check, and the commands that prove it works. One focused task at a time, with a reference file to imitate. Vague tasks produce confident, wrong results."
+       ]
+      },
+      {
+       "label": "What I always include",
+       "lines": [
+        "The definition of done, written as things I can verify: a disabled state, a test that covers it, the lint and test commands passing."
+       ]
+      },
+      {
+       "label": "What I leave out",
+       "lines": [
+        "Design decisions I have not made yet. If I cannot describe the outcome, the task is not ready for an agent, it is ready for me to think."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "Goal: add a \"Clear filters\" button\nto ProductList.\n\nContext: filters live in useProductFilters\n(src/hooks). TanStack Query and Tailwind.\n\nDo: reset every filter to its default and the\nURL params; keep the current sort.\n\nDon't: change the API layer or add deps.\n\nDone when:\n  - disabled when no filter is active\n  - a unit test covers the reset\n  - pnpm test and pnpm lint pass\n\nReference: follow SearchBar.tsx",
+     "label": "Template"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Part of the task",
+      "Why"
+     ],
+     "rows": [
+      [
+       "the goal",
+       "the agent cannot infer intent"
+      ],
+      [
+       "the scope",
+       "it does not wander into other files"
+      ],
+      [
+       "the constraints",
+       "it uses the patterns already there"
+      ],
+      [
+       "acceptance criteria",
+       "done is checkable"
+      ],
+      [
+       "the commands",
+       "I can verify without reading everything"
+      ],
+      [
+       "a reference file",
+       "it copies the house style"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Sending \"make the filters work better\": the agent invents a scope, changes three files, and every line has to be re-read anyway."
     }
    ]
   },
@@ -9514,10 +9572,67 @@
    "q": "How do you verify what an agent produced before you trust it?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "By treating the output as a pull request from someone I do not know: read the whole diff, check it against the requirement rather than against its own summary, run the tests and the build, and look for the things models get wrong: invented APIs, swallowed errors, a dependency added for no reason, a test that asserts nothing. If it claims something works, I verify it in the running app, not in the description."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I treat it like a pull request from someone new. I read the whole diff and make sure I can explain every line. I run the type check, the lint and the tests. I run the app and try the feature, including the error states. I look for invented APIs, packages that do not exist, and outdated patterns, and for scope creep: unrelated changes, deleted tests, weakened types, a silenced lint rule."
+       ]
+      },
+      {
+       "label": "The question that catches the most",
+       "lines": [
+        "Would a test fail if this change were wrong? If nothing would fail, the change is not verified, only plausible."
+       ]
+      },
+      {
+       "label": "Security",
+       "lines": [
+        "Anything that touches input, auth or secrets gets a second read, because that is where a confident mistake costs the most."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "1. read the diff, line by line\n2. pnpm typecheck && pnpm lint && pnpm test\n3. run the app, try the error and empty states\n4. check every new import actually exists\n5. look for scope creep: deleted tests, any,\n   silenced rules, unrelated files\n6. ask it to explain the decisions\n7. ask for a test that fails without the change"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Check",
+      "Catches"
+     ],
+     "rows": [
+      [
+       "reading the diff",
+       "everything, if I actually read it"
+      ],
+      [
+       "type check and lint",
+       "invented APIs, weak types"
+      ],
+      [
+       "the test suite",
+       "behaviour it broke"
+      ],
+      [
+       "running the app",
+       "states the tests do not cover"
+      ],
+      [
+       "new dependencies",
+       "packages that do not exist"
+      ],
+      [
+       "scope",
+       "changes nobody asked for"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Trusting a green test run: the tests only cover what was tested, and the agent may have written them to match its own bug."
     }
    ]
   },
@@ -9531,10 +9646,63 @@
    "q": "What must never go into an AI tool, and how do you limit its access?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Secrets, credentials, customer personal data, and anything under an NDA go nowhere near a tool that is not approved for it, which means no pasting a production .env or a customer record into a chat window. The access side: the agent gets the repo it needs and nothing else, no production credentials, read-only where possible, and a review step before anything merges. If the tool sends data to a vendor, that is a data-processing question, not a preference."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Never secrets, never customer or personal data, never unreleased business information, and never credentials that appear in logs or stack traces. That covers API keys, tokens, passwords, `.env` files, private keys, payment data and health data. The approved tool and plan matter too: one that does not train on my data, under the company's policy."
+       ]
+      },
+      {
+       "label": "How I limit access",
+       "lines": [
+        "Secrets stay out of the repo and out of the agent's reach, in a secret manager or an ignored `.env`. Agents get least privilege: read-only where it is enough, a sandbox, no production credentials, and an approval step for anything destructive."
+       ]
+      },
+      {
+       "label": "The habit that saves me",
+       "lines": [
+        "Reviewing each command before it runs, and pasting a placeholder instead of the real value when I only need the shape."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "# keep secrets out of the repo\n.env\n.env.*\n*.pem\n\n# a placeholder is enough for the shape\nconst apiKey = \"sk-test-placeholder\";\n\n# least privilege for an agent\nread-only token, sandboxed shell,\nno production credentials"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Never share",
+      "Use instead"
+     ],
+     "rows": [
+      [
+       "API keys, `.env`",
+       "placeholders, a secret manager"
+      ],
+      [
+       "real customer data",
+       "synthetic or anonymised data"
+      ],
+      [
+       "production credentials",
+       "scoped dev credentials"
+      ],
+      [
+       "a private repo in a public tool",
+       "the approved enterprise tool"
+      ],
+      [
+       "a stack trace with a token",
+       "redact it before pasting"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Pasting a stack trace with a session token in it to get help with the error: the token is now in a third-party log."
     }
    ]
   },
@@ -9548,10 +9716,68 @@
    "q": "When is doing it by hand the better choice?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "When the task is small and I already know exactly what to write, because describing it costs more than doing it. When correctness is subtle: a race condition, a security check, a payment calculation, a migration that must be reversible. When the change touches production data or infrastructure. And when I would not be able to review the output properly, because then the agent is a liability rather than a speed-up."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "By hand when the task is tiny and typing the prompt takes longer than the change, when it needs context the agent does not have, when it is security or money critical, when I am learning and the struggle is the point, and when the design is still unclear. Also when I have corrected the agent twice and the loop is slower than writing it myself."
+       ]
+      },
+      {
+       "label": "Knowing when to stop",
+       "lines": [
+        "Part of the skill is noticing that the third round of corrections is costing more than the first attempt would have. I close the tab and write it."
+       ]
+      },
+      {
+       "label": "What I keep for myself",
+       "lines": [
+        "The decision, the shape of the solution, and anything I would have to defend in review."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "Good to delegate:\n  boilerplate, CRUD, tests for existing code,\n  mechanical renames, a first draft\n\nDo by hand:\n  a two-line fix, a security check, a design\n  decision, anything I am still learning",
+     "label": "Rule of thumb"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Situation",
+      "By hand"
+     ],
+     "rows": [
+      [
+       "a one-line change",
+       "yes"
+      ],
+      [
+       "security or payment logic",
+       "yes, then reviewed"
+      ],
+      [
+       "I am learning the concept",
+       "yes"
+      ],
+      [
+       "the design is not decided",
+       "yes, think first"
+      ],
+      [
+       "the third correction",
+       "yes, take it over"
+      ],
+      [
+       "boilerplate with tests",
+       "no, delegate"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Delegating a security check because it looks mechanical: the part that needs judgement is exactly the part the agent does not have."
     }
    ]
   },
@@ -9565,10 +9791,63 @@
    "q": "How do you keep project AI instructions, skills or commands current?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "I keep the instructions in the repo, next to the code, and version them like code: a short file with the stack, the commands, the conventions and the things that have gone wrong before. Per-task commands or prompts live in the same place, so the whole team gets the same behaviour. When a review catches the same mistake twice, the fix goes into the instructions, and I delete rules that have stopped being true instead of letting the file grow."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I treat them like code. They live in the repo, as `CLAUDE.md`, `AGENTS.md` or the tool's rules folder, they are reviewed in pull requests, and they stay short and specific: the stack, the commands, the architecture rules, and what not to do. They get updated when the agent repeats a mistake, or when the codebase changes under them."
+       ]
+      },
+      {
+       "label": "What keeps them useful",
+       "lines": [
+        "An owner, a periodic review, and deletion of rules that no longer apply. A stale rule is worse than no rule, because the agent follows it confidently."
+       ]
+      },
+      {
+       "label": "The better enforcement",
+       "lines": [
+        "Anything a linter, a type or a test can enforce belongs there, not in prose. The instruction file is for what a tool cannot check."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "## Commands\n- pnpm test\n- pnpm lint\n- pnpm typecheck\n\n## Conventions\n- data fetching with TanStack Query,\n  never in useEffect\n- components live in\n  src/features/<name>/components\n\n## Don't\n- don't add dependencies without asking"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Keep in the file",
+      "Enforce elsewhere"
+     ],
+     "rows": [
+      [
+       "the commands",
+       "a CI job"
+      ],
+      [
+       "architecture rules",
+       "lint rules and imports"
+      ],
+      [
+       "conventions",
+       "a formatter"
+      ],
+      [
+       "what not to do",
+       "a review checklist"
+      ],
+      [
+       "a pointer to the docs",
+       "copying the docs"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Letting the instruction file grow into a second wiki: nobody reviews it, and the agent follows rules that stopped being true."
     }
    ]
   },
@@ -9584,10 +9863,64 @@
    "q": "Tell me about yourself.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "I am a frontend developer. I studied computer science, spent my first months in a software company building interfaces against real APIs, and since then I have shipped products of my own: a mobile app with a React Native client and a Next.js and Node API, an e-commerce store, a portfolio builder, and a component library organised by site type. My stack is React, Next.js, TypeScript and Node, and I am looking for a frontend role where I can own features end to end."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I use a present, past, future shape, in about ninety seconds. Present: what I do now, with one concrete result. Past: how I got here, briefly. Future: what I want next and why this role fits it. It is a story about the work, not a reading of my CV."
+       ]
+      },
+      {
+       "label": "What I put in",
+       "lines": [
+        "One product, one responsibility, one number if I have one. Then the two or three things I genuinely enjoy doing, and the thing I have been going deeper into."
+       ]
+      },
+      {
+       "label": "What I leave out",
+       "lines": [
+        "Personal life, a list of every job, and anything over two minutes. The interviewer will ask for detail where they want it."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "\"I'm a front-end developer focused on React\nand TypeScript. Right now I build [product],\nwhere I [one responsibility and a result].\n\nBefore that I [short background].\n\nI enjoy [clean component design, performance,\ntesting], and lately I've been going deeper\ninto [Next.js, accessibility].\n\nI'm looking for a role where I can [own a\nfeature end to end], and this one fits.\"",
+     "label": "Example answer"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Part",
+      "What goes in"
+     ],
+     "rows": [
+      [
+       "present",
+       "the role, the product, one result"
+      ],
+      [
+       "past",
+       "how I got here, one or two lines"
+      ],
+      [
+       "future",
+       "what I want, why this role"
+      ],
+      [
+       "length",
+       "60 to 90 seconds"
+      ],
+      [
+       "tone",
+       "the work, not the CV"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Reciting the CV in order: the interviewer stops listening and has to reconstruct the story themselves."
     }
    ]
   },
@@ -9603,10 +9936,60 @@
    "q": "Why this company, and why this role?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Start with a product or project the company actually builds, and explain why that work interests you. If the team has described a mentoring path, connect it to how you want to grow and get feedback. And this role asks for exactly the stack I work in every day, React, TypeScript and Next.js, plus the testing and accessibility discipline I want to be held to."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I am specific and honest, and I show I did the reading. Three parts: the company, with something concrete about the product, the users or the stack that genuinely interests me; the role, with what I would actually do and why it matches what I have done; and me, with what I bring and what I want to grow into."
+       ]
+      },
+      {
+       "label": "What makes it land",
+       "lines": [
+        "A detail that could only be about this company. If the answer would work for any employer, it is not an answer."
+       ]
+      },
+      {
+       "label": "What never goes in",
+       "lines": [
+        "Salary, a complaint about my current employer, and flattery with nothing behind it."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "\"I like that [company] builds [product] for\n[users], and that you're using [stack] - it's\nthe stack I enjoy most.\n\nThe role focuses on [feature ownership,\nperformance, a design system], which is what\nI've been doing in [concrete example].\n\nI also want to grow into [mentoring,\narchitecture], and this team looks like the\nright place for that.\"",
+     "label": "Example answer"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Part",
+      "What it shows"
+     ],
+     "rows": [
+      [
+       "the company",
+       "I did the reading"
+      ],
+      [
+       "the role",
+       "I understand the job"
+      ],
+      [
+       "me",
+       "what I bring, what I want"
+      ],
+      [
+       "a specific detail",
+       "this is not a template"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "An answer that fits every company: the interviewer can tell, and it undoes the research you did do."
     }
    ]
   },
@@ -9621,11 +10004,60 @@
    "q": "Tell me about the hardest technical problem you have solved.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Use one real story and give it the same five parts: the symptom, what you measured, the cause, the fix, the result.",
-      "One story that fits: on a React Native app I was shipping, the app flashed white on a cold start before the first screen appeared. The measurement was simple: the built APK had no native splash resources at all. The cause was that the project still used the old splash key in app.json, and the build did not include the expected native splash resources, so there was no native splash and the phone showed a blank window. The fix was to configure the plugin, rebuild, and check the splash drawable inside the APK rather than trusting the config. The result is a cold start that goes from the splash straight to the first screen. The part they remember is that you checked the artefact instead of the setting."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I use STAR, with a problem where I made the decisions. Situation: the context and why it mattered. Task: what was mine. Action: what I did, step by step, including how I investigated and what I traded off. Result: a measurable outcome and what I learned. The method matters more than the story: measure, form a hypothesis, fix, verify."
+       ]
+      },
+      {
+       "label": "Why the numbers",
+       "lines": [
+        "\"Interaction dropped from about 900 milliseconds to under 100\" is a claim someone can check. \"It got much faster\" is not."
+       ]
+      },
+      {
+       "label": "What I avoid",
+       "lines": [
+        "A problem someone else solved, a story with no decision in it, and a result with no follow-up, because the lesson is what the interviewer remembers."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "Situation: the product list got slow with a\nfew thousand items, before a release.\n\nTask: I owned the fix.\n\nAction: profiled with the React Profiler;\nfound every keystroke re-rendered all rows;\ndebounced the input, memoised the filter,\nwrapped rows in memo with stable props,\nadded virtualisation.\n\nResult: about 900ms down to under 100ms, plus\na perf test and a short doc so it stays fixed.",
+     "label": "Example answer"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Part",
+      "What it answers"
+     ],
+     "rows": [
+      [
+       "situation",
+       "why it mattered"
+      ],
+      [
+       "task",
+       "what was mine"
+      ],
+      [
+       "action",
+       "the method and the trade-offs"
+      ],
+      [
+       "result",
+       "a number and a lesson"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Telling the story with no measurement in it: the interviewer cannot tell whether you found the cause or guessed at it."
     }
    ]
   },
@@ -9641,11 +10073,64 @@
    "q": "Tell me about a disagreement with a teammate about a technical decision.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The shape they want: what the disagreement was about, how you listened, how it was settled, and that you did not make it personal. A technical disagreement is best when it is about a trade-off, not about being right.",
-      "Fill it from your own record, and keep it small and real: a scope disagreement on a client project, a review comment you pushed back on and then accepted, or a choice between two libraries where you were outvoted. Say what the other person's argument was in one sentence before you say yours, because that is the part interviewers listen for. Then say what actually happened, including if you were the one who changed position."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "With respect, evidence and a good outcome. I take the disagreement out of the comment thread and into a short conversation, and I bring a comparison rather than an opinion. We list what the code has to do, I prototype the one feature both ways if it is cheap, and we decide on the evidence. Then we write the decision down so it does not get relitigated."
+       ]
+      },
+      {
+       "label": "What I have learned",
+       "lines": [
+        "Ask what problem the other person is solving. Half the disagreements I have had were two people solving different problems with the same word."
+       ]
+      },
+      {
+       "label": "What never happens",
+       "lines": [
+        "Blaming the person, escalating before trying, or quietly not doing what we agreed."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "Situation: a teammate wanted all state in\nRedux; I thought TanStack Query plus local\nstate would be simpler.\n\nAction: asked for a short comparison instead of\narguing in comments; we listed requirements and\nprototyped one feature both ways.\n\nResult: TanStack Query for server data, a small\nstore for UI state, written up as an ADR.\n\nLesson: bring evidence, and ask what problem\nthe other person is solving.",
+     "label": "Example answer"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Principle",
+      "In practice"
+     ],
+     "rows": [
+      [
+       "listen first",
+       "repeat their position back"
+      ],
+      [
+       "the problem, not the person",
+       "talk about the code"
+      ],
+      [
+       "evidence",
+       "a prototype or a number"
+      ],
+      [
+       "disagree and commit",
+       "once decided, support it"
+      ],
+      [
+       "write it down",
+       "an ADR, so it stays decided"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Winning the argument in the pull request comments: the decision is made by whoever writes last, and the team remembers the tone."
     }
    ]
   },
@@ -9660,10 +10145,64 @@
    "q": "You realise you will miss a deadline. What do you do?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "I say it as early as I know, with the reason, the options and my recommendation, rather than on the deadline day. Usually the honest options are: ship the smaller version that still works, move the date, or cut something else. I bring the choice to whoever owns the priority, keep working on the part that is not at risk, and write down what was cut so it is not silently lost."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I say it early, with options, not at the last moment. I check the facts and size the gap honestly, tell the owner immediately with the reason, and bring choices: cut or defer scope, ship a smaller first version, bring help, or move the date. We agree on one, the plan changes, and afterwards I look at the cause so it does not repeat."
+       ]
+      },
+      {
+       "label": "Why early matters",
+       "lines": [
+        "The cost of a missed date is not the date, it is finding out late. A day's warning gives the team options; the deadline morning gives them none."
+       ]
+      },
+      {
+       "label": "What I bring to the conversation",
+       "lines": [
+        "A recommendation, not just the problem. \"Here are two ways to land Thursday, which do you prefer?\""
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "\"The payment integration is taking longer\nbecause the provider's sandbox is unstable.\n\nI won't finish by Thursday. Two options:\n\n1. cart plus a mock payment by Thursday, the\n   real integration by Tuesday\n2. move the date to Tuesday\n\nWhich do you prefer?\"",
+     "label": "Example answer"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Step",
+      "What it looks like"
+     ],
+     "rows": [
+      [
+       "size the gap",
+       "how much is left, honestly"
+      ],
+      [
+       "tell the owner",
+       "as soon as I know"
+      ],
+      [
+       "bring options",
+       "cut, split, help, or a new date"
+      ],
+      [
+       "agree",
+       "one option, written down"
+      ],
+      [
+       "afterwards",
+       "find the cause, not the culprit"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Waiting until the deadline to say it: the team has no options left, and the missed date becomes the story instead of the cause."
     }
    ]
   },
@@ -9677,10 +10216,64 @@
    "q": "How do you get productive in a stack you have never used?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "By building the smallest real thing in it and reading the official docs, not by watching a course end to end. I read the getting-started guide, then rebuild one screen I already understand in the new stack, which gives me a reference point for every concept. Then I read an existing codebase in that stack and copy its patterns. That is how I moved from one mobile framework to another on an app I was building, and how I picked up a file-based router in a framework I already knew."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I learn the shape first, then by doing. The official getting-started and the core concepts, enough to have the vocabulary. Then something very small end to end, so I know what a working piece looks like. Then I read how the existing codebase uses it and copy those patterns, because the codebase is the real style guide."
+       ]
+      },
+      {
+       "label": "How I use people",
+       "lines": [
+        "Targeted questions after I have tried something, not before. \"I read that X does Y, but I expected Z, what am I missing?\" gets a better answer than \"how does this work?\"."
+       ]
+      },
+      {
+       "label": "What helps it stick",
+       "lines": [
+        "Mapping the new idea onto something I know: this framework's ref is like React's state, this one's effect is like a lifecycle."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "1. docs: getting started and core concepts\n2. a toy project, end to end, one day\n3. read how this codebase uses it\n4. take a small real ticket\n5. ask for review, then repeat",
+     "label": "Steps"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Step",
+      "What it gives me"
+     ],
+     "rows": [
+      [
+       "the docs",
+       "the vocabulary"
+      ],
+      [
+       "a toy project",
+       "a working example I built"
+      ],
+      [
+       "the codebase",
+       "the house patterns"
+      ],
+      [
+       "a small ticket",
+       "real feedback, early"
+      ],
+      [
+       "review",
+       "the team's standards"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Reading the whole documentation before writing anything: a week later I have read a lot and built nothing, and none of it is in memory."
     }
    ]
   },
@@ -9695,10 +10288,60 @@
    "q": "How do you work in an English-speaking team, and how do you handle a meeting you did not fully follow?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "I am comfortable working in English: my documentation, my code, my commit messages and the projects I have shipped are all in English, and I read the docs in English rather than waiting for a translation. In a meeting I follow the technical content and I ask when something is ambiguous rather than guessing, and I confirm the action in writing afterwards, which is useful for everyone. If a call moves faster than I can follow, I say so in the moment and follow up in the chat, because a silent misunderstanding costs more later."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Written communication is my safety net: clear messages, short sentences, and a summary in writing after a decision. In a meeting I take notes, ask people to repeat or clarify politely, and confirm what was decided afterwards. If I missed something I say so, rather than pretending and hoping it does not matter."
+       ]
+      },
+      {
+       "label": "What I do after a meeting I did not fully follow",
+       "lines": [
+        "Ask for the part I missed in chat, then send my own summary of the decisions and next steps. If the summary is wrong, someone corrects it, and that is cheaper than a wrong implementation."
+       ]
+      },
+      {
+       "label": "How I keep improving",
+       "lines": [
+        "Reading docs and pull requests in English every day, and writing my code reviews in English, which is where the vocabulary of the work actually lives."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "\"Could you say that again, please? I want to\nmake sure I understood.\"\n\n\"Just to confirm: we ship the filter first and\nthe export next sprint, right?\"\n\n\"I missed the last part about the deadline.\nCould you share it in chat?\"\n\n\"Let me summarise next steps: ...\"",
+     "label": "Phrases"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Situation",
+      "What I do"
+     ],
+     "rows": [
+      [
+       "a fast meeting",
+       "take notes, confirm in writing"
+      ],
+      [
+       "I missed a point",
+       "ask in chat, then summarise"
+      ],
+      [
+       "a decision",
+       "write it down and check it"
+      ],
+      [
+       "a phrase I do not know",
+       "ask, it is one question"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Nodding through a part you did not follow: the work gets built on a guess, and the correction costs more than the question."
     }
    ]
   },
