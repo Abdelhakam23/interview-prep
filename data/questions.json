@@ -10356,10 +10356,68 @@
    "q": "What questions do you have for us?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Three questions that are genuinely useful: how the team decides what to build next and who owns a feature end to end; what the first three months look like and how success is measured; and what the biggest source of friction is on the current codebase, tests, review speed or something else. Use the technical call for things the team can answer better than its website."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I always have three to five ready, and I ask them so they show I am thinking about the work. What a typical week looks like and how tasks are planned, how review, testing and releases happen, what the hardest technical problem on the team is right now, and what success looks like in the first three and six months."
+       ]
+      },
+      {
+       "label": "Why these",
+       "lines": [
+        "They are questions only this team can answer. The answers tell me how the team actually works, which is what I need to decide whether I want the job."
+       ]
+      },
+      {
+       "label": "What I save for later",
+       "lines": [
+        "Salary, holidays and anything on the website. In a first technical round they cost more than they return."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "\"What does a typical week look like for this\nteam, and how are tasks planned?\"\n\n\"How do code review, testing and releases\nwork here?\"\n\n\"What's the hardest technical problem the team\nis working on right now?\"\n\n\"How do you support growth - mentoring,\nlearning time, a path?\"\n\n\"What would success look like in the first\nthree and six months?\"",
+     "label": "Example questions"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Question",
+      "What I learn"
+     ],
+     "rows": [
+      [
+       "a typical week",
+       "how work is planned"
+      ],
+      [
+       "review and release",
+       "the engineering standard"
+      ],
+      [
+       "hardest problem",
+       "what I would actually face"
+      ],
+      [
+       "growth",
+       "whether I would be supported"
+      ],
+      [
+       "success in 3-6 months",
+       "what they expect of me"
+      ],
+      [
+       "tech debt",
+       "how features and upkeep balance"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Saying \"no questions\": it reads as no interest, and the interview ends on the weakest note."
     }
    ]
   },
@@ -10375,15 +10433,64 @@
    "q": "Build a searchable list: input, debounce, loading state, empty state, error state.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The expected shape: a controlled input, a debounced value so the request does not fire per keystroke, a data hook keyed on the debounced value so the cache does the rest, and explicit loading, success, empty and error views, with a distinct initial view if searching has not started. Then the details they watch for: an accessible label, a result count announced politely, a stale request not overwriting a newer one, and the empty state distinguishing \"nothing matched\" from \"nothing loaded\"."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I model the request status explicitly, debounce the input, and render each state: loading, error with a retry, empty, and results. Stale responses are the trap: an old request can land after a newer one. With TanStack Query the query key solves it, because a new key is a new request and the old one is abandoned."
+       ]
+      },
+      {
+       "label": "What each state needs",
+       "lines": [
+        "Loading is quiet and does not replace the results already on screen. Empty names the query back to the user. Error carries the reason and a retry, not just a red box."
+       ]
+      },
+      {
+       "label": "What I add when there is time",
+       "lines": [
+        "A minimum query length, keyboard navigation over the results with the combobox pattern, and highlighted matches."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const [query, setQuery] = useState(\"\");\nconst debounced = useDebouncedValue(query, 300);\nconst { data, isPending, isError } = useQuery({\n  queryKey: [\"stories\", debounced],\n  queryFn: () => searchStories(debounced),\n  enabled: debounced.trim().length > 0,\n});",
-     "text": "The debounced value keys the request; an empty input disables the query."
+     "type": "code",
+     "code": "function useDebounce(value, delay = 300) {\n  const [v, setV] = useState(value);\n  useEffect(() => {\n    const id = setTimeout(\n      () => setV(value), delay);\n    return () => clearTimeout(id);\n  }, [value, delay]);\n  return v;\n}\n\nconst debounced =\n  useDebounce(query.trim(), 400);\nconst { data, isFetching, isError, refetch } =\n  useQuery({\n  queryKey: [\"users\", debounced],\n  queryFn: ({ signal }) =>\n    searchUsers(debounced, signal),\n  enabled: debounced.length > 0,\n  placeholderData: keepPreviousData,\n});",
+     "label": "Core of it"
+    },
+    {
+     "type": "table",
+     "head": [
+      "State",
+      "What renders"
+     ],
+     "rows": [
+      [
+       "typing, before the debounce",
+       "the previous results"
+      ],
+      [
+       "loading",
+       "a quiet indicator, results stay"
+      ],
+      [
+       "error",
+       "the message and a retry"
+      ],
+      [
+       "empty",
+       "no results for that query"
+      ],
+      [
+       "results",
+       "the list, keyed by id"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Rendering loading instead of the old results: the list blinks on every keystroke, and the user loses the row they were reading."
     }
    ]
   },
@@ -10398,15 +10505,68 @@
    "q": "Build a paginated list with a load-more button and a cache so going back does not refetch.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "For a load-more list, use useInfiniteQuery, render the pages together and call fetchNextPage. For separate page navigation, put the page number in the query key and keep previous data visible while the next page loads if that suits the UI. The load-more button is disabled while fetching, and the list announces the new count. An infinite scroll version uses the same query model with an IntersectionObserver in place of the button. Choose a staleTime that covers the expected return visit if you want to avoid an immediate refetch."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "`useInfiniteQuery` keeps every loaded page in one cache entry, so going back to the screen shows the data instantly instead of refetching. A `staleTime` stops the immediate refetch, and a `gcTime` keeps the entry alive while the user is elsewhere. The load-more button calls `fetchNextPage` and is disabled while the next page is in flight."
+       ]
+      },
+      {
+       "label": "Where the cursor lives",
+       "lines": [
+        "In the page response, not in component state. `getNextPageParam` reads the last page and returns the cursor, or `undefined` when there are no more."
+       ]
+      },
+      {
+       "label": "What the user sees",
+       "lines": [
+        "The button becomes a loading state, then more rows. At the end it is replaced by a line that says so, instead of a dead button."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const stories = useInfiniteQuery({\n  queryKey: [\"stories\"],\n  queryFn: ({ pageParam }) => getStories(pageParam),\n  initialPageParam: null,\n  getNextPageParam: (last) => last.nextCursor ?? undefined\n});\nconst items = stories.data?.pages.flatMap(p => p.items) ?? [];\n\n<button disabled={!stories.hasNextPage || stories.isFetching}\n  onClick={() => stories.fetchNextPage()}>\n  Load more\n</button>;",
-     "text": "The next page appends to data.pages rather than replacing the earlier pages."
+     "type": "code",
+     "code": "const { data, fetchNextPage, hasNextPage,\n  isFetchingNextPage, isPending, isError } =\n  useInfiniteQuery({\n    queryKey: [\"posts\"],\n    queryFn: fetchPosts,\n    initialPageParam: null,\n    getNextPageParam: (last) => last.nextCursor,\n    staleTime: 5 * 60_000,  // back: no refetch\n    gcTime: 30 * 60_000,    // kept while away\n  });\n\nconst posts =\n  data.pages.flatMap((p) => p.items);",
+     "label": "Core of it"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Setting",
+      "What it gives"
+     ],
+     "rows": [
+      [
+       "`initialPageParam`",
+       "the first cursor"
+      ],
+      [
+       "`getNextPageParam`",
+       "where the next page starts"
+      ],
+      [
+       "`staleTime`",
+       "no refetch when going back"
+      ],
+      [
+       "`gcTime`",
+       "the cache survives leaving"
+      ],
+      [
+       "`fetchNextPage`",
+       "appends one page"
+      ],
+      [
+       "`hasNextPage`",
+       "whether to show the button"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Keeping the cursor in component state: leaving the screen loses it, and going back starts the list again from page one."
     }
    ]
   },
@@ -10421,10 +10581,64 @@
    "q": "Here is a component that re-renders too often and shows a stale value. Fix it and explain.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The two usual causes are an inline object or function prop, and a value captured in a closure from an earlier render. I would look for the inline prop first: a new object on every render breaks memo on the child, and the fix is to move it out or memoize it. For the stale value, the fix is the functional setState form when the next value depends on the previous, or a ref when a long-lived callback needs the current value. Then I confirm with the Profiler that the unnecessary renders are gone and that the callback sees the intended value."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "The usual pair of bugs is a stale closure and a defeated memo. An effect with an empty dependency array captures the first render's values, so a timer logs the old user and the counter sticks at one. And a memoised child receives an inline object and an inline function, so its props are new on every render and the memo never hits. Then there is state placed too high, so typing in one input re-renders the whole screen."
+       ]
+      },
+      {
+       "label": "The fixes, in order",
+       "lines": [
+        "Honest dependencies and the functional updater for the timer; module constants and `useCallback` for the memo child; and the input's state moved down into its own component."
+       ]
+      },
+      {
+       "label": "What I say in the interview",
+       "lines": [
+        "Name the cause, not just the change. \"The effect lies about its dependencies\" is the sentence that shows I understand it."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// broken: empty deps, captured values\nuseEffect(() => {\n  const id = setInterval(() => {\n    console.log(\"user\", userId); // stale\n    setCount(count + 1);         // stuck at 1\n  }, 1000);\n  return () => clearInterval(id);\n}, []);\n\n// fixed\n// stable\nconst CHART_OPTIONS = { animate: true };\nuseEffect(() => {\n  const id = setInterval(() => {\n    console.log(\"user\", userId);\n    setCount((c) => c + 1);      // never stale\n  }, 1000);\n  return () => clearInterval(id);\n}, [userId]);",
+     "label": "Broken and fixed"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Bug",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "empty dependency array",
+       "list what the effect reads"
+      ],
+      [
+       "`setCount(count + 1)` in a timer",
+       "the functional updater"
+      ],
+      [
+       "inline object to a memo child",
+       "a module constant"
+      ],
+      [
+       "inline arrow to a memo child",
+       "`useCallback`"
+      ],
+      [
+       "state too high",
+       "move it into the component"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Silencing the lint rule instead of fixing the dependency array: the stale value stays, and the warning that would have caught it is gone."
     }
    ]
   },
@@ -10439,10 +10653,64 @@
    "q": "Write a custom hook: useDebounce, useLocalStorage or useFetch. Then explain its API.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The API matters more than the code: what it returns, what it subscribes to, and what it cleans up. For useLocalStorage, return a value and a setter. Start with the same fallback on the server and client, then read storage on the client and write changes after that first read. Handle storage errors; browser settings or a restricted document can make storage unavailable. For useFetch I would rather point them at the data library, and say so, because a hand-written fetch hook is the bug factory this interview is about."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I write `useLocalStorage`, with a safe initial read, JSON handling, SSR safety and a functional updater like `useState`. It has to survive three things the naive version does not: no `window` on the server, corrupted JSON in storage, and storage being blocked or full."
+       ]
+      },
+      {
+       "label": "The API",
+       "lines": [
+        "`[value, setValue]` with `as const`, so destructuring keeps the types. The generic parameter lets the caller narrow to a union, and the setter accepts a function like a normal state setter."
+       ]
+      },
+      {
+       "label": "The extra",
+       "lines": [
+        "A `storage` listener keeps two tabs in sync, which is the bug people notice last."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "function useLocalStorage(key, initialValue) {\n  const [value, setValue] = useState(() => {\n    if (typeof window === \"undefined\") {\n      return initialValue;   // SSR safe\n    }\n    try {\n      const raw =\n        window.localStorage.getItem(key);\n      return raw !== null\n        ? JSON.parse(raw) : initialValue;\n    } catch {\n      return initialValue;   // corrupted JSON\n    }\n  });\n\n  useEffect(() => {\n    try {\n      window.localStorage.setItem(\n        key, JSON.stringify(value));\n    } catch { /* quota or blocked */ }\n  }, [key, value]);\n\n  return [value, setValue];\n}",
+     "label": "The hook"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Concern",
+      "How it is handled"
+     ],
+     "rows": [
+      [
+       "no `window`",
+       "return the initial value"
+      ],
+      [
+       "corrupted JSON",
+       "`try/catch`, fall back"
+      ],
+      [
+       "storage full or blocked",
+       "`try/catch` on write"
+      ],
+      [
+       "caller types",
+       "a generic, `as const` tuple"
+      ],
+      [
+       "two tabs",
+       "a `storage` listener"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Reading `localStorage` during the first render on the server: it throws, or it renders one thing on the server and another in the browser."
     }
    ]
   },
@@ -10457,10 +10725,72 @@
    "q": "Refactor this 300-line component into something a team can maintain.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "I would not rewrite it in one go. First I find the seams: the data it fetches, the pieces of UI that only take props, the pieces of logic that are pure. Then I extract the pure logic into functions with tests, then the leaf components, then move the data fetching into a hook, then replace the state booleans with one discriminated union. Each step is a small commit that keeps the screen working, so a review can follow it and a bug can be bisected to one step."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "I do it in small safe steps, with tests around the behaviour first. The goal is separate responsibilities, not a smaller line count. Each step is a commit, so each one is reviewable and revertible, and the component's props do not change until the end."
+       ]
+      },
+      {
+       "label": "What comes out",
+       "lines": [
+        "Pure helpers for formatting and validation, hooks for data and filters, presentational components per section, and a status union instead of a pile of booleans."
+       ]
+      },
+      {
+       "label": "What I do not do",
+       "lines": [
+        "Rewrite it in one commit. A three-hundred-line change cannot be reviewed, and nobody can tell which behaviour moved and which changed."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "function OrdersPage() {\n  // URL-synced filter state\n  const filters = useOrderFilters();\n  const { orders, status, error, refetch } =\n    useOrders(filters.value);\n  const selection = useSelection(orders);\n\n  return (\n    <PageLayout title=\"Orders\">\n      <OrderFilters {...filters} />\n      {status === \"loading\" &&\n        <TableSkeleton />}\n      {status === \"error\" && (\n        <ErrorState error={error}\n          onRetry={refetch} />\n      )}\n      {status === \"success\" && (\n        <OrdersTable orders={orders}\n          selection={selection} />\n      )}\n    </PageLayout>\n  );\n}",
+     "label": "After"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Step",
+      "What it produces"
+     ],
+     "rows": [
+      [
+       "lock the behaviour",
+       "tests or a checklist"
+      ],
+      [
+       "find the responsibilities",
+       "a list, not code"
+      ],
+      [
+       "extract pure helpers",
+       "testable functions"
+      ],
+      [
+       "extract hooks",
+       "data and filter logic"
+      ],
+      [
+       "extract sections",
+       "small presentational parts"
+      ],
+      [
+       "status union",
+       "no impossible flags"
+      ],
+      [
+       "commit each step",
+       "a reviewable diff"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Refactoring and changing behaviour in the same commit: when something breaks, nobody can tell which of the two caused it."
     }
    ]
   },
@@ -10475,19 +10805,68 @@
    "q": "Build a form with validation, accessible errors and a submit state.",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "Uncontrolled or controlled depending on what the form needs, a schema for validation so the rules live in one place, errors linked to their fields with aria-describedby and announced in a live region, focus moved to the first invalid field on submit, and a submit button that shows pending and is disabled during the request. Important writes also need server-side duplicate protection. The state is a union: idle, validating, submitting, success, error, so the button and the messages are derived rather than guessed."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "One schema shared by the client and the server, real labels, errors linked to their fields, and a submit state that disables the button. Validation runs on submit, not on every keystroke, and on the first error focus moves to that field. The server's own errors, such as an email that already exists, land on the field they belong to."
+       ]
+      },
+      {
+       "label": "The accessibility details",
+       "lines": [
+        "`aria-invalid` on the field, `aria-describedby` pointing at the message, `role=\"alert\"` so it is announced, and `autoComplete` so the browser can fill it."
+       ]
+      },
+      {
+       "label": "Why one schema",
+       "lines": [
+        "The client and the server cannot disagree about the rules, and the server still validates because the client can be bypassed."
+       ]
+      }
      ]
     },
     {
-     "type": "example",
-     "code": "const [state, formAction, pending] = useActionState(submitProfile, {});\n<form action={formAction}>\n  <label htmlFor=\"name\">Name</label>\n  <input id=\"name\" name=\"name\" required\n    aria-invalid={Boolean(state.nameError)}\n    aria-describedby={state.nameError ? \"name-error\" : undefined} />\n  {state.nameError && <p id=\"name-error\" role=\"alert\">{state.nameError}</p>}\n  <button disabled={pending}>{pending ? \"Saving…\" : \"Save\"}</button>\n</form>;",
-     "text": "The submit button shows pending, and an input error is associated with the field."
+     "type": "code",
+     "code": "const schema = z.object({\n  email: z.string()\n    .email(\"Enter a valid email\"),\n  password: z.string()\n    .min(8, \"Use 8 characters\"),\n});\n\nconst { register, handleSubmit, setError,\n  formState: { errors, isSubmitting } } =\n  useForm({ resolver: zodResolver(schema),\n    shouldFocusError: true });\n\n<label htmlFor=\"email\">Email</label>\n<input id=\"email\" aria-invalid={!!errors.email}\n  aria-describedby={\n    errors.email ? \"email-error\" : undefined}\n  {...register(\"email\")} />\n{errors.email && (\n  <p id=\"email-error\" role=\"alert\">\n    {errors.email.message}\n  </p>\n)}",
+     "label": "Core of it"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Need",
+      "How"
+     ],
+     "rows": [
+      [
+       "the rules",
+       "one schema, both sides"
+      ],
+      [
+       "a label",
+       "`<label htmlFor>`"
+      ],
+      [
+       "an error",
+       "text, `aria-describedby`, `role=\"alert\"`"
+      ],
+      [
+       "invalid state",
+       "`aria-invalid`"
+      ],
+      [
+       "the first error",
+       "`shouldFocusError`"
+      ],
+      [
+       "pending",
+       "`isSubmitting` disables submit"
+      ]
+     ]
     },
     {
      "type": "mistake",
-     "text": "Client validation is for feedback. The server must still validate and authorize the submission."
+     "text": "Validating on every keystroke: the user is told the email is invalid while they are still typing it."
     }
    ]
   },
@@ -10502,11 +10881,68 @@
    "q": "You are handed a React codebase you did not write and asked to ship a feature in it. What do you do in the first day?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "First I make it run, and I read the three commands in the README: install, dev, test. Then I follow one existing feature end to end, because the pattern already in the code is the pattern my change should copy: where the route lives, where the data comes from, how errors are shown, how the styles are named. Before I change anything I find out how the team knows a change is safe: which tests exist, what the lint and build do, and whether there is a type check in CI. If there is no test around the code I am about to touch, I add one that pins what it does today, so my change is measured against real behaviour instead of my memory of it.",
-      "Then I keep the first pull request small and ask for a walkthrough from whoever owns the area. A twenty-minute conversation there saves a day of guessing, and it is the fastest way to learn the rules nobody wrote down."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "First I run it: install, start, run the tests, and use the app as a user would. Then I read the README, the scripts, the folder structure, the routing, and how state and data fetching are done. After that I find one existing feature and trace it from the route to the API call, because that path is the template for the feature I am about to add."
+       ]
+      },
+      {
+       "label": "Before writing anything",
+       "lines": [
+        "Clarify the requirements and acceptance criteria, and ask who owns the area. Then a small plan, and a thin vertical slice early, behind a flag if the change is risky."
+       ]
+      },
+      {
+       "label": "The rule I follow",
+       "lines": [
+        "Match the existing patterns even where I would choose differently, and write the improvements down for later. A new pattern in an unfamiliar codebase is a second problem for the reviewer."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "1. install, start, run the tests, use the app\n2. README, scripts, folders, routing\n3. trace one existing feature end to end\n4. lint, formatting, naming conventions\n5. git history and open PRs for the area\n6. ask the PM or lead what done means\n7. plan small, ship a thin slice early",
+     "label": "First day"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Step",
+      "What it gives me"
+     ],
+     "rows": [
+      [
+       "run it",
+       "the app works, and how"
+      ],
+      [
+       "read the structure",
+       "where things live"
+      ],
+      [
+       "trace a feature",
+       "the pattern to copy"
+      ],
+      [
+       "read the conventions",
+       "a diff that looks native"
+      ],
+      [
+       "ask about scope",
+       "done is defined"
+      ],
+      [
+       "a thin slice",
+       "feedback before the big build"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Introducing your preferred pattern in week one: the review becomes about the pattern, and the feature ships late."
     }
    ]
   },
@@ -10521,12 +10957,70 @@
    "q": "Tell me about a project you worked on at a stage other than greenfield. What was different?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "On a codebase that already has users, the constraint is that everything must keep working while you change it. There is no clean start, so the job becomes: understand what exists, change it in small steps, and keep the app shippable after each step.",
-      "What that looked like in practice: reading before writing, adding a test around the behaviour before touching it, replacing one piece at a time behind the same interface, and shipping behind a flag when the change is risky. Dependencies are old, some code has no owner, and a rewrite is almost never the answer.",
-      "The difference in how I talk about it: on a new project I describe what I built. On a running one I describe what I changed without breaking, and how I knew it was safe."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "In a mature or legacy project the difference is constraints and risk. I have to understand what the code does before I change it, keep backward compatibility, and work with partial tests and unclear ownership. The strategy is characterisation tests around the area first, then small incremental changes behind flags, following the existing conventions."
+       ]
+      },
+      {
+       "label": "What I avoid",
+       "lines": [
+        "A big rewrite. The strangler pattern, where the new path grows beside the old one and traffic moves over gradually, is almost always safer and easier to explain to the people paying for it."
+       ]
+      },
+      {
+       "label": "What I leave behind",
+       "lines": [
+        "The area a little better than I found it, a written decision record, and tests where there were none."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "1. characterisation tests around the area\n2. small changes, one behaviour at a time\n3. a flag for anything risky\n4. follow the existing conventions\n5. migrate gradually, old beside new\n6. write down the decisions",
+     "label": "Approach"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Greenfield",
+      "Mature project"
+     ],
+     "rows": [
+      [
+       "main challenge",
+       "designing the thing",
+       "not breaking the thing"
+      ],
+      [
+       "speed",
+       "fast at first",
+       "steady, risk managed"
+      ],
+      [
+       "tests",
+       "I decide",
+       "often missing, add first"
+      ],
+      [
+       "changes",
+       "anything",
+       "incremental, flagged"
+      ],
+      [
+       "the enemy",
+       "nothing yet",
+       "hidden coupling"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Starting with a rewrite: six months later the old app is still in production and the new one has half the features."
     }
    ]
   },
@@ -10541,12 +11035,64 @@
    "q": "How do you mentor a junior developer without slowing the team down?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "I give them a real task with a clear edge, not a toy one, and I make the scope small enough to finish and review in a day. Then I pair on the first hour rather than answering questions for the whole week: that hour is where they learn how to find the answer themselves.",
-      "In review I ask questions instead of giving commands. \"What happens if this list is empty?\" teaches the habit; \"add a null check\" teaches the fix for one line. I point at the file or the doc that answers it, and I say plainly what was good before what needs changing.",
-      "What keeps it from slowing the team: the task is scoped, the review happens the same day, and the decisions that matter are still made by whoever owns them. Mentoring that turns into a second full-time job means the tasks were too big or the feedback came too late."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "Mentoring is structured and bounded, not constant interruption. A short weekly one-to-one instead of ad-hoc questions, small tasks with clear acceptance criteria, guiding questions rather than answers, and pair programming on the hard parts, time-boxed. A rule of \"try for thirty minutes, then ask\" gives the junior a chance to think and protects everyone's focus."
+       ]
+      },
+      {
+       "label": "How feedback lands",
+       "lines": [
+        "In the pull request, with the reason attached, so the lesson stays in the code and not in a chat that scrolls away."
+       ]
+      },
+      {
+       "label": "What I get out of it",
+       "lines": [
+        "Answers I write down once serve the whole team, and the junior's questions are usually the documentation the codebase never had."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "1. a task with clear acceptance criteria\n2. they try, time-boxed (30 minutes)\n3. they ask with what they tried\n4. a guiding question, not the answer\n5. a review that explains the why\n6. write the answer down for the team",
+     "label": "The loop"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Practice",
+      "Why it works"
+     ],
+     "rows": [
+      [
+       "a weekly 1:1",
+       "bounded, not constant"
+      ],
+      [
+       "small scoped tasks",
+       "each one is a win"
+      ],
+      [
+       "questions over answers",
+       "they learn the method"
+      ],
+      [
+       "pairing, time-boxed",
+       "the hard part, together"
+      ],
+      [
+       "feedback with reasons",
+       "the lesson stays"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Answering every question immediately: it feels helpful, and it trains the team to interrupt instead of think."
     }
    ]
   },
@@ -10561,13 +11107,68 @@
    "q": "How would you add an LLM feature to a React app: streaming, loading, errors, and where the API key lives?",
    "blocks": [
     {
-     "type": "lines",
-     "lines": [
-      "The key never reaches the browser. The client calls my own backend route, and that route holds the provider key and calls the model. Do not expose the provider key in any browser code, browser-visible configuration or response.",
-      "On the client, a streaming response is read with fetch and a reader on the body, decoding chunks and parsing the stream format before updating the UI. The UI needs three states beyond loading: first token, streaming, and done, because a spinner that stays until the whole answer arrives throws away the reason to stream. I keep an abort controller so a second question or a closed panel stops the browser from consuming the old response. The server also has to propagate cancellation to the provider where supported.",
-      "Errors are ordinary here: a rate limit, a timeout, a refusal, a truncated answer. Each one gets its own message and a retry that is safe, which means the request has to be idempotent or the retry can duplicate work.",
-      "On the server I limit tokens, time and rate per user, log the cost, and keep the prompt versioned in the repo. If the feature is user-facing, I also decide what data is allowed to leave the app before the first request is written, not after."
+     "type": "parts",
+     "parts": [
+      {
+       "lines": [
+        "The API key never goes in the browser: anything in client code or in the bundle is public. The React app calls my own backend endpoint, which holds the key in an environment variable, authenticates and rate-limits the user, validates the input, calls the model and streams the response back. On the client I append chunks to state as they arrive, show a loading state and a stop button, handle errors, and render the output safely."
+       ]
+      },
+      {
+       "label": "Why the backend",
+       "lines": [
+        "The key, the model choice, the token limits and the usage log all belong where the user cannot reach them. The client only knows the endpoint."
+       ]
+      },
+      {
+       "label": "Rendering the answer",
+       "lines": [
+        "Model output is untrusted text. Markdown through a sanitising renderer, never raw HTML, or one prompt injection becomes an XSS on my page."
+       ]
+      }
      ]
+    },
+    {
+     "type": "code",
+     "code": "// server: the key lives here only\nexport async function POST(req) {\n  const { messages } = await req.json();\n  // check session, validate, rate-limit\n  const upstream = await fetch(API_URL, {\n    method: \"POST\",\n    headers: {\n      \"x-api-key\": process.env.API_KEY,\n      \"content-type\": \"application/json\",\n    },\n    body: JSON.stringify({\n      ...body, stream: true }),\n  });\n  if (!upstream.ok) {\n    return new Response(\n      \"Upstream error\", { status: 502 });\n  }\n  return new Response(upstream.body, {\n    headers: {\n      \"content-type\": \"text/event-stream\",\n    },\n  });\n}",
+     "label": "The server side"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Piece",
+      "Where it lives"
+     ],
+     "rows": [
+      [
+       "the API key",
+       "the server, an env variable"
+      ],
+      [
+       "auth and rate limits",
+       "the backend endpoint"
+      ],
+      [
+       "the model call",
+       "the backend, streamed"
+      ],
+      [
+       "the stream",
+       "read on the client, chunk by chunk"
+      ],
+      [
+       "stop",
+       "an `AbortController`"
+      ],
+      [
+       "rendering the output",
+       "sanitised markdown, never raw HTML"
+      ]
+     ]
+    },
+    {
+     "type": "mistake",
+     "text": "Calling the model from the browser with the key in the bundle: the key is public the moment the page loads, and someone else pays the bill."
     }
    ]
   }
