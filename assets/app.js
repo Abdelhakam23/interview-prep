@@ -36,12 +36,52 @@ const state = {
   listIds: [],
 };
 
+const paras = (text) => {
+  const t = String(text).replace(/\s+/g, " ").trim();
+  if (!t) return [""];
+  const sentences = t.match(/[^.!?]+[.!?]+["')\]]?\s*|[^.!?]+$/g) || [t];
+  const out = [];
+  let cur = "";
+  let count = 0;
+  for (const sentence of sentences) {
+    const sentenceText = sentence.trim();
+    const next = cur ? `${cur} ${sentenceText}` : sentenceText;
+    if (cur && (count >= 2 || next.length > 200)) {
+      out.push(cur);
+      cur = sentenceText;
+      count = 1;
+    } else {
+      cur = next;
+      count += 1;
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+};
+
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+const deco = (s) => String(s).replace(/`/g, "");
+
+const termText = (b) => b.rows.map(({ term, text }) => `${term}: ${text}`).join("\n");
+
+const tableText = (b) => [b.head.join(" | "), ...b.rows.map((r) => r.join(" | "))].join("\n");
+
+const partText = (p) => [p.label || "", ...(p.lines || []).map(deco), ...(p.rows || []).map(({ term, text }) => `${term}: ${text}`)].filter(Boolean).join("\n");
+
+const studyText = (b) => {
+  if (b.type === "lines") return b.lines.map(deco).join("\n");
+  if (b.type === "table") return tableText(b);
+  if (b.type === "parts") return b.parts.map(partText).join("\n\n");
+  if (b.type === "example") return b.code + "\n" + b.text;
+  if (b.type === "mistake") return "Common mistake: " + b.text;
+  return "";
+};
+
 const plain = (blocks) =>
   (blocks || [])
-    .map((b) => (b.type === "p" ? b.text : b.type === "qa" ? b.q + " " + b.a : b.type === "code" ? b.code : ""))
+    .map((b) => (b.type === "p" ? b.text : b.type === "qa" ? b.q + " " + b.a : b.type === "code" ? b.code : b.type === "terms" ? termText(b) : studyText(b)))
     .join(" ")
     .toLowerCase();
 
@@ -116,7 +156,7 @@ function searchResults(query) {
 }
 
 function mark(text, query) {
-  const safe = esc(text);
+  const safe = esc(text).replace(/`([^`]+)`/g, "<code>$1</code>");
   const terms = query.trim().split(/\s+/).filter((t) => t.length > 1).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   if (!terms.length) return safe;
   return safe.replace(new RegExp("(" + terms.join("|") + ")", "gi"), "<mark>$1</mark>");
@@ -130,10 +170,10 @@ function codeLang(code) {
 
 const COPY_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M6 15V6a2 2 0 0 1 2-2h8"/></svg>`;
 
-function codeBlock(code) {
+function codeBlock(code, label) {
   return `<div class="code">
     <div class="code-top">
-      <span class="code-lang">${codeLang(code)}</span>
+      <span class="code-lang">${label || codeLang(code)}</span>
       <button class="copy" type="button" data-copy>${COPY_ICON}Copy</button>
     </div>
     <pre><code>${highlight(code)}</code></pre>
@@ -157,7 +197,11 @@ function answerText(blocks) {
     .map((b) => {
       if (b.type === "code") return "```" + codeLang(b.code) + "\n" + b.code + "\n```";
       if (b.type === "qa") return b.q + "\n" + b.a;
-      return b.text || "";
+      if (b.type === "terms") return termText(b);
+      if (b.type === "table") return tableText(b);
+      if (b.type === "parts") return b.parts.map(partText).join("\n\n");
+      if (b.type === "example") return "```" + codeLang(b.code) + "\n" + b.code + "\n```\n\n" + b.text;
+      return studyText(b) || b.text || "";
     })
     .filter(Boolean)
     .join("\n\n");
@@ -306,15 +350,22 @@ const FIGURES = {
 };
 
 function prose(blocks, query = "") {
-  return blocks
+  const html = blocks
     .map((b) => {
-      if (b.type === "code") return codeBlock(b.code);
+      if (b.type === "code") return codeBlock(b.code, b.label);
       if (b.type === "figure") return FIGURES[b.id] || "";
+      if (b.type === "lines") return `<div class="study-lines">${b.lines.flatMap((line) => paras(line)).map((line) => `<p>${mark(line, query)}</p>`).join("")}</div>`;
+      if (b.type === "table") return `<div class="study-table-wrap"><table class="study-table"><thead><tr>${b.head.map((h) => `<th>${mark(h, query)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c, i) => (i === 0 ? `<th scope="row">${mark(c, query)}</th>` : `<td data-label="${esc(b.head[i] || "")}">${mark(c, query)}</td>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
+      if (b.type === "parts") return `<div class="study-parts">${b.parts.map((p) => `<section class="study-part">${p.label ? `<h4>${mark(p.label, query)}</h4>` : ""}${(p.lines || []).flatMap((line) => paras(line)).map((line) => `<p>${mark(line, query)}</p>`).join("")}${p.rows ? `<dl class="answer-terms${p.roomy ? " answer-terms-roomy" : ""}">${p.rows.map(({ term, text }) => `<div><dt><code>${mark(term, query)}</code></dt><dd>${mark(text, query)}</dd></div>`).join("")}</dl>` : ""}</section>`).join("")}</div>`;
+      if (b.type === "example") return `<div class="study-example">${codeBlock(b.code)}<p>${mark(b.text, query)}</p></div>`;
+      if (b.type === "mistake") return `<aside class="study-mistake"><p><strong>Common mistake:</strong> ${mark(b.text, query)}</p></aside>`;
+      if (b.type === "terms") return `<dl class="answer-terms${b.roomy ? " answer-terms-roomy" : ""}">${b.rows.map(({ term, text }) => `<div><dt><code>${mark(term, query)}</code></dt><dd>${mark(text, query)}</dd></div>`).join("")}</dl>`;
       if (b.type === "p") return `<p>${mark(b.text, query)}</p>`;
       if (b.type === "qa") return `<p class="qa-q">${mark(b.q, query)}</p><p>${mark(b.a, query)}</p>`;
       return "";
     })
     .join("");
+  return blocks.some((b) => b.type === "lines" || b.type === "parts") ? `<div class="study-answer">${html}</div>` : html;
 }
 
 function diffBadge(d) {
@@ -606,7 +657,7 @@ function renderGuide() {
         if (b.type === "p") return `<p>${esc(b.text)}</p>`;
         if (b.type === "qa") return `<p class="qa-q">${esc(b.q)}</p><p>${esc(b.a)}</p>`;
         if (b.type === "term") return `<p class="term">${esc(b.text)}</p>`;
-        if (b.type === "code") return codeBlock(b.code);
+        if (b.type === "code") return codeBlock(b.code, b.label);
         if (b.type === "list")
           return `<ol class="glist">${b.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ol>`;
         if (b.type === "link")
