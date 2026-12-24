@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sign in — Interview Prep</title>
+<meta name="description" content="Sign in to keep your playground files and whiteboards on your account." />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="Interview Prep, home">
+      <span class="brand-mark" aria-hidden="true">ip</span>
+      <span class="brand-name">Interview&nbsp;Prep</span>
+    </a>
+
+    <nav class="topnav" aria-label="Sections">
+      <a href="/questions/">Questions</a>
+      <a href="/questions/#/coding">Coding</a>
+      <a href="/questions/#/guide">Guide</a>
+      <a href="/questions/#/test">Test me</a>
+      <a href="/playground/">Playground</a>
+      <a href="/whiteboard/">Whiteboard</a>
+      <a class="nav-dev" href="/developers/">Developers</a>
+      <a href="/blog/">Blog</a>
+    </nav>
+
+    <div class="topbar-tools">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch theme" title="Switch theme">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="auth-split" id="main">
+  <aside class="auth-side">
+    <p class="auth-side-kicker">React &amp; frontend interviews</p>
+    <div class="auth-window">
+      <div class="auth-window-bar"><span></span><span></span><span></span><b>interview prep — questions</b></div>
+      <div class="auth-window-body">
+        <p class="auth-meter"><span>Studied</span><b>0/153</b></p>
+        <div class="auth-q">
+          <span class="auth-q-n">01</span>
+          <div>
+            <p class="auth-q-t">Walk me through what happens when the browser runs a piece of JavaScript: engine, call stack, event loop, queues.</p>
+            <p class="auth-q-tag"><i></i>Medium</p>
+          </div>
+        </div>
+        <div class="auth-q">
+          <span class="auth-q-n">02</span>
+          <div>
+            <p class="auth-q-t">What is the difference between var, let and const, and what does the temporal dead zone mean?</p>
+            <p class="auth-q-tag"><i></i>Easy</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="auth-side-rule"></div>
+    <p class="auth-side-nums">153 questions &middot; 40 coding tasks &middot; 1 guide</p>
+    <p class="auth-side-note">Studying is free. No account is needed until you want to keep something.</p>
+  </aside>
+  <section class="auth-main">
+    <div class="auth-main-in">
+      <h1>Sign in</h1>
+      <p class="auth-sub">Your saved files and boards open on any device.</p>
+      <form class="auth-card" id="form" novalidate>
+          <label class="auth-field">Email
+            <input id="email" type="email" autocomplete="email" required />
+          </label>
+          <label class="auth-field">Password
+            <input id="password" type="password" autocomplete="current-password" required minlength="8" />
+          </label>
+          <p class="auth-error" id="error" role="alert"></p>
+          <button class="auth-submit" type="submit" id="submit">Sign in</button>
+          <p class="auth-alt">No account yet? <a href="/signup/" id="alt">Create one</a></p>
+          <p class="auth-alt"><a href="/reset/">Forgot your password?</a></p>
+        </form>
+      <div class="auth-card" id="pending" hidden>
+        <p class="auth-done-kicker">Almost there</p>
+        <p class="auth-done-title">Confirm your email</p>
+        <p class="auth-done-text">This account still needs its email confirmed. The link went to <b id="pending-mail"></b>. Until then you can read everything, but saving files and boards waits.</p>
+        <button class="auth-submit" type="button" id="resend">Send the link again</button>
+        <p class="auth-alt" id="resend-note" hidden></p>
+      </div>
+      <p class="auth-notice" id="notice" hidden></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot" id="site-footer"></footer>
+
+<script src="/assets/footer.js" defer></script>
+<script src="/assets/chat.js" defer></script>
+<script type="module" src="/assets/nav.js"></script>
+<script type="module">
+import { authenticate, me, resendVerification } from "/assets/account.js";
+
+function safeNext(value) {
+  const path = String(value || "");
+  if (path.startsWith("/") && !path.startsWith("//")) return path;
+  return "/playground/";
+}
+
+const next = safeNext(new URLSearchParams(location.search).get("next"));
+const form = document.getElementById("form");
+const submit = document.getElementById("submit");
+const error = document.getElementById("error");
+
+document.getElementById("alt").href = "/signup/?next=" + encodeURIComponent(next);
+
+const saved = localStorage.getItem("ip.theme");
+let theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+if (saved) {
+  try {
+    theme = JSON.parse(saved);
+  } catch (problem) {}
+}
+document.documentElement.dataset.theme = theme;
+
+document.getElementById("theme").addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = nextTheme;
+  localStorage.setItem("ip.theme", JSON.stringify(nextTheme));
+});
+
+const pending = document.getElementById("pending");
+const notice = document.getElementById("notice");
+const note = document.getElementById("resend-note");
+const state = new URLSearchParams(location.search).get("verify");
+
+if (state === "ok") {
+  notice.hidden = false;
+  notice.textContent = "Email confirmed. Your files and boards are ready.";
+} else if (state === "done") {
+  notice.hidden = false;
+  notice.textContent = "That address is already confirmed. Sign in and everything is there.";
+} else if (state === "expired") {
+  notice.hidden = false;
+  notice.textContent = "That confirmation link has expired. Sign in and we will send a fresh one.";
+} else if (state === "error") {
+  notice.hidden = false;
+  notice.textContent = "Something went wrong confirming that address. Try again in a minute.";
+}
+
+if (await me()) location.replace(next);
+
+document.getElementById("resend").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  const result = await resendVerification(document.getElementById("pending-mail").textContent);
+  note.hidden = false;
+  note.textContent = result.ok && result.sent ? "Link sent. Give it a minute to arrive." : result.error || "We could not send the message just now. Try again in a minute.";
+  button.disabled = false;
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  submit.disabled = true;
+  error.textContent = "";
+  try {
+    const data = await authenticate("login", document.getElementById("email").value, document.getElementById("password").value);
+    if (!data.verified) {
+      form.hidden = true;
+      pending.hidden = false;
+      document.getElementById("pending-mail").textContent = data.email;
+      submit.disabled = false;
+      return;
+    }
+    location.replace(next);
+  } catch (problem) {
+    error.textContent = problem.message;
+    submit.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
