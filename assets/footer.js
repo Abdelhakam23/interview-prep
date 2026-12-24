@@ -29,6 +29,26 @@ document.getElementById("site-footer").innerHTML = `
         </ul>
       </nav>
     </div>
+    <div class="foot-team">
+      <h2 class="foot-title foot-team-title">Built by</h2>
+      <ul class="foot-team-list">
+        <li>
+          <span class="foot-name">A'laa Magdy</span>
+          <span class="foot-team-links">
+            <a href="https://github.com/Aalaa-magdy" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://www.linkedin.com/in/aalaa-magdy-337a402b5/" target="_blank" rel="noopener">LinkedIn</a>
+          </span>
+        </li>
+        <li>
+          <span class="foot-name">Mahmoud Abdelhakam</span>
+          <span class="foot-team-links">
+            <a href="https://github.com/Abdelhakam23" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://www.linkedin.com/in/abdelhakam21" target="_blank" rel="noopener">LinkedIn</a>
+            <a href="https://mahmoudabdelhakam.dev/" target="_blank" rel="noopener">Portfolio</a>
+          </span>
+        </li>
+      </ul>
+    </div>
     <div class="foot-end">
       <p>© 2026 Interview Prep</p>
       <p>Interview practice notes. See the official docs for reference.</p>
