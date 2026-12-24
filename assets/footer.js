@@ -17,6 +17,7 @@ document.getElementById("site-footer").innerHTML = `
           <li><a href="/questions/#/test">Test me</a></li>
           <li><a href="/playground/">Playground</a></li>
           <li><a href="/whiteboard/">Whiteboard</a></li>
+          <li><a href="/developers/">Developers</a></li>
         </ul>
       </nav>
       <nav class="foot-sources" aria-labelledby="foot-sources-title">

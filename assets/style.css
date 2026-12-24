@@ -438,7 +438,7 @@ a.foot-name:hover{color:var(--accent);text-decoration:underline;text-underline-o
 @media (max-width:600px){
   .topbar-inner{padding:0 16px;gap:8px}
   .shell{padding:0 16px}
-  .topnav{gap:2px;margin-left:0;min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .topnav{gap:2px;margin-left:0;min-width:0;flex:0 1 auto;overflow-x:auto;overscroll-behavior-x:contain;padding-right:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .topnav::-webkit-scrollbar{height:0}
   .topnav a{padding:7px 6px;font-size:12px;white-space:nowrap}
   .topbar-tools{gap:8px}
