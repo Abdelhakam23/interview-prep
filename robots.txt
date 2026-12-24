@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+Disallow: /login/
+Disallow: /signup/
+Disallow: /reset/
+Disallow: /welcome/
+Disallow: /root/
+
+Sitemap: https://react-interview-prep.pages.dev/sitemap.xml
