@@ -115,12 +115,19 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .topics{display:flex;flex-direction:column;gap:1px}
 .topics .group{margin:18px 0 6px;padding-left:11px}
 .topics .group:first-child{margin-top:0}
-.topic{position:relative;display:flex;align-items:baseline;gap:8px;padding:6px 11px;border-radius:7px;color:var(--ink-2);font-size:13.5px;transition:background-color .18s,color .18s}
+.topic{position:relative;display:flex;align-items:baseline;gap:7px;padding:6px 10px 11px;border-radius:7px;color:var(--ink-2);font-size:13.5px;transition:background-color .18s,color .18s}
 .topic:hover{background:var(--rule-2);color:var(--ink)}
 .topic[aria-current="true"]{background:var(--rule-2);color:var(--ink);font-weight:500}
-.topic[aria-current="true"]::before{content:"";position:absolute;left:5px;top:50%;transform:translateY(-50%);width:2px;height:14px;background:var(--accent-2);border-radius:2px}
+.topic[aria-current="true"]::before{content:"";position:absolute;left:5px;top:calc(50% - 3px);transform:translateY(-50%);width:2px;height:14px;background:var(--accent-2);border-radius:2px}
 .topic-name{position:relative;padding-left:0}
-.topic-n{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.topic-n{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);white-space:nowrap}
+.topic-pct{font-family:var(--mono);font-size:10.5px;letter-spacing:-.03em;color:var(--ink-3);opacity:.7;min-width:2.7em;text-align:right;white-space:nowrap}
+.topic[data-cat="all"] .topic-pct,.topic:hover .topic-pct{opacity:1}
+.topic-bar{position:absolute;left:11px;right:11px;bottom:4px;height:2px;border-radius:2px;background:var(--rule-2);overflow:hidden}
+.topic-bar[hidden]{display:none}
+.topic-bar i{display:block;height:100%;border-radius:2px;background:var(--accent-2);transition:width .35s ease}
+.topic[aria-current="true"] .topic-bar i{background:var(--accent)}
+.topic-bar i[style^="width:100"]{background:var(--accent)}
 .rail[data-view="guide"] .progress{display:none}
 .topic.section{margin-top:12px;color:var(--ink);font-weight:500}
 .topic.sub{padding-left:26px;font-size:12.5px;color:var(--ink-3)}

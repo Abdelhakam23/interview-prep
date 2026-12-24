@@ -503,10 +503,20 @@ function topicProgress() {
   return `${done} of ${list.length} studied`;
 }
 
-function topicCount(cat) {
+function topicStat(cat) {
   const list = state.questions.filter((q) => cat === "all" || q.cat === cat);
   const done = list.filter((q) => state.studied.has(q.n)).length;
-  return `${done}/${list.length}`;
+  return { done, total: list.length, pct: list.length ? Math.round((done / list.length) * 100) : 0 };
+}
+
+function topicCount(cat) {
+  const s = topicStat(cat);
+  return `${s.done}/${s.total}`;
+}
+
+function topicRow(cat, name, href, current) {
+  const { done, total, pct } = topicStat(cat);
+  return `<a class="topic" href="${href}" data-cat="${cat}" aria-current="${current}" aria-label="${esc(name)}: ${done} of ${total} studied, ${pct}%"><span class="topic-name">${esc(name)}</span><span class="topic-n">${done}/${total}</span><span class="topic-pct">${pct}%</span><span class="topic-bar"${pct ? "" : " hidden"} aria-hidden="true"><i style="width:${pct}%"></i></span></a>`;
 }
 
 function codingDoneCount() {
@@ -769,11 +779,8 @@ function renderRail() {
   $("#done-bar").style.width = total ? (done / total) * 100 + "%" : "0%";
 
   const topics = [
-    `<a class="topic" href="#/" data-cat="all" aria-current="${state.cat === "all" && state.view === "questions"}"><span class="topic-name">All questions</span><span class="topic-n">${topicCount("all")}</span></a>`,
-    ...state.categories.map(
-      (c) =>
-        `<a class="topic" href="#/c/${c.id}" data-cat="${c.id}" aria-current="${state.cat === c.id}"><span class="topic-name">${esc(c.name)}</span><span class="topic-n">${topicCount(c.id)}</span></a>`
-    ),
+    topicRow("all", "All questions", "#/", state.cat === "all" && state.view === "questions"),
+    ...state.categories.map((c) => topicRow(c.id, c.name, "#/c/" + c.id, state.cat === c.id)),
   ];
   const extra = `<p class="group label">Practice</p>
     <a class="topic" href="#/coding" aria-current="${state.view === "coding"}"><span class="topic-name">Coding tasks</span><span class="topic-n">${codingDoneCount()}/${state.coding.length}</span></a>
@@ -862,8 +869,8 @@ function renderPicker() {
   const value = state.view === "coding" ? "coding" : state.view === "guide" ? "guide" : state.view === "test" ? "test" : state.cat === "all" ? "all" : "c/" + state.cat;
   sel.innerHTML =
     `<optgroup label="Topics">` +
-    `<option value="all">All questions (${topicCount("all")})</option>` +
-    state.categories.map((c) => `<option value="c/${c.id}">${esc(c.name)} (${topicCount(c.id)})</option>`).join("") +
+    `<option value="all">All questions (${topicCount("all")}, ${topicStat("all").pct}%)</option>` +
+    state.categories.map((c) => `<option value="c/${c.id}">${esc(c.name)} (${topicCount(c.id)}, ${topicStat(c.id).pct}%)</option>`).join("") +
     `</optgroup><optgroup label="Practice">` +
     `<option value="coding">Coding tasks (${state.coding.length})</option>` +
     `<option value="guide">Redux, Query, Zustand guide</option>` +
