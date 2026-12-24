@@ -11,7 +11,7 @@
 <meta property="og:site_name" content="Interview Prep" />
 <meta property="og:url" content="https://react-interview-prep.pages.dev/blog/debounce/" />
 <meta property="og:title" content="Debounce, from the problem to the event loop" />
-<meta property="og:description" content="Why a search box waits until you stop typing, how the debounce function is built in TypeScript, and the closure and event loop behind it. Based on A'laa Magdy's walkthrough." />
+<meta property="og:description" content="Why a search box waits until you stop typing, how the debounce function is built in TypeScript, and the closure and event loop behind it." />
 <meta property="og:image" content="https://react-interview-prep.pages.dev/assets/og.png" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
@@ -19,14 +19,14 @@
 <meta property="og:image:alt" content="Debounce, from the problem to the event loop — an Interview Prep post" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Debounce, from the problem to the event loop" />
-<meta name="twitter:description" content="Why a search box waits until you stop typing, how the debounce function is built in TypeScript, and the closure and event loop behind it. Based on A'laa Magdy's walkthrough." />
+<meta name="twitter:description" content="Why a search box waits until you stop typing, how the debounce function is built in TypeScript, and the closure and event loop behind it." />
 <meta name="twitter:image" content="https://react-interview-prep.pages.dev/assets/og.png" />
 <meta name="twitter:image:alt" content="Debounce, from the problem to the event loop — an Interview Prep post" />
 <meta name="color-scheme" content="dark light" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="/assets/style.css" />
 <link rel="stylesheet" href="/assets/landing.css" />
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Debounce, from the problem to the event loop","description":"Why a search box waits until you stop typing, how the debounce function is built in TypeScript, and the closure and event loop behind it.","image":["https://react-interview-prep.pages.dev/assets/og.png"],"datePublished":"2026-12-24","dateModified":"2026-12-24","author":{"@type":"Person","name":"A'laa Magdy","sameAs":["https://github.com/Aalaa-magdy"]},"publisher":{"@type":"Organization","name":"Interview Prep","logo":{"@type":"ImageObject","url":"https://react-interview-prep.pages.dev/assets/og.png","width":1200,"height":630}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://react-interview-prep.pages.dev/blog/debounce/"},"inLanguage":"en"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Debounce, from the problem to the event loop","description":"Why a search box waits until you stop typing, how the debounce function is built in TypeScript, and the closure and event loop behind it.","image":["https://react-interview-prep.pages.dev/assets/og.png"],"datePublished":"2026-12-24","dateModified":"2026-12-24","author":{"@type":"Organization","name":"Interview Prep"},"publisher":{"@type":"Organization","name":"Interview Prep","logo":{"@type":"ImageObject","url":"https://react-interview-prep.pages.dev/assets/og.png","width":1200,"height":630}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://react-interview-prep.pages.dev/blog/debounce/"},"inLanguage":"en"}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -66,7 +66,7 @@
       <h1 class="post-title">Debounce, from the problem to the event loop</h1>
       <p class="post-standfirst">Why a search box waits until you stop typing, how the function that makes it wait is built in TypeScript, and the two pieces of JavaScript underneath it: closures and the event loop.</p>
       <div class="post-meta">
-        <span>Based on A'laa Magdy's walkthrough</span>
+        <span>Written version of the video</span>
         <span>24 December 2026</span>
         <span>9 min read</span>
       </div>
@@ -84,9 +84,9 @@
 
       <p>The same thing happens with a button. Click <em>Add to cart</em> four times in a second because the page felt slow. Did you mean to add it four times, or once? The server cannot tell, so it adds four.</p>
 
-      <p>The fix is one request, the one that matches the final state, and it is worth being clear about why: it saves the server work and it saves the user time. In the video A'laa puts it as an optimisation problem, and that is exactly what it is.</p>
+      <p>The fix is one request, the one that matches the final state, and it is worth being clear about why: it saves the server work and it saves the user time. The video puts it as an optimisation problem, and that is exactly what it is.</p>
 
-      <p>Her framing of the idea is the one to keep in your head, because it is more general than a search box:</p>
+      <p>The framing in the video is the one to keep in your head, because it is more general than a search box:</p>
 
       <div class="post-note">
         <b>The action does not matter.</b> Search, click, anything. What I want is the last execution, after a delay.
@@ -120,7 +120,7 @@ input.addEventListener("input", (event) =&gt; {
 
       <h2>Typing it in TypeScript</h2>
 
-      <p>The interesting part of her version is the typing, so it is worth going through it in the order she does.</p>
+      <p>The interesting part is the typing, so it is worth going through it in the order the video does.</p>
 
       <p>The function we receive can have any parameters and any return value. We do not care what it does; we care that it is callable. That is what a generic function type is for:</p>
 
@@ -172,11 +172,11 @@ function debounce(fn: AnyFunction, delay: number): AnyFunction {
 
       <h3>Why the guard</h3>
 
-      <p>That <code>if (timerId)</code> is not decoration. It is the fix for the error she hit live.</p>
+      <p>That <code>if (timerId)</code> is not decoration. It is the fix for the error the video runs into live.</p>
 
-      <h2>The error she hit: used before being assigned</h2>
+      <h2>The error you hit: used before being assigned</h2>
 
-      <p>Her first version looked like this, and it is the version most people write:</p>
+      <p>The first version looked like this, and it is the version most people write:</p>
 
       <div class="post-code">
         <div class="post-code-bar"><span>broken</span><span>typescript</span></div>
@@ -194,13 +194,13 @@ function debounce(fn: AnyFunction, delay: number): AnyFunction {
 
       <p>The guard fixes the compile error and the runtime bug at once: clear only if there is something to clear, then store what you just scheduled.</p>
 
-      <p>In her live test the difference was visible in the console. With the broken version, all four calls printed. With the id stored, only the last one did.</p>
+      <p>In the live test the difference was visible in the console. With the broken version, all four calls printed. With the id stored, only the last one did.</p>
 
       <h2>Why the variable survives: closure</h2>
 
       <p>This is the part that makes debounce look like magic if you have never seen it: <code>debounced</code> remembers <code>timerId</code> between calls, even though the outer function has finished running.</p>
 
-      <p>Her example is a counter:</p>
+      <p>The example in the video is a counter:</p>
 
       <div class="post-code">
         <div class="post-code-bar"><span>closure.js</span><span>javascript</span></div>
@@ -219,7 +219,7 @@ next(); // 2
 next(); // 3</code></pre>
       </div>
 
-      <p><code>count</code> is not global and it is not passed in. The inner function keeps a reference to the scope it was created in, so every call reads and writes the same <code>count</code>. A closure is the function plus the variables it remembers from where it was born, her "backpack".</p>
+      <p><code>count</code> is not global and it is not passed in. The inner function keeps a reference to the scope it was created in, so every call reads and writes the same <code>count</code>. A closure is the function plus the variables it remembers from where it was born, the "backpack" the video uses for it.</p>
 
       <p>That is the whole explanation for <code>timerId</code> too: it lives in the debounce call's scope, and every call of the returned function reaches back into that same scope.</p>
 
@@ -246,7 +246,7 @@ console.log("D");
 
       <p><code>A</code> and <code>D</code> are synchronous, so they run first. <code>C</code> is a microtask and goes before <code>B</code>, even though the timeout was scheduled with zero delay. That ordering is the reason a debounced callback never runs in the middle of the handler that scheduled it: it is always the next turn.</p>
 
-      <h2>The test, exactly as she ran it</h2>
+      <h2>The test, step by step</h2>
 
       <div class="post-code">
         <div class="post-code-bar"><span>test.ts</span><span>typescript</span></div>
@@ -329,14 +329,14 @@ useEffect(() =&gt; () =&gt; run.cancel(), [run]);</code></pre>
       <div class="post-video-frame">
         <iframe
           src="https://www.youtube-nocookie.com/embed/HwrD3uznN58?rel=0&amp;playsinline=1"
-          title="Deep Dive: Debounce, Closure and Event loop Explanation — A'laa Magdy"
+          title="Debounce, closures and the event loop — the video for this post"
           loading="lazy"
           referrerpolicy="strict-origin-when-cross-origin"
           allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowfullscreen></iframe>
       </div>
       <div class="post-video-cap">
-        <b>A'laa's walkthrough of this topic</b>
+        <b>The video for this topic</b>
         <a href="https://www.youtube.com/watch?v=HwrD3uznN58" target="_blank" rel="noopener">Watch on YouTube ↗</a>
       </div>
     </section>
