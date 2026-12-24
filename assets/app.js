@@ -1207,6 +1207,9 @@ async function load(path) {
 }
 
 async function init() {
+  // The pre-rendered questions page ships a static copy for crawlers and for
+  // readers without JS; the app replaces it here.
+  document.getElementById("static-coding")?.remove();
   const saved = store.get("ip.theme", null);
   const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
   document.documentElement.dataset.theme = saved || (prefersLight ? "light" : "dark");

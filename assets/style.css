@@ -675,3 +675,12 @@ a.foot-name:hover{color:var(--accent);text-decoration:underline;text-underline-o
 
 /* MOBILE-CODE */
 @media(max-width:640px){.code pre{padding:13px 12px 15px}.code code{font-size:11.5px;line-height:1.85}}
+
+/* Static pre-render (questions page). The extra rows and the coding section
+   exist for crawlers and for readers without JS; JS hides the duplicates
+   immediately and re-renders the app on top. */
+html.js [data-static-extra]{display:none}
+.static-coding{max-width:1180px;margin:0 auto;padding:10px 28px 90px}
+.static-coding h2{font-family:var(--display);font-size:32px;letter-spacing:-.3px;margin:0 0 6px}
+.static-lede{color:var(--ink-3);font-size:14px;margin:0 0 20px;max-width:60ch}
+.static-coding .list{border-top:1px solid var(--rule)}
