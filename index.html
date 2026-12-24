@@ -63,7 +63,8 @@
     <h1 class="lp-title">Everything they might ask,<br /> answered in plain words.</h1>
     <p class="lp-lede">153 questions with an answer under each one, 40 coding tasks from easy to hard, and a guide to where each kind of state belongs. Plus a playground and a whiteboard that keep what you make, and a blog that goes with our videos.</p>
     <div class="lp-actions">
-      <a class="lp-btn" href="/questions/">Open the questions</a>
+      <a class="lp-btn lp-btn-continue" id="lp-continue" href="/questions/" hidden>Continue where you left off <span class="lp-continue-n" id="lp-continue-n"></span></a>
+      <a class="lp-btn" id="lp-open" href="/questions/">Open the questions</a>
       <a class="lp-btn lp-btn-quiet" href="/questions/#/coding">See the coding tasks</a>
     </div>
     <p class="lp-note">Studying is free. No account is needed until you want to keep something.</p>
@@ -250,5 +251,38 @@ document.getElementById("theme").addEventListener("click", () => {
   localStorage.setItem("ip.theme", JSON.stringify(nextTheme));
 });
 </script>
+<script>
+// Continue where you left off: the first question not yet marked studied.
+(() => {
+  const TOTAL = 153;
+  let studied = [];
+  try {
+    studied = JSON.parse(localStorage.getItem("ip.studied") || "[]");
+  } catch (problem) {
+    return;
+  }
+  if (!Array.isArray(studied) || !studied.length) return;
+  const done = new Set(studied.map(Number));
+  let next = 1;
+  while (next <= TOTAL && done.has(next)) next += 1;
+  const finished = next > TOTAL;
+  const button = document.getElementById("lp-continue");
+  const number = document.getElementById("lp-continue-n");
+  const open = document.getElementById("lp-open");
+  if (!button) return;
+  button.href = "/questions/#/q" + (finished ? 1 : next);
+  button.hidden = false;
+  button.setAttribute(
+    "aria-label",
+    finished
+      ? "Review from the start, all " + TOTAL + " questions studied"
+      : "Continue where you left off: question " + next + ", " + done.size + " of " + TOTAL + " studied"
+  );
+  if (number) number.textContent = finished ? "all " + TOTAL : "Q" + next;
+  if (finished) button.firstChild.textContent = "Review from the start ";
+  if (open) open.classList.add("lp-btn-quiet");
+})();
+</script>
+
 </body>
 </html>
