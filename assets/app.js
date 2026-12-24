@@ -87,6 +87,31 @@ const plain = (blocks) =>
 
 const DIFF = { e: "Easy", m: "Medium", h: "Hard" };
 
+// Same slug rule as the Pages Function and scripts/sitemap.mjs, so the link in
+// a row points at the standalone page that actually exists.
+function pageSlug(text, maxWords = 12, maxChars = 68) {
+  const words = String(text)
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/['\u2019]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .split("-")
+    .filter(Boolean);
+  const out = [];
+  let length = 0;
+  for (const word of words) {
+    if (out.length >= maxWords) break;
+    const next = length + (out.length ? 1 : 0) + word.length;
+    if (next > maxChars) break;
+    out.push(word);
+    length = next;
+  }
+  return out.join("-");
+}
+
+const ROW_LINK_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5"/><path d="M19 5l-7.5 7.5"/><path d="M18 14v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4"/></svg>`;
+
 function toast(message) {
   const el = $("#toast");
   el.textContent = message;
@@ -386,6 +411,7 @@ function questionRow(q, query) {
         </span>
       </span>
       <span class="item-side">
+        <a class="row-link" href="/q/${q.n}-${pageSlug(q.q)}/" aria-label="Open question ${q.n} on its own page" title="Open on its own page" data-row-link>${ROW_LINK_ICON}</a>
         <button class="studied" type="button" aria-pressed="${studied}" aria-label="${studied ? "Studied" : "Mark studied"}" data-studied-btn="${q.n}">
           <span class="studied-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
           <span class="studied-label">${studied ? "Studied" : "Mark studied"}</span>
@@ -412,6 +438,7 @@ function codingRow(c, query, badge) {
         </span>
       </span>
       <span class="item-side">
+        <a class="row-link" href="/task/${c.n}-${pageSlug(c.title)}/" aria-label="Open task ${c.n} on its own page" title="Open on its own page" data-row-link>${ROW_LINK_ICON}</a>
         <button class="studied" type="button" aria-pressed="${done}" aria-label="${done ? "Done" : "Mark done"}" data-coding-done-btn="${c.n}">
           <span class="studied-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
           <span class="studied-label">${done ? "Done" : "Mark done"}</span>
@@ -1105,6 +1132,8 @@ function bind() {
       writeClipboard(location.origin + location.pathname + "#" + copyLink.dataset.copyLink);
       return;
     }
+
+    if (e.target.closest("[data-row-link]")) return;
 
     const toggle = e.target.closest("[data-toggle]");
     if (toggle) {

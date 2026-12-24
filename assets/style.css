@@ -684,3 +684,9 @@ html.js [data-static-extra]{display:none}
 .static-coding h2{font-family:var(--display);font-size:32px;letter-spacing:-.3px;margin:0 0 6px}
 .static-lede{color:var(--ink-3);font-size:14px;margin:0 0 20px;max-width:60ch}
 .static-coding .list{border-top:1px solid var(--rule)}
+
+/* Discreet link from a row to its standalone page */
+.row-link{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--ink-3);opacity:.4;transition:opacity .18s,color .18s,background-color .18s;flex:none}
+.row-link svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.row-link:hover,.row-link:focus-visible{opacity:1;color:var(--ink);background:var(--rule-2)}
+@media (max-width:640px){.row-link{display:none}}
