@@ -481,7 +481,6 @@ function toolbar(count) {
     </div>
     <span class="result-count"><b>${count}</b> ${count === 1 ? "item" : "items"}</span>
     <span class="spacer"></span>
-    <button class="ghost" type="button" data-expand="all">Expand all</button>
     <button class="ghost" type="button" data-expand="none">Collapse</button>
   </div>`;
 }
@@ -556,6 +555,7 @@ function mountList(items, render, ids) {
   rowOf = render;
   $("#list").innerHTML = "";
   appendBatch();
+  openFirst();
   watchFoot();
 }
 
@@ -595,7 +595,7 @@ function renderQuestions() {
   const title = cat ? cat.name : `${state.questions.length} questions, answered.`;
   const sub = cat
     ? CAT_DESC[cat.id] || ""
-    : "Everything a Middle React interview tends to ask, with a plain answer under each question. Open one, read it, mark it studied, move on.";
+    : "Everything a React interview tends to ask, with a plain answer under each question. Open one, read it, mark it studied, move on.";
 
   const meta = cat
     ? `<span><i></i>${list.length} questions</span><span><i></i><span id="cat-progress">${topicProgress()}</span></span>`
@@ -908,9 +908,8 @@ function openAnchor(id) {
   remember(id);
   const row = ensureRow(id);
   if (!row) return false;
-  state.open.add(id);
-  row.dataset.open = "true";
-  $(".item-head", row)?.setAttribute("aria-expanded", "true");
+  closeOthers(id);
+  setRowOpen(row, true);
   const offset = ($(".topbar")?.offsetHeight || 0) + ($(".toolbar")?.offsetHeight || 0) + 14;
   window.scrollTo({ top: Math.max(0, row.getBoundingClientRect().top + window.scrollY - offset) });
   return true;
@@ -968,18 +967,42 @@ function setCodingDone(n, value) {
   if (bar) bar.style.width = (codingDoneCount() / state.coding.length) * 100 + "%";
 }
 
+function setRowOpen(row, open) {
+  if (!row) return;
+  row.dataset.open = String(open);
+  $(".item-head", row)?.setAttribute("aria-expanded", String(open));
+}
+
+// One question open at a time: opening a row closes whichever row was open.
+function closeOthers(keepId) {
+  state.open.clear();
+  if (keepId) state.open.add(keepId);
+  $$(".item").forEach((row) => {
+    if (row.dataset.id !== keepId) setRowOpen(row, false);
+  });
+}
+
+// A list always starts with its first question open.
+function openFirst() {
+  const first = $("#list .item");
+  if (!first) return;
+  if ($('#list .item[data-open="true"]')) return;
+  closeOthers(first.dataset.id);
+  setRowOpen(first, true);
+}
+
 function toggleItem(head) {
   const id = head.dataset.toggle;
   const row = head.closest(".item");
   const open = row.dataset.open !== "true";
-  row.dataset.open = String(open);
-  head.setAttribute("aria-expanded", String(open));
-  if (open) {
-    state.open.add(id);
-    remember(id);
-  } else {
+  if (!open) {
+    setRowOpen(row, false);
     state.open.delete(id);
+    return;
   }
+  closeOthers(id);
+  setRowOpen(row, true);
+  remember(id);
 }
 
 function bind() {
@@ -1104,12 +1127,7 @@ function bind() {
 
     const expand = e.target.closest("[data-expand]");
     if (expand) {
-      const all = expand.dataset.expand === "all";
-      state.listIds.forEach((id) => (all ? state.open.add(id) : state.open.delete(id)));
-      $$(".item").forEach((row) => {
-        row.dataset.open = String(all);
-        $(".item-head", row)?.setAttribute("aria-expanded", String(all));
-      });
+      closeOthers(null);
       return;
     }
   });
