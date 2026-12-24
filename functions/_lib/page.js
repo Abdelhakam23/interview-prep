@@ -42,6 +42,29 @@ function stripTags(html) {
     .trim();
 }
 
+// Plain text from the prose blocks, skipping code and figures, so the meta
+// description reads like a sentence rather than a code dump.
+function blockText(blocks) {
+  const out = [];
+  for (const b of blocks || []) {
+    if (!b) continue;
+    if (b.type === "p") out.push(b.text);
+    else if (b.type === "qa") out.push(b.q, b.a);
+    else if (b.type === "lines") out.push(...(b.lines || []));
+    else if (b.type === "parts") {
+      for (const part of b.parts || []) {
+        if (part.label) out.push(part.label);
+        out.push(...(part.lines || []));
+        for (const row of part.rows || []) out.push(row.text);
+      }
+    } else if (b.type === "terms") out.push(...(b.rows || []).map((r) => r.text));
+    else if (b.type === "mistake") out.push("Common mistake: " + b.text);
+    else if (b.type === "example") out.push(b.text);
+    else if (b.type === "table") out.push(...(b.head || []), ...(b.rows || []).flat());
+  }
+  return out.join(" ").replace(/\s+/g, " ").trim();
+}
+
 function clip(text, max) {
   if (text.length <= max) return text;
   const cut = text.slice(0, max);
@@ -194,7 +217,8 @@ function pager(prev, next, kind) {
 
 export function questionPage({ item, prev, next, total, category }) {
   const answer = prose(item.blocks);
-  const text = stripTags(answer);
+  const raw = blockText(item.blocks);
+  const text = raw.length >= 60 ? raw : `${textOf(item).replace(/\.$/, "")}. ${raw}`.trim();
   const description = clip(text, 155);
   const path = `/q/${item.n}-${slug(textOf(item))}/`;
   const canonical = ORIGIN + path;
@@ -250,7 +274,8 @@ export function questionPage({ item, prev, next, total, category }) {
 
 export function taskPage({ item, prev, next, total, category }) {
   const answer = prose(codingBlocks(item));
-  const text = stripTags(answer);
+  const raw = blockText(codingBlocks(item));
+  const text = raw.length >= 120 ? raw : `${textOf(item).replace(/\.$/, "")}. ${raw}`.trim();
   const description = clip(text, 155);
   const path = `/task/${item.n}-${slug(textOf(item))}/`;
   const canonical = ORIGIN + path;
