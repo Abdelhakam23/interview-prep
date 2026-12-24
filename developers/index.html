@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Developers — Interview Prep</title>
+<meta name="description" content="The two developers behind Interview Prep: A'laa Magdy and Mahmoud Abdelhakam, with their work and links." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Interview Prep" />
+<meta property="og:url" content="https://react-interview-prep.pages.dev/developers/" />
+<meta property="og:title" content="Developers — Interview Prep" />
+<meta property="og:description" content="The two developers behind Interview Prep: A'laa Magdy and Mahmoud Abdelhakam, with their work and links." />
+<meta name="twitter:card" content="summary" />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="stylesheet" href="/assets/landing.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="Interview Prep, home">
+      <span class="brand-mark" aria-hidden="true">ip</span>
+      <span class="brand-name">Interview&nbsp;Prep</span>
+    </a>
+
+    <nav class="topnav" aria-label="Sections">
+      <a href="/questions/">Questions</a>
+      <a href="/questions/#/coding">Coding</a>
+      <a href="/questions/#/guide">Guide</a>
+      <a href="/questions/#/test">Test me</a>
+      <a href="/playground/">Playground</a>
+      <a href="/whiteboard/">Whiteboard</a>
+    </nav>
+
+    <div class="topbar-tools">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch theme" title="Switch theme">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="lp">
+
+  <section class="lp-hero">
+    <p class="lp-kicker">The people</p>
+    <h1 class="lp-title">Two developers,<br /> one study site.</h1>
+    <p class="lp-lede">We built Interview Prep together: the questions, the coding tasks, the guide, the playground and the whiteboard. Here is who we are.</p>
+  </section>
+
+  <section class="lp-section">
+    <h2 class="lp-h2">Developers</h2>
+    <div class="dev-grid">
+
+      <article class="dev">
+        <p class="dev-role">Mid-Level Frontend Developer</p>
+        <h3 class="dev-name">A'laa Magdy Saeed</h3>
+        <p class="dev-bio">Frontend developer working in React, Next.js and TypeScript. She studied computer science at the Faculty of Computers and Artificial Intelligence, Sadat University, from 2021 to 2025, and has been a frontend developer at LolaBeauty since August 2025. Her projects include Repair Shop, Daftar, Fitify and Stripe Simplified.</p>
+        <ul class="dev-links">
+          <li><a href="https://github.com/Aalaa-magdy" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/aalaa-magdy-337a402b5/" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a href="https://www.youtube.com/@alaa-magdy16" target="_blank" rel="noopener">YouTube</a></li>
+        </ul>
+      </article>
+
+      <article class="dev">
+        <p class="dev-role">Junior Full-Stack Developer</p>
+        <h3 class="dev-name">Mahmoud Abdelhakam</h3>
+        <p class="dev-bio">Full-stack developer working in Next.js, React, TypeScript and Node.js. He graduated in computer science from Sadat City University in 2024, spent about six months as a full-stack developer at IT-ZAIN, and founded Cartawy, a web studio that builds sites for small online sellers. His projects include Shaghallny, NODAL, Hekaya and Waraqa.</p>
+        <ul class="dev-links">
+          <li><a href="https://github.com/Abdelhakam23" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/abdelhakam21" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a href="https://mahmoudabdelhakam.dev/" target="_blank" rel="noopener">Portfolio</a></li>
+        </ul>
+      </article>
+
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot" id="site-footer"></footer>
+
+<script src="/assets/footer.js" defer></script>
+<script type="module" src="/assets/nav.js"></script>
+<script>
+const saved = localStorage.getItem("ip.theme");
+let theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+if (saved) {
+  try {
+    theme = JSON.parse(saved);
+  } catch (problem) {}
+}
+document.documentElement.dataset.theme = theme;
+
+document.getElementById("theme").addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = nextTheme;
+  localStorage.setItem("ip.theme", JSON.stringify(nextTheme));
+});
+</script>
+</body>
+</html>
