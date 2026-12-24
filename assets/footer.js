@@ -6,7 +6,7 @@ document.getElementById("site-footer").innerHTML = `
           <span class="brand-mark" aria-hidden="true">ip</span>
           Interview Prep
         </a>
-        <p>A study guide for Middle React Developer interviews.</p>
+        <p>A study guide for React and frontend interviews.</p>
       </div>
       <nav class="foot-links" aria-label="Footer sections">
         <h2 class="foot-title">Sections</h2>
@@ -18,6 +18,7 @@ document.getElementById("site-footer").innerHTML = `
           <li><a href="/playground/">Playground</a></li>
           <li><a href="/whiteboard/">Whiteboard</a></li>
           <li><a href="/developers/">Developers</a></li>
+          <li><a href="/blog/">Blog</a></li>
         </ul>
       </nav>
       <nav class="foot-sources" aria-labelledby="foot-sources-title">

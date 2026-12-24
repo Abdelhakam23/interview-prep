@@ -30,8 +30,9 @@
 
 /* stats */
 .lp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:56px 0 0;padding:0;list-style:none;border-top:1px solid var(--rule)}
-.lp-stats li{display:flex;align-items:baseline;gap:9px;padding:18px 0;border-right:1px solid var(--rule)}
-.lp-stats li:last-child{border-right:0}
+.lp-stats li{display:flex;align-items:baseline;gap:9px;padding:18px 28px;border-right:1px solid var(--rule)}
+.lp-stats li:first-child{padding-left:0}
+.lp-stats li:last-child{border-right:0;padding-right:0}
 .lp-stats b{font-family:var(--display);font-size:30px;font-weight:400;line-height:1;color:var(--accent)}
 .lp-stats span{font-size:13px;color:var(--ink-3)}
 
@@ -74,6 +75,7 @@
   .lp-window{margin-top:40px}
   .lp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .lp-stats li{border-right:0;border-bottom:1px solid var(--rule-2);padding:14px 0}
+  .lp-stats li:nth-child(even){padding-left:18px}
   .lp-stats li:nth-child(odd){border-right:1px solid var(--rule)}
   .lp-section{margin-top:72px}
   .lp-grid{grid-template-columns:1fr;gap:14px}
@@ -164,4 +166,97 @@
   .devp-links a,.devp-col,.devp-detail::before{transition:none}
   .devp:hover .devp-col{transform:none}
   .devp:hover .devp-detail::before{transform:none;opacity:0}
+}
+
+/* ---------- blog ---------- */
+.blog-hero{padding:88px 0 0;max-width:780px}
+.blog-list{margin-top:68px;border-top:1px solid var(--rule)}
+.blog-item{display:grid;grid-template-columns:118px minmax(0,1fr) 120px;gap:34px;padding:30px 0;border-bottom:1px solid var(--rule);align-items:start}
+.blog-date{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);padding-top:6px}
+.blog-item h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,2.7vw,31px);line-height:1.16;letter-spacing:-.005em}
+.blog-item h2 a{color:var(--ink);transition:color .2s ease}
+.blog-item:hover h2 a{color:var(--accent)}
+.blog-all{display:inline-flex;align-items:center;gap:9px;margin-top:20px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);transition:gap .2s ease}
+.blog-all:hover{gap:14px}
+
+.blog-dek{margin-top:10px;font-size:14.5px;line-height:1.65;color:var(--ink-2);max-width:56ch}
+.blog-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.blog-tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--rule);border-radius:999px;padding:4px 9px;background:var(--surface)}
+.blog-read{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);padding-top:8px;text-align:right}
+
+/* ---------- post ---------- */
+.post{max-width:716px}
+.post-head{padding-top:84px}
+.post-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+.post-title{font-family:var(--display);font-weight:400;font-size:clamp(36px,4.6vw,54px);line-height:1.06;letter-spacing:-.01em;margin-top:16px}
+.post-standfirst{margin-top:22px;font-size:18px;line-height:1.66;color:var(--ink-2);max-width:60ch}
+.post-meta{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:26px;padding-top:20px;border-top:1px solid var(--rule);font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.post-meta a{color:var(--accent)}
+
+.post-body{margin-top:40px;font-size:17px;line-height:1.76;color:var(--ink-2)}
+.post-body p{margin:0 0 22px}
+.post-body h2{font-family:var(--display);font-weight:400;font-size:clamp(25px,2.7vw,31px);line-height:1.2;color:var(--ink);margin:48px 0 16px;letter-spacing:-.005em}
+.post-body h2:first-child{margin-top:0}
+.post-body h3{font-family:var(--serif);font-weight:500;font-size:19px;color:var(--ink);margin:32px 0 12px}
+.post-body ul,.post-body ol{margin:0 0 22px;padding-left:20px}
+.post-body li{margin:0 0 10px}
+.post-body li::marker{color:var(--accent)}
+.post-body strong{color:var(--ink);font-weight:600}
+.post-body code{font-family:var(--mono);font-size:.85em;background:var(--rule-2);border-radius:5px;padding:2px 6px;color:var(--ink);white-space:nowrap}
+.post-body a{color:var(--accent);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.post-body a:hover{color:var(--ink)}
+
+.post-code{margin:0 0 28px;border:1px solid var(--code-rule);border-radius:12px;overflow:hidden;background:var(--code-bg)}
+.post-code-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;border-bottom:1px solid var(--code-rule);font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,var(--code-ink) 55%,transparent)}
+.post-code pre{margin:0;padding:16px 18px 18px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.72;color:var(--code-ink);tab-size:2}
+.post-code code{background:none;padding:0;font-size:inherit;color:inherit;white-space:pre}
+
+.post-note{margin:0 0 28px;padding:16px 20px;border-left:2px solid var(--accent);background:var(--bg-2);border-radius:0 10px 10px 0;font-size:15px;line-height:1.65;color:var(--ink-2)}
+.post-note b{color:var(--ink);font-weight:600}
+
+.post-rule{margin:46px 0;border:0;border-top:1px solid var(--rule)}
+
+.post-video{margin:56px 0 0;border:1px solid var(--rule);border-radius:14px;overflow:hidden;background:var(--surface);box-shadow:var(--shadow)}
+.post-video-frame{position:relative;aspect-ratio:16 / 9;background:var(--code-bg)}
+.post-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.post-video-cap{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;padding:14px 18px;border-top:1px solid var(--rule);font-size:13px;color:var(--ink-3)}
+.post-video-cap b{font-family:var(--serif);font-weight:500;font-size:15px;color:var(--ink)}
+.post-next{margin-top:56px;padding-top:28px;border-top:1px solid var(--rule)}
+.post-next p{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+
+@media (max-width:760px){
+  .blog-hero{padding-top:52px}
+  .blog-list{margin-top:44px}
+  .blog-item{grid-template-columns:1fr;gap:10px;padding:24px 0}
+  .blog-date{padding-top:0}
+  .blog-read{text-align:left;padding-top:0}
+  .post-head{padding-top:52px}
+  .post-body{font-size:16px;margin-top:30px}
+  .post-standfirst{font-size:16.5px}
+  .post-code pre{font-size:11.5px}
+  .post-video-cap{font-size:12px}
+}
+
+/* ---------- landing: about + faq ---------- */
+.lp-about{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:64px;margin-top:104px;align-items:start}
+.lp-about .lp-h2{margin-top:0}
+.lp-about-text{margin-top:16px;max-width:46ch;font-size:15.5px;line-height:1.7;color:var(--ink-2)}
+.lp-about .lp-btn{margin-top:24px}
+.about-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.about-list li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;padding:20px 0;border-bottom:1px solid var(--rule);align-items:center}
+.about-seal{width:46px;height:46px;border-radius:13px;border:1px solid var(--rule);background:var(--surface);display:grid;place-items:center;font-family:var(--display);font-size:18px;line-height:1;color:var(--accent);box-shadow:var(--shadow)}
+.about-name{font-family:var(--serif);font-size:17px;color:var(--ink);line-height:1.3}
+.about-role{font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3);margin-top:5px}
+
+.faq{margin-top:30px;border-top:1px solid var(--rule);max-width:880px}
+.faq details{border-bottom:1px solid var(--rule)}
+.faq summary{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding:19px 0;cursor:pointer;list-style:none;font-family:var(--serif);font-size:17.5px;line-height:1.4;color:var(--ink);transition:color .2s ease}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:hover{color:var(--accent)}
+.faq summary::after{content:"+";font-family:var(--mono);font-size:14px;color:var(--accent);flex:none}
+.faq details[open] summary::after{content:"\2212"}
+.faq .faq-a{padding:0 0 20px;max-width:72ch;font-size:14.5px;line-height:1.68;color:var(--ink-2)}
+
+@media (max-width:900px){
+  .lp-about{grid-template-columns:1fr;gap:32px;margin-top:72px}
 }

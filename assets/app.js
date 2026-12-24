@@ -602,7 +602,7 @@ function renderQuestions() {
     : `<span><i></i>${state.questions.length} theory questions</span><span><i></i>${state.coding.length} coding tasks</span><span><i></i>1 guide</span>`;
 
   $("#main").innerHTML =
-    head({ eyebrow: cat ? "Topic" : "Middle React Developer", title, sub, meta, aside: cat ? "" : jumpIn() }) +
+    head({ eyebrow: cat ? "Topic" : "React &amp; frontend", title, sub, meta, aside: cat ? "" : jumpIn() }) +
     resumeBar() +
     toolbar(list.length) +
     (list.length ? `<div class="list" id="list"></div>` + listFoot() : `<div class="empty"><p>No question matches that yet.</p></div>`);
