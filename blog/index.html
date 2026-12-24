@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Blog — Interview Prep</title>
+<meta name="description" content="Written versions of the videos: each topic explained properly in text, with the code you can copy, and the video at the bottom." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Interview Prep" />
+<meta property="og:url" content="https://react-interview-prep.pages.dev/blog/" />
+<meta property="og:title" content="Blog — Interview Prep" />
+<meta property="og:description" content="Written versions of the videos: each topic explained properly in text, with the code you can copy, and the video at the bottom." />
+<meta name="twitter:card" content="summary" />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="stylesheet" href="/assets/landing.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="Interview Prep, home">
+      <span class="brand-mark" aria-hidden="true">ip</span>
+      <span class="brand-name">Interview&nbsp;Prep</span>
+    </a>
+
+    <nav class="topnav" aria-label="Sections">
+      <a href="/questions/">Questions</a>
+      <a href="/questions/#/coding">Coding</a>
+      <a href="/questions/#/guide">Guide</a>
+      <a href="/questions/#/test">Test me</a>
+      <a href="/playground/">Playground</a>
+      <a href="/whiteboard/">Whiteboard</a>
+      <a class="nav-dev" href="/developers/">Developers</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+    </nav>
+
+    <div class="topbar-tools">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch theme" title="Switch theme">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="lp">
+
+  <section class="blog-hero">
+    <p class="lp-kicker">The blog</p>
+    <h1 class="lp-title">Notes that go<br /> with the videos.</h1>
+    <p class="lp-lede">Every video gets a written version: the same idea, explained properly, with the code you can copy. The video sits at the bottom of each post, so you can read it, then watch it, then read it again.</p>
+  </section>
+
+  <div class="blog-list">
+
+    <article class="blog-item">
+      <p class="blog-date">24 Dec 2026</p>
+      <div>
+        <h2><a href="/blog/debounce/">Debounce, from the problem to the event loop</a></h2>
+        <p class="blog-dek">Why a search box waits until you stop typing, how the debounce function is built in TypeScript, and the two pieces of JavaScript underneath it: closures and the event loop.</p>
+        <div class="blog-tags">
+          <span class="blog-tag">JavaScript</span>
+          <span class="blog-tag">Closures</span>
+          <span class="blog-tag">Event loop</span>
+        </div>
+      </div>
+      <p class="blog-read">9 min</p>
+    </article>
+
+  </div>
+
+</main>
+
+<footer class="foot" id="site-footer"></footer>
+
+<script src="/assets/footer.js" defer></script>
+<script type="module" src="/assets/nav.js"></script>
+<script>
+const saved = localStorage.getItem("ip.theme");
+let theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+if (saved) {
+  try {
+    theme = JSON.parse(saved);
+  } catch (problem) {}
+}
+document.documentElement.dataset.theme = theme;
+
+document.getElementById("theme").addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = nextTheme;
+  localStorage.setItem("ip.theme", JSON.stringify(nextTheme));
+});
+</script>
+</body>
+</html>
