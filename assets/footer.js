@@ -33,14 +33,14 @@ document.getElementById("site-footer").innerHTML = `
       <h2 class="foot-title foot-team-title">Built by</h2>
       <ul class="foot-team-list">
         <li>
-          <span class="foot-name">A'laa Magdy</span>
+          <a class="foot-name" href="/developers/">A'laa Magdy</a>
           <span class="foot-team-links">
             <a href="https://github.com/Aalaa-magdy" target="_blank" rel="noopener">GitHub</a>
             <a href="https://www.linkedin.com/in/aalaa-magdy-337a402b5/" target="_blank" rel="noopener">LinkedIn</a>
           </span>
         </li>
         <li>
-          <span class="foot-name">Mahmoud Abdelhakam</span>
+          <a class="foot-name" href="/developers/">Mahmoud Abdelhakam</a>
           <span class="foot-team-links">
             <a href="https://github.com/Abdelhakam23" target="_blank" rel="noopener">GitHub</a>
             <a href="https://www.linkedin.com/in/abdelhakam21" target="_blank" rel="noopener">LinkedIn</a>
