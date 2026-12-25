@@ -110,10 +110,10 @@ if (tools && email) {
 
   const body = document.createElement("p");
   body.textContent =
-    "This deletes your account, every playground file and board saved to it, and the studied marks kept with the account. It cannot be undone, and this email will not be able to sign in again.";
+    "This deletes your account and every playground file and board saved to it. It cannot be undone, and this email will not be able to sign in again.";
 
   const note = document.createElement("p");
-  note.textContent = "The studied marks saved in this browser are cleared too.";
+  note.textContent = "The studied marks saved in this browser are cleared as well.";
 
   const row = document.createElement("div");
   row.className = "acct-delete-row";
