@@ -276,3 +276,6 @@
 .nofx .v2-tile h3,.nofx .v2-tile p,.nofx .v2-tile .v2-mini,.nofx .v2-tile .v2-dots,.nofx .v2-tile .v2-go{opacity:1!important;transform:none!important}
 .nofx .v2-sec{border-top-color:var(--rule)!important}
 .nofx .v2-rise{opacity:1!important;transform:none!important;filter:none!important}
+
+/* continue button badge: the landing page no longer loads landing.css */
+.v2-btn #lp-continue-n{margin-left:10px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.20);color:#fff;font-family:var(--mono);font-size:11px;letter-spacing:.04em;line-height:1.7}
