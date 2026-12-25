@@ -1,35 +1,27 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
+<script src="/assets/theme.js"></script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="google-site-verification" content="lzr2t41Kl0R0h8yvtbONTjnW1YPTQqwMkDXRCfxpYAo" />
 <title>Interview Prep — 153 questions, 40 coding tasks, one guide</title>
 <meta name="description" content="A study guide for React and frontend interviews: 153 questions with plain answers, 40 coding tasks, a guide to Redux, TanStack Query and Zustand, a playground and a whiteboard." />
 <link rel="canonical" href="https://react-interview-prep.pages.dev/" />
-<meta property="og:type" content="website" />
-<meta property="og:site_name" content="Interview Prep" />
-<meta property="og:url" content="https://react-interview-prep.pages.dev/" />
-<meta property="og:title" content="Interview Prep — 153 questions, 40 coding tasks, one guide" />
-<meta property="og:description" content="A study guide for React and frontend interviews: 153 questions with plain answers, 40 coding tasks, a guide to Redux, TanStack Query and Zustand, a playground and a whiteboard." />
-<meta property="og:image" content="https://react-interview-prep.pages.dev/assets/og.png" />
-<meta property="og:image:type" content="image/png" />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Interview Prep: the ip mark and the site name" />
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Interview Prep — 153 questions, 40 coding tasks, one guide" />
-<meta name="twitter:description" content="A study guide for React and frontend interviews: 153 questions with plain answers, 40 coding tasks, a guide to Redux, TanStack Query and Zustand, a playground and a whiteboard." />
-<meta name="twitter:image" content="https://react-interview-prep.pages.dev/assets/og.png" />
-<meta name="twitter:image:alt" content="Interview Prep: the ip mark and the site name" />
-<meta name="color-scheme" content="dark light" />
+<meta name="color-scheme" content="dark" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
 <script>if(location.hash.indexOf("#/")===0)location.replace("/questions/"+location.hash);</script>
+<script>document.documentElement.classList.add("motion");setTimeout(function(){if(!document.documentElement.dataset.fx)document.documentElement.classList.add("nofx")},4000);</script>
 <link rel="stylesheet" href="/assets/style.css" />
-<link rel="stylesheet" href="/assets/landing.css" />
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://react-interview-prep.pages.dev/#organization","name":"Interview Prep","url":"https://react-interview-prep.pages.dev/","logo":{"@type":"ImageObject","url":"https://react-interview-prep.pages.dev/assets/og.png","width":1200,"height":630},"description":"A study site for React and frontend interviews.","founder":[{"@type":"Person","name":"A'laa Magdy","sameAs":["https://github.com/Aalaa-magdy","https://www.linkedin.com/in/aalaa-magdy-337a402b5/","https://www.youtube.com/@alaa-magdy16"]},{"@type":"Person","name":"Mahmoud Abdelhakam","url":"https://mahmoudabdelhakam.dev/","sameAs":["https://github.com/Abdelhakam23","https://www.linkedin.com/in/abdelhakam21"]}]},{"@type":"WebSite","@id":"https://react-interview-prep.pages.dev/#website","name":"Interview Prep","url":"https://react-interview-prep.pages.dev/","inLanguage":"en","publisher":{"@id":"https://react-interview-prep.pages.dev/#organization"},"description":"153 React and frontend interview questions with plain answers, 40 coding tasks, a state management guide, a playground and a whiteboard."}]}</script>
+<link rel="stylesheet" href="/assets/rose.css" />
+<link rel="stylesheet" href="/assets/v2.css" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts5/ibm-plex-sans-400-latin.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts5/ibm-plex-sans-600-latin.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts2/geist-mono-500-normal.woff2" />
+<link rel="stylesheet" href="/assets/motion.css" />
 </head>
 <body>
+<div class="v2-ambient" aria-hidden="true"><span class="a-depth"></span><span class="a-grid"></span><span class="a-glow"></span></div>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="topbar">
@@ -38,7 +30,6 @@
       <span class="brand-mark" aria-hidden="true">ip</span>
       <span class="brand-name">Interview&nbsp;Prep</span>
     </a>
-
     <nav class="topnav" aria-label="Sections">
       <a href="/questions/">Questions</a>
       <a href="/questions/#/coding">Coding</a>
@@ -46,10 +37,8 @@
       <a href="/questions/#/test">Test me</a>
       <a href="/playground/">Playground</a>
       <a href="/whiteboard/">Whiteboard</a>
-      <a class="nav-dev" href="/developers/">Developers</a>
       <a href="/blog/">Blog</a>
     </nav>
-
     <div class="topbar-tools">
       <button class="icon-btn" id="theme" type="button" aria-label="Switch theme" title="Switch theme">
         <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
@@ -59,41 +48,39 @@
   </div>
 </header>
 
-<main id="main" class="lp">
+<main id="main" class="v2">
 
-  <section class="lp-hero">
-    <p class="lp-kicker">React &amp; frontend interviews</p>
-    <h1 class="lp-title">Everything they might ask,<br /> answered in plain words.</h1>
-    <p class="lp-lede">153 questions with an answer under each one, 40 coding tasks from easy to hard, and a guide to where each kind of state belongs. Plus a playground and a whiteboard that keep what you make, and a blog that goes with our videos.</p>
-    <div class="lp-actions">
-      <a class="lp-btn lp-btn-continue" id="lp-continue" href="/questions/" hidden>Continue where you left off <span class="lp-continue-n" id="lp-continue-n"></span></a>
-      <a class="lp-btn" id="lp-open" href="/questions/">Open the questions</a>
-      <a class="lp-btn lp-btn-quiet" href="/questions/#/coding">See the coding tasks</a>
-    </div>
-    <p class="lp-note">Studying is free. No account is needed until you want to keep something.</p>
-
-    <div class="lp-window" aria-hidden="true">
-      <div class="lp-window-bar"><span></span><span></span><span></span><b>interview prep — questions</b></div>
-      <div class="lp-window-body">
-        <p class="lp-meter"><span>Studied</span><b>0/153</b></p>
-        <div class="lp-q">
-          <span class="lp-q-n">01</span>
-          <div>
-            <p class="lp-q-t">Walk me through what happens when the browser runs a piece of JavaScript: engine, call stack, event loop, queues.</p>
-            <p class="lp-q-tag"><i></i>Medium</p>
-          </div>
+  <section class="v2-hero">
+    <div class="v2-hero-in">
+      <div>
+        <p class="v2-kicker">React &amp; frontend interviews</p>
+        <h1 class="v2-title">Everything they might ask, answered in <span>plain words</span>.</h1>
+        <p class="v2-lede">153 questions with an answer under each one, 40 coding tasks from easy to hard, and a guide to where each kind of state belongs. Plus a playground and a whiteboard that keep what you make.</p>
+        <div class="v2-actions">
+          <a class="v2-btn" id="lp-continue" href="/questions/" hidden>Continue where you left off <span id="lp-continue-n"></span></a>
+          <a class="v2-btn" id="lp-open" href="/questions/">Open the questions</a>
+          <a class="v2-btn v2-btn-quiet" href="/questions/#/coding">See the coding tasks</a>
         </div>
-        <div class="lp-q">
-          <span class="lp-q-n">02</span>
-          <div>
-            <p class="lp-q-t">What is the difference between var, let and const, and what does the temporal dead zone mean?</p>
-            <p class="lp-q-tag"><i class="easy"></i>Easy</p>
-          </div>
+        <p class="v2-note">Studying is free. No account is needed until you want to keep something.</p>
+      </div>
+
+      <div class="v2-stack" aria-hidden="true">
+        <span class="v2-ghost-num">153</span>
+        <div class="v2-panel v2-panel-a">
+          <p class="v2-meter"><span>Studied</span><b>12/153</b></p>
+          <div class="v2-bar"><i></i></div>
+          <div class="v2-row"><span class="v2-row-n">01</span><span class="v2-row-t">What happens when the browser runs JavaScript</span><span class="v2-row-d">medium</span></div>
+          <div class="v2-row"><span class="v2-row-n">02</span><span class="v2-row-t">var, let, const and the temporal dead zone</span><span class="v2-row-d">easy</span></div>
+        </div>
+        <div class="v2-panel v2-panel-b">
+          <p class="v2-meter"><span>Question 03</span><b>hard</b></p>
+          <p class="v2-qtext">Why does React need keys in a list, and what goes wrong when the key is the array index?</p>
+          <p class="v2-tag"><i></i>React</p>
         </div>
       </div>
     </div>
 
-    <ul class="lp-stats">
+    <ul class="v2-stats">
       <li><b>153</b><span>questions</span></li>
       <li><b>13</b><span>topics</span></li>
       <li><b>40</b><span>coding tasks</span></li>
@@ -101,147 +88,148 @@
     </ul>
   </section>
 
-  <section class="lp-section">
-    <h2 class="lp-h2">What is inside</h2>
-    <div class="lp-grid">
-      <a class="lp-card" href="/questions/">
-        <h3>Question bank</h3>
-        <p>153 questions across 13 topics, from JavaScript and TypeScript to behavioural and scenarios. Each one has a plain answer, a difficulty, and the code questions it belongs with.</p>
-        <span class="lp-go">Read the questions</span>
-      </a>
-      <a class="lp-card" href="/questions/#/coding">
-        <h3>Coding tasks</h3>
-        <p>40 tasks from easy to hard, each with a worked solution and the follow-ups an interviewer asks next.</p>
-        <span class="lp-go">Practise the tasks</span>
-      </a>
-      <a class="lp-card" href="/questions/#/guide">
-        <h3>The guide</h3>
-        <p>Redux, TanStack Query and Zustand: where each kind of state belongs, and the line to say when the question comes up.</p>
-        <span class="lp-go">Open the guide</span>
-      </a>
-      <a class="lp-card" href="/questions/#/test">
-        <h3>Test me</h3>
-        <p>One question at a time with the answer hidden until you ask for it, so you find out what you actually know.</p>
-        <span class="lp-go">Start a test</span>
-      </a>
-      <a class="lp-card" href="/playground/">
-        <h3>Playground</h3>
-        <p>A small editor that runs your file in the page. Keep the files you want on your account and open them on any device.</p>
-        <span class="lp-go">Open the playground</span>
-      </a>
-      <a class="lp-card" href="/whiteboard/">
-        <h3>Whiteboard</h3>
-        <p>A full drawing board for system design questions, with the shapes and arrows you would use on a real one.</p>
-        <span class="lp-go">Open the whiteboard</span>
-      </a>
+  <section class="v2-sec">
+    <div class="v2-rail"><span class="v2-rail-num">01</span><span class="v2-rail-label">The library</span><p class="v2-rail-meta"><span>153 questions</span><span>40 coding tasks</span><span>13 topics</span></p></div>
+    <div class="v2-body">
+      <h2 class="v2-h2">What is inside</h2>
+      <p class="v2-sub">Six ways into the same material. Every question has an answer, every coding task has a worked solution, and the counter follows you across all of it.</p>
+      <div class="v2-bento">
+        <a class="v2-tile v2-t-a" href="/questions/">
+          <h3>Question bank</h3>
+          <p>153 questions across 13 topics, from JavaScript and TypeScript to behavioural and scenarios. Each one has a plain answer, a difficulty, and the code questions it belongs with.</p>
+          <div class="v2-mini">
+            <div><b>01</b><span>What happens when the browser runs JavaScript</span><em>medium</em></div>
+            <div><b>02</b><span>var, let, const and the temporal dead zone</span><em>easy</em></div>
+            <div><b>03</b><span>Why React needs keys in a list</span><em>hard</em></div>
+            <div><b>04</b><span>Explain a closure, and where you have used one</span><em>medium</em></div>
+          </div>
+          <span class="v2-go">Read the questions</span>
+        </a>
+        <a class="v2-tile v2-t-b" href="/questions/#/coding">
+          <h3>Coding tasks</h3>
+          <p>40 tasks from easy to hard, each with a worked solution and the follow-ups an interviewer asks next.</p>
+          <div class="v2-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="mid"></i><i class="mid"></i><i class="mid"></i><i class="mid"></i><i class="mid"></i><i class="mid"></i><i class="hard"></i><i class="hard"></i><i class="hard"></i><i class="hard"></i><i class="hard"></i><i class="hard"></i><i class="hard"></i><i class="hard"></i><i class="hard"></i><i class="hard"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <span class="v2-go">Practise the tasks</span>
+        </a>
+        <a class="v2-tile v2-t-c" href="/questions/#/test">
+          <h3>Test me</h3>
+          <p>One question at a time with the answer hidden until you ask for it, so you find out what you actually know.</p>
+          <span class="v2-go">Start a test</span>
+        </a>
+        <a class="v2-tile v2-t-d" href="/playground/">
+          <h3>Playground</h3>
+          <p>A small editor that runs your file in the page. Keep the files you want on your account and open them on any device.</p>
+          <span class="v2-go">Open the playground</span>
+        </a>
+        <a class="v2-tile v2-t-e" href="/whiteboard/">
+          <h3>Whiteboard</h3>
+          <p>A full drawing board for system design questions, with the shapes and arrows you would use on a real one.</p>
+          <span class="v2-go">Open the whiteboard</span>
+        </a>
+      </div>
     </div>
   </section>
 
-  <section class="lp-section lp-how">
-    <h2 class="lp-h2">How it goes</h2>
-    <ol class="lp-steps">
-      <li><b>Read the answer</b><span>Every question opens to a plain explanation, not a definition.</span></li>
-      <li><b>Mark it studied</b><span>The counter follows you across topics, and across devices once you sign in.</span></li>
-      <li><b>Say it out loud</b><span>Test me shows the question alone, the way it arrives in an interview.</span></li>
-    </ol>
+  <section class="v2-sec">
+    <div class="v2-rail"><span class="v2-rail-num">02</span><span class="v2-rail-label">The routine</span><p class="v2-rail-meta"><span>Four steps</span><span>One loop</span></p></div>
+    <div class="v2-body">
+      <h2 class="v2-h2">How it goes</h2>
+      <ol class="v2-steps">
+        <li><b>Read the answer</b><span>Every question opens to a plain explanation, not a definition.</span></li>
+        <li><b>Mark it studied</b><span>The counter follows you across topics, and across devices once you sign in.</span></li>
+        <li><b>Say it out loud</b><span>Test me shows the question alone, the way it arrives in an interview.</span></li>
+      </ol>
+    </div>
   </section>
 
-  <section class="lp-section">
-    <h2 class="lp-h2">From the videos</h2>
-    <p class="lp-lede">We publish videos on one topic at a time, and every one gets a written version here: the same explanation, the code, and the ideas behind it, so you can read it before or after you watch.</p>
-    <a class="vb-card" href="/blog/debounce/">
-      <div class="vb-fig">
-          <svg viewBox="0 0 320 150" role="img" aria-label="Six keystrokes collapse into one call after a pause">
-            <line x1="10" y1="96" x2="310" y2="96" stroke="#e4ddce" stroke-width="1"/>
-            <g stroke="#847b6a" stroke-width="2" stroke-linecap="round">
-              <line x1="26" y1="96" x2="26" y2="78"/><line x1="58" y1="96" x2="58" y2="78"/>
-              <line x1="90" y1="96" x2="90" y2="78"/><line x1="122" y1="96" x2="122" y2="78"/>
-              <line x1="154" y1="96" x2="154" y2="78"/><line x1="186" y1="96" x2="186" y2="78"/>
+  <section class="v2-sec">
+    <div class="v2-rail"><span class="v2-rail-num">03</span><span class="v2-rail-label">The videos</span><p class="v2-rail-meta"><span>One published</span><span>One topic at a time</span></p></div>
+    <div class="v2-body">
+      <h2 class="v2-h2">From the videos</h2>
+      <p class="v2-sub">We publish videos on one topic at a time, and every one gets a written version here: the same explanation, the code, and the ideas behind it.</p>
+      <div class="v2-video">
+        <a class="v2-video-main" href="/blog/debounce/">
+          <span class="v2-video-date">Debounce · 24 Dec 2026</span>
+          <span class="v2-video-title">Debounce, from the problem to the event loop</span>
+          <span class="v2-video-dek">Why a search box waits until you stop typing, how the debounce function is built in TypeScript, and the two pieces of JavaScript underneath it: closures and the event loop.</span>
+          <span class="v2-video-meta"><span>9 min read</span><span>Closures</span><span>All posts →</span></span>
+        </a>
+        <div class="v2-video-fig">
+          <svg viewBox="0 0 360 176" role="img" aria-label="Six keystrokes collapse into one call after a pause">
+            <line x1="16" y1="104" x2="344" y2="104" stroke="#B9B9C6" stroke-width="1"/>
+            <g stroke="#8E8E9E" stroke-width="2" stroke-linecap="round">
+              <line x1="34" y1="104" x2="34" y2="84"/><line x1="62" y1="104" x2="62" y2="84"/>
+              <line x1="90" y1="104" x2="90" y2="84"/><line x1="118" y1="104" x2="118" y2="84"/>
+              <line x1="146" y1="104" x2="146" y2="84"/><line x1="174" y1="104" x2="174" y2="84"/>
             </g>
-            <line x1="26" y1="62" x2="186" y2="62" stroke="#e4ddce" stroke-width="1"/>
-            <line x1="26" y1="58" x2="26" y2="66" stroke="#e4ddce" stroke-width="1"/>
-            <line x1="186" y1="58" x2="186" y2="66" stroke="#e4ddce" stroke-width="1"/>
-            <text x="106" y="50" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" letter-spacing="1.9" fill="#847b6a">300 MS</text>
-            <path d="M186 96 C 214 96, 228 96, 250 96" fill="none" stroke="#c9a227" stroke-width="1.5" stroke-dasharray="3 4"/>
-            <circle cx="268" cy="96" r="13" fill="none" stroke="#c9a227" stroke-opacity=".35"/>
-            <circle cx="268" cy="96" r="6" fill="#c9a227"/>
-            <text x="26" y="126" font-family="JetBrains Mono, monospace" font-size="11" letter-spacing="1.9" fill="#847b6a">6 KEYSTROKES</text>
-            <text x="268" y="126" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" letter-spacing="1.9" fill="#9a6a12">1 CALL</text>
+            <line x1="34" y1="68" x2="174" y2="68" stroke="#B9B9C6" stroke-width="1"/>
+            <line x1="34" y1="63" x2="34" y2="73" stroke="#B9B9C6" stroke-width="1"/>
+            <line x1="174" y1="63" x2="174" y2="73" stroke="#B9B9C6" stroke-width="1"/>
+            <text x="104" y="58" text-anchor="middle" font-family="'Geist Mono', ui-monospace, monospace" font-size="9" letter-spacing="2.2" fill="#6E6E7A">300 MS</text>
+            <path d="M186 104 C 216 104, 232 104, 258 104" fill="none" stroke="#7257FF" stroke-width="1.4" stroke-dasharray="3 5"/>
+            <circle cx="292" cy="104" r="17" fill="none" stroke="#7257FF" stroke-opacity=".32"/>
+            <circle cx="292" cy="104" r="7" fill="#EBA9BE"/>
+            <text x="34" y="136" font-family="'Geist Mono', ui-monospace, monospace" font-size="9" letter-spacing="2.2" fill="#6E6E7A">6 KEYSTROKES</text>
+            <text x="292" y="136" text-anchor="middle" font-family="'Geist Mono', ui-monospace, monospace" font-size="9" letter-spacing="2.2" fill="#7257FF">1 CALL</text>
           </svg>
-      </div>
-      <div class="vb-body">
-        <p class="vb-kicker">Debounce · JavaScript</p>
-        <h2 class="vb-title">Debounce, from the problem to the event loop</h2>
-        <p class="vb-dek">Why a search box waits until you stop typing, how the debounce function is built in TypeScript, and the two pieces of JavaScript underneath it: closures and the event loop.</p>
-        <p class="vb-meta"><span>24 Dec 2026</span><span>9 min read</span><span>Closures</span></p>
-      </div>
-    </a>
-    <a class="blog-all" href="/blog/">All posts <span aria-hidden="true">→</span></a>
-  </section>
-
-  <section class="lp-about">
-    <div>
-      <h2 class="lp-h2">Who we are</h2>
-      <p class="lp-about-text">Two developers built this together: the questions, the coding tasks, the guide, the playground and the whiteboard. A frontend developer and a full-stack developer, and both of us interview in the same market you do.</p>
-      <a class="lp-btn lp-btn-quiet" href="/developers/">More about us</a>
-    </div>
-    <ul class="about-list">
-      <li>
-        <span class="about-seal" aria-hidden="true">AM</span>
-        <div>
-          <p class="about-name">A'laa Magdy</p>
-          <p class="about-role">Frontend · React, Next.js, TypeScript</p>
         </div>
-      </li>
-      <li>
-        <span class="about-seal" aria-hidden="true">MA</span>
-        <div>
-          <p class="about-name">Mahmoud Abdelhakam</p>
-          <p class="about-role">Full-stack · Next.js, Node.js</p>
-        </div>
-      </li>
-    </ul>
-  </section>
-
-  <section class="lp-section">
-    <h2 class="lp-h2">Questions about the site</h2>
-    <div class="faq">
-      <details>
-        <summary>Is it free?</summary>
-        <p class="faq-a">Yes. Every question, every coding task, the guide, the playground and the whiteboard are free to use. An account is only needed when you want to keep something: saved files and your progress across devices.</p>
-      </details>
-      <details>
-        <summary>Do I need an account to study?</summary>
-        <p class="faq-a">No. You can open the questions, read answers, work through the coding tasks and use the whiteboard without signing in. Signing in keeps your studied counter and your playground files when you come back on another device.</p>
-      </details>
-      <details>
-        <summary>Is it for one level?</summary>
-        <p class="faq-a">No. Each question carries its own difficulty, from the basics to the harder things an interviewer pushes on, so you can work at the level you are at. The answers are written in plain words rather than as definitions.</p>
-      </details>
-      <details>
-        <summary>Where do the answers come from?</summary>
-        <p class="faq-a">From the official documentation for React, TypeScript, Next.js and the browser, and from interviews we have been in ourselves. The docs we lean on are linked in the footer of every page.</p>
-      </details>
-      <details>
-        <summary>What is the blog for?</summary>
-        <p class="faq-a">It is the written version of our videos. Each post takes one topic from a video and explains it in text with runnable code, and the video sits at the bottom of the post. You can read it without watching, or watch it after reading.</p>
-      </details>
-      <details>
-        <summary>Does it work on a phone?</summary>
-        <p class="faq-a">Yes. The questions, the playground and the whiteboard all work on a phone, and the layout switches to a single column.</p>
-      </details>
-      <details>
-        <summary>Who made it?</summary>
-        <p class="faq-a">A'laa Magdy and Mahmoud Abdelhakam, together. There is a page about the two of us with our work and links.</p>
-      </details>
+      </div>
     </div>
   </section>
 
-  <section class="lp-band">
-    <p class="lp-band-kicker">The study assistant</p>
-    <h2 class="lp-band-title">Stuck on one? Ask about the question you have open.</h2>
-    <p class="lp-band-text">The assistant answers about the question on screen, or about React, TypeScript, Next.js and the browser. It sits in the corner of every page.</p>
-    <a class="lp-btn" href="/questions/">Start with question one</a>
+  <section class="v2-sec">
+    <div class="v2-rail"><span class="v2-rail-num">04</span><span class="v2-rail-label">The details</span><p class="v2-rail-meta"><span>Seven questions</span><span>Free to use</span></p></div>
+    <div class="v2-body">
+      <h2 class="v2-h2">Questions about the site</h2>
+      <div class="v2-faq">
+        <div class="v2-faq-list">
+          <details open>
+            <summary>Is it free?</summary>
+            <p class="v2-faq-a">Yes. Every question, every coding task, the guide, the playground and the whiteboard are free to use. An account is only needed when you want to keep something: saved files and your progress across devices.</p>
+          </details>
+          <details>
+            <summary>Do I need an account to study?</summary>
+            <p class="v2-faq-a">No. You can open the questions, read answers, work through the coding tasks and use the whiteboard without signing in. Signing in keeps your studied counter and your playground files when you come back on another device.</p>
+          </details>
+          <details>
+            <summary>Is it for one level?</summary>
+            <p class="v2-faq-a">No. Each question carries its own difficulty, from the basics to the harder things an interviewer pushes on, so you can work at the level you are at. The answers are written in plain words rather than as definitions.</p>
+          </details>
+          <details>
+            <summary>Where do the answers come from?</summary>
+            <p class="v2-faq-a">From the official documentation for React, TypeScript, Next.js and the browser, and from interviews we have been in ourselves. The docs we lean on are linked in the footer of every page.</p>
+          </details>
+          <details>
+            <summary>What is the blog for?</summary>
+            <p class="v2-faq-a">It is the written version of our videos. Each post takes one topic from a video and explains it in text with runnable code, and the video sits at the bottom of the post.</p>
+          </details>
+          <details>
+            <summary>Does it work on a phone?</summary>
+            <p class="v2-faq-a">Yes. The questions, the playground and the whiteboard all work on a phone, and the layout switches to a single column.</p>
+          </details>
+          <details>
+            <summary>Who made it?</summary>
+            <p class="v2-faq-a">Two developers who interview in the same market you do, working on it together: the questions, the coding tasks, the guide, the playground and the whiteboard.</p>
+          </details>
+        </div>
+        <aside class="v2-faq-aside">
+          <p class="v2-meter"><span>Still unsure</span><b>ask</b></p>
+          <p>The assistant in the corner answers about the question on screen, or about React, TypeScript, Next.js and the browser.</p>
+          <a class="v2-go" href="/questions/">Start with question one</a>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="v2-band">
+    <div class="v2-band-in">
+      <div>
+        <p class="v2-kicker">The study assistant</p>
+        <h2>Stuck on one? Ask about the question you have open.</h2>
+        <p>The assistant answers about the question on screen, or about React, TypeScript, Next.js and the browser. It sits in the corner of every page.</p>
+      </div>
+      <div class="v2-band-side"><a class="v2-btn" href="/questions/">Start with question one</a></div>
+    </div>
   </section>
 
 </main>
@@ -249,33 +237,19 @@
 <footer class="foot" id="site-footer"></footer>
 
 <script src="/assets/footer.js" defer></script>
-<script type="module" src="/assets/nav.js"></script>
+<script src="/assets/v2.js" defer></script>
+<script src="/assets/ambient.js" defer></script>
 <script>
 const saved = localStorage.getItem("ip.theme");
 let theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-if (saved) {
-  try {
-    theme = JSON.parse(saved);
-  } catch (problem) {}
-}
+if (saved) { try { theme = JSON.parse(saved); } catch (problem) {} }
 document.documentElement.dataset.theme = theme;
-
-document.getElementById("theme").addEventListener("click", () => {
-  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = nextTheme;
-  localStorage.setItem("ip.theme", JSON.stringify(nextTheme));
-});
 </script>
 <script>
-// Continue where you left off: the first question not yet marked studied.
 (() => {
   const TOTAL = 153;
   let studied = [];
-  try {
-    studied = JSON.parse(localStorage.getItem("ip.studied") || "[]");
-  } catch (problem) {
-    return;
-  }
+  try { studied = JSON.parse(localStorage.getItem("ip.studied") || "[]"); } catch (problem) { return; }
   if (!Array.isArray(studied) || !studied.length) return;
   const done = new Set(studied.map(Number));
   let next = 1;
@@ -287,15 +261,8 @@ document.getElementById("theme").addEventListener("click", () => {
   if (!button) return;
   button.href = "/questions/#/q" + (finished ? 1 : next);
   button.hidden = false;
-  button.setAttribute(
-    "aria-label",
-    finished
-      ? "Review from the start, all " + TOTAL + " questions studied"
-      : "Continue where you left off: question " + next + ", " + done.size + " of " + TOTAL + " studied"
-  );
   if (number) number.textContent = finished ? "all " + TOTAL : "Q" + next;
-  if (finished) button.firstChild.textContent = "Review from the start ";
-  if (open) open.classList.add("lp-btn-quiet");
+  if (open) open.classList.add("v2-btn-quiet");
 })();
 </script>
 
