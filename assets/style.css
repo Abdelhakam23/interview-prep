@@ -950,3 +950,16 @@ a:hover .rl-t, a:focus-visible .rl-t { transform: translateY(-1.3em); }
 
 /* staging has no Developers link in the nav */
 .nav-dev{display:none !important}
+
+/* ---------- legibility pass: button labels and code tokens ---------- */
+/* On the lavender accent in dark theme the white label measured 2.76:1;
+   dark ink on the same lavender measures 6.54:1. The accent itself is unchanged. */
+[data-theme="dark"] .v2-btn,
+[data-theme="dark"] .foot-cta,
+[data-theme="dark"] .auth-submit,
+[data-theme="dark"] .lp-btn,
+[data-theme="dark"] .btn-run{color:#17151F}
+/* The nav "Sign up" pill carried dark navy on the violet: 3.13:1. White is 4.64:1. */
+[data-theme="light"] a.acct-join{color:#fff}
+[data-theme="light"] .post-code .post-code-bar span:last-child{color:#6B4FE0}
+[data-theme="dark"] .post-code .post-code-bar span:last-child{color:#B4A8FF}
