@@ -86,7 +86,6 @@ const TOPBAR = `<header class="topbar">
       <a href="/questions/#/test">Test me</a>
       <a href="/playground/">Playground</a>
       <a href="/whiteboard/">Whiteboard</a>
-      <a class="nav-dev" href="/developers/">Developers</a>
       <a href="/blog/">Blog</a>
     </nav>
 
