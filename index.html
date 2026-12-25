@@ -263,6 +263,13 @@ document.documentElement.dataset.theme = theme;
   button.href = "/questions/#/q" + (finished ? 1 : next);
   button.hidden = false;
   if (number) number.textContent = finished ? "all " + TOTAL : "Q" + next;
+  button.setAttribute(
+    "aria-label",
+    finished
+      ? "Review from the start, all " + TOTAL + " questions studied"
+      : "Continue where you left off: question " + next + ", " + done.size + " of " + TOTAL + " studied"
+  );
+  if (finished) button.firstChild.textContent = "Review from the start ";
   if (open) open.classList.add("v2-btn-quiet");
 })();
 </script>
