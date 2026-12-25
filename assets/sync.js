@@ -50,9 +50,9 @@ let timer = 0;
 let sending = false;
 let queued = null;
 
-export function push(list) {
+export function push() {
   if (!signedIn) return;
-  queued = Array.isArray(list) ? list : [...local()];
+  queued = [...local()];
   clearTimeout(timer);
   timer = setTimeout(flush, 1200);
 }
