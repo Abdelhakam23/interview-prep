@@ -82,7 +82,7 @@
       <div class="v2-stack" aria-hidden="true">
         <span class="v2-ghost-num">153</span>
         <div class="v2-panel v2-panel-a">
-          <p class="v2-meter"><span>Studied</span><b>12/153</b></p>
+          <p class="v2-meter"><span>Studied</span><b>0/153</b></p>
           <div class="v2-bar"><i></i></div>
           <div class="v2-row"><span class="v2-row-n">01</span><span class="v2-row-t">What happens when the browser runs JavaScript</span><span class="v2-row-d">medium</span></div>
           <div class="v2-row"><span class="v2-row-n">02</span><span class="v2-row-t">var, let, const and the temporal dead zone</span><span class="v2-row-d">easy</span></div>
@@ -158,7 +158,7 @@
   </section>
 
   <section class="v2-sec">
-    <div class="v2-rail"><span class="v2-rail-num">03</span><span class="v2-rail-label">The videos</span><p class="v2-rail-meta"><span>One published</span><span>One topic at a time</span></p></div>
+    <div class="v2-rail"><span class="v2-rail-num">03</span><span class="v2-rail-label">The videos</span><p class="v2-rail-meta"><span>Two published</span><span>One topic at a time</span></p></div>
     <div class="v2-body">
       <h2 class="v2-h2">From the videos</h2>
       <p class="v2-sub">We publish videos on one topic at a time, and every one gets a written version here: the same explanation, the code, and the ideas behind it.</p>
@@ -188,6 +188,14 @@
             <text x="292" y="136" text-anchor="middle" font-family="'Geist Mono', ui-monospace, monospace" font-size="9" letter-spacing="2.2" fill="#7257FF">1 CALL</text>
           </svg>
         </div>
+      </div>
+      <div class="v2-video v2-video-single">
+        <a class="v2-video-main" href="/blog/throttle/">
+          <span class="v2-video-date">Throttle · 25 Dec 2026</span>
+          <span class="v2-video-title">Throttle, from the scroll event to one run per second</span>
+          <span class="v2-video-dek">Why one scroll can fire a handler dozens of times, how the throttle function is built in TypeScript, and where it parts ways with debounce.</span>
+          <span class="v2-video-meta"><span>6 min read</span><span>Closures</span><span>All posts →</span></span>
+        </a>
       </div>
     </div>
   </section>
@@ -265,6 +273,8 @@ document.documentElement.dataset.theme = theme;
   const TOTAL = 153;
   let studied = [];
   try { studied = JSON.parse(localStorage.getItem("ip.studied") || "[]"); } catch (problem) { return; }
+  const meter = document.querySelector(".v2-meter b");
+  if (meter) meter.textContent = (Array.isArray(studied) ? studied.length : 0) + "/" + TOTAL;
   if (!Array.isArray(studied) || !studied.length) return;
   const done = new Set(studied.map(Number));
   let next = 1;
