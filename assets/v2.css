@@ -279,3 +279,8 @@
 
 /* continue button badge: the landing page no longer loads landing.css */
 .v2-btn #lp-continue-n{margin-left:10px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.20);color:#fff;font-family:var(--mono);font-size:11px;letter-spacing:.04em;line-height:1.7}
+
+/* single-card video row and a readable quiet button on the dark theme */
+.v2-video-single{grid-template-columns:minmax(0,1fr)}
+[data-theme="dark"] .v2-btn-quiet{color:#F4F4F7;border-color:rgba(244,244,247,.34)}
+[data-theme="dark"] .v2-btn-quiet:hover{background:rgba(140,120,255,.14);border-color:rgba(140,120,255,.6)}
