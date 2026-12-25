@@ -52,7 +52,6 @@
       <a href="/questions/#/test">Test me</a>
       <a href="/playground/">Playground</a>
       <a href="/whiteboard/">Whiteboard</a>
-      <a class="nav-dev" href="/developers/">Developers</a>
       <a href="/blog/" aria-current="page">Blog</a>
     </nav>
 
@@ -142,7 +141,7 @@ input.addEventListener("input", (event) =&gt; {
 
       <div class="post-code">
         <div class="post-code-bar"><span>timer type</span><span>typescript</span></div>
-        <pre><code>let timerId: ReturnType&lt;typeof setTimeout&gt;;</code></pre>
+        <pre><code>let timerId: ReturnType&lt;typeof setTimeout&gt; | undefined;</code></pre>
       </div>
 
       <p><code>ReturnType</code> is a utility type: give it a function type and it gives you back that function's return type, without you writing the implementation. So the variable always matches whatever <code>setTimeout</code> hands back in the environment the code is compiled for.</p>
