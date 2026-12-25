@@ -25,6 +25,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://react-interview-prep.pages.dev/blog/throttle/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://react-interview-prep.pages.dev/q/1-walk-me-through-what-happens-when-the-browser-runs-a-piece-of/</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
