@@ -943,3 +943,10 @@ a:hover .rl-t, a:focus-visible .rl-t { transform: translateY(-1.3em); }
   a:hover .rl-t, a:focus-visible .rl-t { transform: none; }
   #site-footer .foot-cta:hover { transform: none; }
 }
+
+/* surfaces that used --bg-2 (product window, notes, chat bubbles) stay readable in both themes */
+:root,[data-theme="light"]{--bg-2:#F7F4FF}
+[data-theme="dark"]{--bg-2:#101019}
+
+/* staging has no Developers link in the nav */
+.nav-dev{display:none !important}
