@@ -427,9 +427,9 @@ const editorTheme = EditorView.theme({
   ".cm-scroller": { fontFamily: "var(--mono)", lineHeight: "1.68", overflow: "auto" },
   ".cm-content": { padding: "14px 0 26px", caretColor: "var(--accent-2)" },
   ".cm-line": { padding: "0 14px" },
-  ".cm-gutters": { backgroundColor: "var(--code-bg)", color: "#5f5a4d", border: "0", paddingLeft: "4px" },
+  ".cm-gutters": { backgroundColor: "var(--code-bg)", color: "#8f8778", border: "0", paddingLeft: "4px" },
   ".cm-activeLine": { backgroundColor: "rgba(255,255,255,.028)" },
-  ".cm-activeLineGutter": { backgroundColor: "transparent", color: "#8f8778" },
+  ".cm-activeLineGutter": { backgroundColor: "transparent", color: "#b3ab9c" },
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--accent-2)" },
   "&.cm-focused": { outline: "none" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "rgba(214,168,80,.22)" },
@@ -437,7 +437,7 @@ const editorTheme = EditorView.theme({
 }, { dark: true });
 
 const highlight = HighlightStyle.define([
-  { tag: tags.comment, color: "#6f6a5c", fontStyle: "italic" },
+  { tag: tags.comment, color: "#8A8A98", fontStyle: "italic" },
   { tag: [tags.keyword, tags.modifier, tags.operatorKeyword], color: "#d2a79c" },
   { tag: [tags.string, tags.special(tags.string), tags.regexp], color: "#a9b98a" },
   { tag: [tags.number, tags.bool, tags.null, tags.atom], color: "#c9a227" },
