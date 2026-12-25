@@ -1,3 +1,6 @@
+
+// The Developers page is retired: nothing on the site should link to it.
+document.querySelectorAll('.nav-dev, a[href="/developers/"], a[href^="/developers/"]').forEach((a) => a.remove());
 import { me, signOut } from "./account.js";
 
 const tools = document.querySelector(".topbar-tools");
