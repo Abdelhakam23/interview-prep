@@ -6,7 +6,6 @@
 <title>Create an account — Interview Prep</title>
 <meta name="description" content="Create an account to keep your playground files and whiteboards." />
 <link rel="canonical" href="https://react-interview-prep.pages.dev/signup/" />
-<meta name="robots" content="noindex" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Interview Prep" />
 <meta property="og:url" content="https://react-interview-prep.pages.dev/signup/" />
@@ -159,6 +158,34 @@ const form = document.getElementById("form");
 const submit = document.getElementById("submit");
 const error = document.getElementById("error");
 
+const wait = document.createElement("p");
+wait.style.cssText = "margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--ink-3)";
+wait.hidden = true;
+submit.insertAdjacentElement("afterend", wait);
+
+function say(text) {
+  wait.textContent = text;
+  wait.hidden = !text;
+}
+
+if (turnstileOn) {
+  submit.disabled = true;
+  say("Checking the browser, one moment...");
+  let waited = 0;
+  const poll = setInterval(() => {
+    waited += 400;
+    const ready = window.turnstile && window.turnstile.getResponse && window.turnstile.getResponse();
+    if (ready) {
+      clearInterval(poll);
+      submit.disabled = false;
+      say("");
+    } else if (waited > 30000) {
+      clearInterval(poll);
+      say("The quick check did not finish. Reload the page to try again.");
+    }
+  }, 400);
+}
+
 document.getElementById("alt").href = "/login/?next=" + encodeURIComponent(next);
 
 const done = document.getElementById("done");
@@ -195,6 +222,11 @@ form.addEventListener("submit", async (event) => {
   error.textContent = "";
   try {
     const token = turnstileOn && window.turnstile ? window.turnstile.getResponse() : "";
+    if (turnstileOn && !token) {
+      error.textContent = "The quick check is still running. Give it a second, then try again.";
+      submit.disabled = false;
+      return;
+    }
     const data = await authenticate("signup", document.getElementById("email").value, document.getElementById("password").value, token);
     form.hidden = true;
     document.querySelector(".auth-main-in").classList.add("is-done");
