@@ -206,31 +206,31 @@
       <h2 class="v2-h2">Questions about the site</h2>
       <div class="v2-faq">
         <div class="v2-faq-list">
-          <details open>
+          <details name="faq" open>
             <summary>Is it free?</summary>
             <p class="v2-faq-a">Yes. Every question, every coding task, the guide, the playground and the whiteboard are free to use. An account is only needed when you want to keep something: saved files and your progress across devices.</p>
           </details>
-          <details>
+          <details name="faq">
             <summary>Do I need an account to study?</summary>
             <p class="v2-faq-a">No. You can open the questions, read answers, work through the coding tasks and use the whiteboard without signing in. Signing in keeps your studied counter and your playground files when you come back on another device.</p>
           </details>
-          <details>
+          <details name="faq">
             <summary>Is it for one level?</summary>
             <p class="v2-faq-a">No. Each question carries its own difficulty, from the basics to the harder things an interviewer pushes on, so you can work at the level you are at. The answers are written in plain words rather than as definitions.</p>
           </details>
-          <details>
+          <details name="faq">
             <summary>Where do the answers come from?</summary>
             <p class="v2-faq-a">From the official documentation for React, TypeScript, Next.js and the browser, and from interviews we have been in ourselves. The docs we lean on are linked in the footer of every page.</p>
           </details>
-          <details>
+          <details name="faq">
             <summary>What is the blog for?</summary>
             <p class="v2-faq-a">It is the written version of our videos. Each post takes one topic from a video and explains it in text with runnable code, and the video sits at the bottom of the post.</p>
           </details>
-          <details>
+          <details name="faq">
             <summary>Does it work on a phone?</summary>
             <p class="v2-faq-a">Yes. The questions, the playground and the whiteboard all work on a phone, and the layout switches to a single column.</p>
           </details>
-          <details>
+          <details name="faq">
             <summary>Who made it?</summary>
             <p class="v2-faq-a">Two developers who interview in the same market you do, working on it together: the questions, the coding tasks, the guide, the playground and the whiteboard.</p>
           </details>
@@ -298,5 +298,18 @@ document.documentElement.dataset.theme = theme;
 })();
 </script>
 
+<script>
+(() => {
+  const items = [...document.querySelectorAll(".v2-faq-list details")];
+  items.forEach((item) => {
+    item.addEventListener("toggle", () => {
+      if (!item.open) return;
+      items.forEach((other) => {
+        if (other !== item) other.open = false;
+      });
+    });
+  });
+})();
+</script>
 </body>
 </html>
