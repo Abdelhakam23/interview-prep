@@ -37,6 +37,7 @@ export async function onRequestPost({ request, env }) {
         env.DB.prepare("DELETE FROM items WHERE user_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM tokens WHERE user_id = ?").bind(user.id),
+        env.DB.prepare("DELETE FROM progress WHERE user_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
       ]);
 
