@@ -204,7 +204,8 @@ ${scripts}
 const textOf = (item) => item.text || item.q || item.title || "";
 
 function pager(prev, next, kind) {
-  const href = (item) => `/${kind}/${item.n}-${slug(textOf(item))}/`;
+  const base = kind === "c" ? "task" : "q";
+  const href = (item) => `/${base}/${item.n}-${slug(textOf(item))}/`;
   const label = (item) => clip(textOf(item), 64);
   return `<nav class="q-nav" aria-label="More ${kind === "q" ? "questions" : "tasks"}">
     <a class="q-nav-back" href="/questions/${kind === "c" ? "#/coding" : ""}">All ${kind === "q" ? "questions" : "coding tasks"}</a>

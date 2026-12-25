@@ -166,10 +166,19 @@ async function human(request, env, token) {
 }
 
 export async function onRequestGet({ request, env }) {
-  if (!(await db(env))) return json({ error: "Accounts are not set up yet." }, 503);
-  const user = await current(request, env);
-  if (!user) return json({ error: "Not signed in" }, 401);
-  return json({ email: user.email, verified: !!user.verified });
+  // The database occasionally drops a cold query; one retry keeps a page load
+  // from logging a worker exception, and a failure answers in JSON.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      if (!(await db(env))) return json({ error: "Accounts are not set up yet." }, 503);
+      const user = await current(request, env);
+      if (!user) return json({ error: "Not signed in" }, 401);
+      return json({ email: user.email, verified: !!user.verified });
+    } catch (error) {
+      if (attempt === 1) return json({ error: "Accounts are busy. Try again in a moment." }, 503);
+    }
+  }
+  return json({ error: "Accounts are busy. Try again in a moment." }, 503);
 }
 
 export async function onRequestPost({ request, env }) {
