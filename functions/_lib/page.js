@@ -180,7 +180,7 @@ ${VERIFY}
 <link rel="stylesheet" href="/assets/style.css" />
 <link rel="stylesheet" href="/assets/landing.css" />
 <script type="application/ld+json">${JSON.stringify(jsonld)}</script>
-</head>
+<link rel="stylesheet" href="/assets/rose.css" />\n<link rel="stylesheet" href="/assets/motion.css" />\n<script src="/assets/theme.js"></script>\n</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 ${TOPBAR}
@@ -342,7 +342,7 @@ ${VERIFY}
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="/assets/style.css" />
 <link rel="stylesheet" href="/assets/landing.css" />
-</head>
+<link rel="stylesheet" href="/assets/rose.css" />\n<link rel="stylesheet" href="/assets/motion.css" />\n<script src="/assets/theme.js"></script>\n</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 ${TOPBAR}
