@@ -92,6 +92,10 @@
       <h1>Create an account</h1>
       <p class="auth-sub">Your files and boards are saved to the account, so they open on any device.</p>
       <form class="auth-card" id="form" novalidate>
+          <label class="auth-field">Name
+            <input id="name" type="text" autocomplete="name" required minlength="2" maxlength="60" placeholder="Mahmoud" />
+            <span class="auth-field-hint">What the site calls you. Your first name is enough.</span>
+          </label>
           <label class="auth-field">Email
             <input id="email" type="email" autocomplete="email" required />
           </label>
@@ -227,7 +231,13 @@ form.addEventListener("submit", async (event) => {
       submit.disabled = false;
       return;
     }
-    const data = await authenticate("signup", document.getElementById("email").value, document.getElementById("password").value, token);
+    const name = document.getElementById("name").value.trim().replace(/\s+/g, " ");
+    if (name.length < 2) {
+      error.textContent = "Add your name, two characters or more.";
+      submit.disabled = false;
+      return;
+    }
+    const data = await authenticate("signup", document.getElementById("email").value, document.getElementById("password").value, token, name);
     form.hidden = true;
     document.querySelector(".auth-main-in").classList.add("is-done");
     document.getElementById("done").hidden = false;
