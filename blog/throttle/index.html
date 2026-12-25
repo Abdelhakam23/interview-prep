@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<script src="/assets/theme.js"></script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="google-site-verification" content="lzr2t41Kl0R0h8yvtbONTjnW1YPTQqwMkDXRCfxpYAo" />
+<title>Throttle, from the scroll event to one run per second — Interview Prep</title>
+<meta name="description" content="Why one scroll can fire a handler dozens of times, how the throttle function is built in TypeScript, and where it parts ways with debounce." />
+<link rel="canonical" href="/blog/throttle/" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="Interview Prep" />
+<meta property="og:url" content="/blog/throttle/" />
+<meta property="og:title" content="Throttle, from the scroll event to one run per second" />
+<meta property="og:description" content="Why one scroll can fire a handler dozens of times, how the throttle function is built in TypeScript, and where it parts ways with debounce." />
+<meta property="og:image" content="/assets/og.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Throttle, from the scroll event to one run per second — an Interview Prep post" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Throttle, from the scroll event to one run per second" />
+<meta name="twitter:description" content="Why one scroll can fire a handler dozens of times, how the throttle function is built in TypeScript, and where it parts ways with debounce." />
+<meta name="twitter:image" content="/assets/og.png" />
+<meta name="twitter:image:alt" content="Throttle, from the scroll event to one run per second — an Interview Prep post" />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="stylesheet" href="/assets/landing.css" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts5/ibm-plex-sans-400-latin.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts5/ibm-plex-sans-600-latin.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts2/geist-mono-500-normal.woff2" />
+<link rel="stylesheet" href="/assets/rose.css" />
+<link rel="stylesheet" href="/assets/blog.css" />
+<link rel="stylesheet" href="/assets/motion.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Throttle, from the scroll event to one run per second","description":"Why one scroll can fire a handler dozens of times, how the throttle function is built in TypeScript, and where it parts ways with debounce.","image":["/assets/og.png"],"datePublished":"2026-12-25","dateModified":"2026-12-25","author":{"@type":"Organization","name":"Interview Prep"},"publisher":{"@type":"Organization","name":"Interview Prep","logo":{"@type":"ImageObject","url":"/assets/og.png","width":1200,"height":630}},"mainEntityOfPage":{"@type":"WebPage","@id":"/blog/throttle/"},"inLanguage":"en"}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="Interview Prep, home">
+      <span class="brand-mark" aria-hidden="true">ip</span>
+      <span class="brand-name">Interview&nbsp;Prep</span>
+    </a>
+
+    <nav class="topnav" aria-label="Sections">
+      <a href="/questions/">Questions</a>
+      <a href="/questions/#/coding">Coding</a>
+      <a href="/questions/#/guide">Guide</a>
+      <a href="/questions/#/test">Test me</a>
+      <a href="/playground/">Playground</a>
+      <a href="/whiteboard/">Whiteboard</a>
+      <a class="nav-dev" href="/developers/">Developers</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+    </nav>
+
+    <div class="topbar-tools">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch theme" title="Switch theme">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="lp">
+  <article class="post">
+
+    <header class="post-head">
+      <p class="post-kicker">JavaScript · Deep dive</p>
+      <h1 class="post-title">Throttle, from the scroll event to one run per second</h1>
+      <p class="post-standfirst">Why one scroll can fire a handler dozens of times, how the throttle function is built in TypeScript, and where it parts ways with debounce.</p>
+      <div class="post-meta">
+        <span>Written version of the video</span>
+        <span>25 December 2026</span>
+        <span>6 min read</span>
+      </div>
+    </header>
+
+    <div class="post-body">
+
+      <h2>The problem, in a real screen</h2>
+
+      <p>Open any long page and drag the scrollbar. Every movement fires a scroll event. Not one per gesture: dozens. The video counts them out loud, and inside a single second the handler has run more times than you can follow.</p>
+
+      <p>On its own that is harmless. It stops being harmless the moment the handler does real work: a request to the server, a calculation over a list, a measurement of where an element sits on the page. The browser is now doing all of it on every pixel you move.</p>
+
+      <p>Neither obvious answer is the right one. Running on every event is too much, and removing the listener is too little. What you want is the work to happen, just not sixty times a second.</p>
+
+      <div class="post-note">
+        <b>The framing in the video:</b> not every event, and not none. One run per interval, for as long as the user keeps going.
+      </div>
+
+      <h2>What throttle actually is</h2>
+
+      <p>A throttle takes two things: a function, and a delay in milliseconds. It gives you back a function that runs the original at most once every delay, however often you call it.</p>
+
+      <p>Two rules make it behave the way people expect:</p>
+
+      <ul>
+        <li>the first call runs immediately, and</li>
+        <li>calls that arrive during the waiting time are dropped, not queued.</li>
+      </ul>
+
+      <p>The numbers in the video make the difference concrete. Eleven scroll events inside about a second: without a throttle the function runs eleven times, with a 1000&nbsp;ms throttle it runs three. Same gesture, same page, a third of the work.</p>
+
+      <div class="post-code">
+        <div class="post-code-bar"><span>usage</span><span>typescript</span></div>
+        <pre><code>const onScroll = throttle(() =&gt; {
+  updateReadingProgress();
+}, 1000);
+
+window.addEventListener("scroll", onScroll);</code></pre>
+      </div>
+
+      <p>Drag the page for two seconds and the function runs twice, not two hundred times.</p>
+
+      <h2>Typing it in TypeScript</h2>
+
+      <p>The function we receive can take any arguments and return anything. What matters is that whatever comes in can go straight back out, so the wrapper stays callable exactly like the original.</p>
+
+      <div class="post-code">
+        <div class="post-code-bar"><span>types</span><span>typescript</span></div>
+        <pre><code>export function throttle&lt;T extends (...args: any[]) =&gt; any&gt;(
+  fn: T,
+  delay: number
+): (...args: Parameters&lt;T&gt;) =&gt; void {
+  // ...
+}</code></pre>
+      </div>
+
+      <p><code>Parameters&lt;T&gt;</code> is the part worth keeping. The wrapper takes the original function's own parameter list, so a wrong argument is still a type error at the call site instead of a surprise at runtime.</p>
+
+      <h2>The implementation</h2>
+
+      <p>Two pieces of state: the function you were given, and the time it last ran.</p>
+
+      <div class="post-code">
+        <div class="post-code-bar"><span>throttle.ts</span><span>typescript</span></div>
+        <pre><code>export function throttle&lt;T extends (...args: any[]) =&gt; any&gt;(
+  fn: T,
+  delay: number
+): (...args: Parameters&lt;T&gt;) =&gt; void {
+  let last = 0;
+
+  return function (this: unknown, ...args: Parameters&lt;T&gt;) {
+    const now = Date.now();
+
+    if (now - last &gt;= delay) {
+      last = now;
+      fn.apply(this, args);
+    }
+  };
+}</code></pre>
+      </div>
+
+      <p><code>last</code> starts at zero, and that is what lets the first call through: any real timestamp is further from zero than the delay. <code>apply</code> keeps the <code>this</code> the wrapper was called with, so a throttled method still points at its object.</p>
+
+      <h2>The time check, step by step</h2>
+
+      <p>The whole function is one question, asked on every event: how long has it been since the last run?</p>
+
+      <div class="post-note">
+        <b>If <code>now - last &lt; delay</code></b>, skip the call. <b>Otherwise</b> run it, and remember <code>now</code> as <code>last</code>.
+      </div>
+
+      <p>Take a 1000&nbsp;ms delay and events arriving at 0, 90, 180, 270 and so on. The first one runs. The next ten are dropped because the gap is still under a second. The first event after that second has passed runs, and the cycle starts again. Eleven events, three runs.</p>
+
+      <h2>Why the wrapper remembers: closure</h2>
+
+      <p><code>last</code> is not global and it is not passed in. The function you get back keeps a reference to the scope it was created in, so every call reads and writes the same variable. The debounce post goes through closures properly; the same idea is doing the work here.</p>
+
+      <h2>Throttle or debounce</h2>
+
+      <p>They look like siblings and they answer different questions. Debounce waits for the user to stop and runs once at the end. Throttle runs on a rhythm while the user keeps going.</p>
+
+      <p>The video's own line is the one to remember: throttle runs every X milliseconds while the events continue, debounce waits until they stop.</p>
+
+      <p>Pick by what the person is watching. A search box wants the final word, so debounce. A scroll position, a resize, a drag: steady updates while the gesture lasts, so throttle. The video lists where it earns its place: scroll, resize, mousemove, and a button that gets clicked too fast.</p>
+
+      <h2>Beyond the video: the trailing run</h2>
+
+      <p>The version above is leading edge: it fires at the start of the interval and drops the rest. If you also want the last event of a gesture to count, record the latest arguments and schedule one trailing call with <code>setTimeout</code> when the interval is still open. That is the version most libraries ship as an option.</p>
+
+      <h2>If it comes up in an interview</h2>
+
+      <p>Three follow-ups come up: does the first call run right away (yes, and the reason is <code>last</code> starting at zero), where does the state live (a closure, not a global), and when would you reach for debounce instead.</p>
+
+    </div>
+
+    <section class="post-video">
+      <div class="post-video-frame">
+        <iframe
+          src="https://www.youtube-nocookie.com/embed/jPeuOO8IpUQ?rel=0&amp;playsinline=1"
+          title="Throttle in JavaScript — the video for this post"
+          loading="lazy"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen></iframe>
+      </div>
+      <div class="post-video-cap">
+        <b>The video for this topic</b>
+        <a href="https://www.youtube.com/watch?v=jPeuOO8IpUQ" target="_blank" rel="noopener">Watch on YouTube ↗</a>
+      </div>
+    </section>
+
+    <div class="post-next">
+      <p>← <a href="/blog/">All posts</a></p>
+    </div>
+
+  </article>
+</main>
+
+<footer class="foot" id="site-footer"></footer>
+
+<script src="/assets/footer.js" defer></script>
+<script type="module" src="/assets/nav.js"></script>
+<script>
+const saved = localStorage.getItem("ip.theme");
+let theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+if (saved) {
+  try {
+    theme = JSON.parse(saved);
+  } catch (problem) {}
+}
+document.documentElement.dataset.theme = theme;
+
+document.getElementById("theme").addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = nextTheme;
+  localStorage.setItem("ip.theme", JSON.stringify(nextTheme));
+});
+</script>
+</body>
+</html>
