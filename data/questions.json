@@ -10663,7 +10663,7 @@
       {
        "label": "The API",
        "lines": [
-        "`[value, setValue]` with `as const`, so destructuring keeps the types. The generic parameter lets the caller narrow to a union, and the setter accepts a function like a normal state setter."
+        "`[value, setValue]` with the setter typed like useState's, so destructuring keeps the types. The generic parameter lets the caller narrow to a union, and the setter accepts a function like a normal state setter."
        ]
       },
       {
