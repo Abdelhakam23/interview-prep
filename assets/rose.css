@@ -157,3 +157,7 @@ pre code,.prose pre code,.code pre code{background:none;border:0;padding:0;color
 .topics .topic-name{white-space:nowrap}
 .topics .topic-n{font-size:10px;letter-spacing:-.02em}
 .topics .topic-pct{font-size:10px;min-width:2.4em}
+
+/* The active-topic marker is a drawn bar, not a character: pull it clear of the
+   label so it never reads as a stray "|" in front of the name. */
+.topics .topic[aria-current="true"]::before{left:2px;width:3px;height:16px;border-radius:2px}
