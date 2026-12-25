@@ -37,6 +37,19 @@ const state = {
   listIds: [],
 };
 
+// Studied marks that came back from the account replace this tab's copy.
+window.addEventListener("ip:studied", (event) => {
+  const next = new Set();
+  for (const item of Array.isArray(event.detail) ? event.detail : []) {
+    const n = Number(item);
+    if (Number.isInteger(n)) next.add(n);
+  }
+  state.studied = next;
+  try {
+    paintStudied();
+  } catch (error) {}
+});
+
 const paras = (text) => {
   const t = String(text).replace(/\s+/g, " ").trim();
   if (!t) return [""];
@@ -981,7 +994,7 @@ function setStudied(n, value) {
   }
   renderRail();
   renderTopicProgress();
-  pushStudied([...state.studied]);
+  pushStudied();
 }
 
 function setCodingDone(n, value) {
@@ -1280,11 +1293,3 @@ function paintStudied() {
   renderRail();
   renderTopicProgress();
 }
-
-window.addEventListener("ip:studied", (event) => {
-  for (const item of Array.isArray(event.detail) ? event.detail : []) {
-    const n = Number(item);
-    if (Number.isInteger(n)) state.studied.add(n);
-  }
-  paintStudied();
-});
