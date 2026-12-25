@@ -45,6 +45,12 @@ async function migrate(env) {
   try {
     await env.DB.prepare("ALTER TABLE users ADD COLUMN iterations INTEGER NOT NULL DEFAULT " + LEGACY_ITERATIONS).run();
   } catch (error) {}
+  try {
+    await env.DB.prepare("ALTER TABLE users ADD COLUMN name TEXT NOT NULL DEFAULT ''").run();
+  } catch (error) {}
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS progress (user_id TEXT PRIMARY KEY, studied TEXT NOT NULL, updated_at INTEGER NOT NULL)").run();
+  } catch (error) {}
 }
 
 export async function db(env) {
@@ -88,7 +94,7 @@ export async function current(request, env) {
   const id = readCookie(request);
   if (!id) return null;
   const row = await env.DB.prepare(
-    "SELECT s.user_id AS id, u.email AS email, u.verified AS verified FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at > ?"
+    "SELECT s.user_id AS id, u.email AS email, u.name AS name, u.verified AS verified, u.created_at AS since FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at > ?"
   )
     .bind(id, Date.now())
     .first();
@@ -173,7 +179,7 @@ export async function onRequestGet({ request, env }) {
       if (!(await db(env))) return json({ error: "Accounts are not set up yet." }, 503);
       const user = await current(request, env);
       if (!user) return json({ error: "Not signed in" }, 401);
-      return json({ email: user.email, verified: !!user.verified });
+      return json({ email: user.email, name: user.name || "", verified: !!user.verified, since: user.since || null });
     } catch (error) {
       if (attempt === 1) return json({ error: "Accounts are busy. Try again in a moment." }, 503);
     }
@@ -228,6 +234,9 @@ export async function onRequestPost({ request, env }) {
   if (!EMAIL.test(email) || email.length > 120) return json({ error: "Enter a valid email." }, 400);
 
   if (body.action === "signup") {
+    const name = String(body.name || "").trim().replace(/\s+/g, " ");
+    if (name.length < 2) return json({ error: "Add your name, two characters or more." }, 400);
+    if (name.length > 60) return json({ error: "That name is too long." }, 400);
     if (password.length < 8) return json({ error: "The password needs at least 8 characters." }, 400);
     if (password.length > 200) return json({ error: "That password is too long." }, 400);
     if ((await over("signup:ip:" + ip, LIMITS.signupIp)) || (await over("signup:email:" + email, LIMITS.signupEmail))) return tooMany();
@@ -242,8 +251,8 @@ export async function onRequestPost({ request, env }) {
     }
     const salt = random(16);
     const id = random(16);
-    await env.DB.prepare("INSERT INTO users (id, email, hash, salt, created_at, verified, iterations) VALUES (?, ?, ?, ?, ?, 0, ?)")
-      .bind(id, email, await digest(password, salt, ITERATIONS), salt, Date.now(), ITERATIONS)
+    await env.DB.prepare("INSERT INTO users (id, email, hash, salt, created_at, verified, iterations, name) VALUES (?, ?, ?, ?, ?, 0, ?, ?)")
+      .bind(id, email, await digest(password, salt, ITERATIONS), salt, Date.now(), ITERATIONS, name)
       .run();
     const mailed = await sendVerify(request, env, id, email);
     const cookie = await session(env, id, request);
@@ -273,7 +282,7 @@ export async function onRequestPost({ request, env }) {
   if (body.action === "login") {
     if (!password) return json({ error: "That email and password do not match." }, 401);
     if ((await over("login:ip:" + ip, LIMITS.loginIp)) || (await over("login:email:" + email, LIMITS.loginEmail))) return tooMany();
-    const user = await env.DB.prepare("SELECT id, email, hash, salt, verified, iterations FROM users WHERE email = ?").bind(email).first();
+    const user = await env.DB.prepare("SELECT id, email, name, hash, salt, verified, iterations, created_at FROM users WHERE email = ?").bind(email).first();
     const wrong = async () => {
       await count("login:ip:" + ip, LIMITS.loginIp);
       await count("login:email:" + email, LIMITS.loginEmail);
@@ -292,7 +301,7 @@ export async function onRequestPost({ request, env }) {
     await clear("login:ip:" + ip);
     await clear("login:email:" + email);
     const cookie = await session(env, user.id, request);
-    return json({ email: user.email, verified: !!user.verified }, 200, { "set-cookie": cookie });
+    return json({ email: user.email, name: user.name || "", verified: !!user.verified, since: user.created_at || null }, 200, { "set-cookie": cookie });
   }
 
   return json({ error: "Bad request" }, 400);
