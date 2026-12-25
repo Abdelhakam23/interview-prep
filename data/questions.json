@@ -2453,7 +2453,7 @@
     },
     {
      "type": "code",
-     "code": "// retry only what is safe to repeat\nconst idempotent = [\"GET\", \"PUT\", \"DELETE\"];\n\nasync function call(url, init, tries = 3) {\n  for (let i = 0; i < tries; i++) {\n    try {\n      const res = await fetch(url, init);\n      const retry = res.status >= 500 ||\n        res.status === 429;\n      if (!retry) return res;\n    } catch (error) {\n      const method = init.method ?? \"GET\";\n      if (!idempotent.includes(method)) {\n        throw error;  // a POST may have landed\n      }\n    }\n    const wait = 2 ** i * 200;\n    await new Promise((r) =>\n      setTimeout(r, wait));\n  }\n  throw new Error(\"gave up after \" + tries);\n}\n\n// the key makes the retry safe\n// Idempotency-Key: 9f1c-4a2b"
+     "code": "// retry only what is safe to repeat\nconst idempotent = [\"GET\", \"PUT\", \"DELETE\"];\n\nasync function call(url, init, tries = 3) {\n  for (let i = 0; i < tries; i++) {\n    try {\n      const res = await fetch(url, init);\n      const retry = res.status >= 500 ||\n        res.status === 429;\n      if (!retry) return res;\n    } catch (error) {\n      const method = init?.method ?? \"GET\";\n      if (!idempotent.includes(method)) {\n        throw error;  // a POST may have landed\n      }\n    }\n    const wait = 2 ** i * 200;\n    await new Promise((r) =>\n      setTimeout(r, wait));\n  }\n  throw new Error(\"gave up after \" + tries);\n}\n\n// the key makes the retry safe\n// Idempotency-Key: 9f1c-4a2b"
     },
     {
      "type": "table",
@@ -5156,7 +5156,7 @@
     },
     {
      "type": "code",
-     "code": "function Comments({ commentsPromise }) {\n  // suspends until the promise resolves\n  const comments = use(commentsPromise);\n  return comments.map((c) => (\n    <p key={c.id}>{c.text}</p>\n  ));\n}\n\n<Suspense fallback={<Skeleton />}>\n  <Comments commentsPromise={load()} />\n</Suspense>"
+     "code": "function Comments({ commentsPromise }) {\n  // suspends until the promise resolves\n  const comments = use(commentsPromise);\n  return comments.map((c) => (\n    <p key={c.id}>{c.text}</p>\n  ));\n}\n\n// created once, outside the component\nconst commentsPromise = load();\n\n<Suspense fallback={<Skeleton />}>\n  <Comments commentsPromise={commentsPromise} />\n</Suspense>"
     },
     {
      "type": "table",
@@ -5460,7 +5460,7 @@
     },
     {
      "type": "code",
-     "code": "// context: rarely changes\nconst ThemeContext = createContext(\"light\");\n\n// Zustand: selectors, no provider\nconst useCart = createStore((set) => ({\n  items: [],\n  add: (item) => set((s) => ({\n    items: [...s.items, item],\n  })),\n}));\nconst count = useCart((s) => s.items.length);\n\n// Redux Toolkit: conventions and DevTools\nconst store = configureStore({\n  reducer: { cart: cartReducer },\n});"
+     "code": "// context: rarely changes\nconst ThemeContext = createContext(\"light\");\n\n// Zustand: selectors, no provider\nconst useCart = create((set) => ({\n  items: [],\n  add: (item) => set((s) => ({\n    items: [...s.items, item],\n  })),\n}));\nconst count = useCart((s) => s.items.length);\n\n// Redux Toolkit: conventions and DevTools\nconst store = configureStore({\n  reducer: { cart: cartReducer },\n});"
     },
     {
      "type": "table",
@@ -10669,14 +10669,14 @@
       {
        "label": "The extra",
        "lines": [
-        "A `storage` listener keeps two tabs in sync, which is the bug people notice last."
+        "A `storage` listener keeps two tabs in sync. This snippet leaves that out; it is the next thing to add."
        ]
       }
      ]
     },
     {
      "type": "code",
-     "code": "function useLocalStorage(key, initialValue) {\n  const [value, setValue] = useState(() => {\n    if (typeof window === \"undefined\") {\n      return initialValue;   // SSR safe\n    }\n    try {\n      const raw =\n        window.localStorage.getItem(key);\n      return raw !== null\n        ? JSON.parse(raw) : initialValue;\n    } catch {\n      return initialValue;   // corrupted JSON\n    }\n  });\n\n  useEffect(() => {\n    try {\n      window.localStorage.setItem(\n        key, JSON.stringify(value));\n    } catch { /* quota or blocked */ }\n  }, [key, value]);\n\n  return [value, setValue];\n}",
+     "code": "function useLocalStorage<T>(key: string, initialValue: T) {\n  const [value, setValue] = useState(() => {\n    if (typeof window === \"undefined\") {\n      return initialValue;   // SSR safe\n    }\n    try {\n      const raw =\n        window.localStorage.getItem(key);\n      return raw !== null\n        ? JSON.parse(raw) : initialValue;\n    } catch {\n      return initialValue;   // corrupted JSON\n    }\n  });\n\n  useEffect(() => {\n    try {\n      window.localStorage.setItem(\n        key, JSON.stringify(value));\n    } catch { /* quota or blocked */ }\n  }, [key, value]);\n\n  return [value, setValue];\n}",
      "label": "The hook"
     },
     {
@@ -10704,7 +10704,7 @@
       ],
       [
        "two tabs",
-       "a `storage` listener"
+       "not handled here; add a listener"
       ]
      ]
     },
