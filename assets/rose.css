@@ -161,3 +161,10 @@ pre code,.prose pre code,.code pre code{background:none;border:0;padding:0;color
 /* The active-topic marker is a drawn bar, not a character: pull it clear of the
    label so it never reads as a stray "|" in front of the name. */
 .topics .topic[aria-current="true"]::before{left:2px;width:3px;height:16px;border-radius:2px}
+
+/* 320px: the nav strip must fit the viewport, not push the theme button off screen */
+@media (max-width:760px){
+  .topbar-inner{grid-template-columns:minmax(0,1fr)}
+  .topnav{min-width:0;max-width:100%}
+  .topbar-tools{min-width:0;flex-wrap:wrap;justify-content:flex-end}
+}
