@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<script src="/assets/theme.js"></script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Your profile — Interview Prep</title>
+<meta name="description" content="Your name, your studied count and the files saved to your account." />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="stylesheet" href="/assets/landing.css" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts5/ibm-plex-sans-400-latin.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts5/ibm-plex-sans-600-latin.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts2/geist-mono-500-normal.woff2" />
+<link rel="stylesheet" href="/assets/rose.css" />
+<link rel="stylesheet" href="/assets/motion.css" />
+<link rel="stylesheet" href="/assets/profile.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="Interview Prep, home">
+      <span class="brand-mark" aria-hidden="true">ip</span>
+      <span class="brand-name">Interview&nbsp;Prep</span>
+    </a>
+
+    <nav class="topnav" aria-label="Sections">
+      <a href="/questions/">Questions</a>
+      <a href="/questions/#/coding">Coding</a>
+      <a href="/questions/#/guide">Guide</a>
+      <a href="/questions/#/test">Test me</a>
+      <a href="/playground/">Playground</a>
+      <a href="/whiteboard/">Whiteboard</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+    </nav>
+
+    <div class="topbar-tools">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch theme" title="Switch theme">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="profile-wrap" id="main">
+  <p class="profile-kicker">Your account</p>
+  <h1 class="profile-title">Your profile</h1>
+
+  <section class="profile-card" id="who" hidden>
+    <div class="profile-head">
+      <span class="profile-avatar" id="avatar" aria-hidden="true"></span>
+      <div class="profile-id">
+        <p class="profile-name" id="name">Your profile</p>
+        <p class="profile-mail" id="mail"></p>
+        <p class="profile-since" id="since" hidden></p>
+      </div>
+      <button class="profile-edit" type="button" id="edit">Edit name</button>
+    </div>
+    <form class="profile-form" id="name-form" hidden>
+      <label class="profile-label" for="name-input">Name</label>
+      <div class="profile-form-row">
+        <input id="name-input" type="text" autocomplete="name" maxlength="60" required minlength="2" />
+        <button class="profile-save" type="submit" id="name-save">Save</button>
+        <button class="profile-cancel" type="button" id="name-cancel">Cancel</button>
+      </div>
+      <p class="profile-error" id="name-error" role="alert"></p>
+    </form>
+  </section>
+
+  <section class="profile-card" id="studied" hidden>
+    <div class="profile-block-head">
+      <h2>Studied</h2>
+      <p class="profile-note">Marks are saved to your account, so they open on any device you sign in on.</p>
+    </div>
+    <div id="studied-body"></div>
+  </section>
+
+  <section class="profile-card" id="saved" hidden>
+    <div class="profile-block-head">
+      <h2>Saved to this account</h2>
+    </div>
+    <div id="saved-body"></div>
+  </section>
+
+  <section class="profile-card" id="guest" hidden>
+    <h2>You are not signed in</h2>
+    <p class="profile-note">Sign in and this page shows your name, what you have studied, and the files saved to the account.</p>
+    <p class="profile-actions"><a class="profile-save" href="/login/?next=/profile/">Sign in</a></p>
+  </section>
+</main>
+
+<script src="/assets/footer.js" defer></script>
+<script type="module" src="/assets/nav.js"></script>
+<script type="module">
+const TOTAL = 153;
+const $ = (id) => document.getElementById(id);
+
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+
+function dateLabel(ms) {
+  if (!ms) return "";
+  const date = new Date(Number(ms));
+  if (Number.isNaN(date.getTime())) return "";
+  return "Member since " + date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+
+let profile = null;
+
+function paintWho() {
+  $("who").hidden = false;
+  const name = (profile.name || "").trim();
+  $("avatar").textContent = (name || profile.email).slice(0, 1).toUpperCase();
+  $("name").textContent = name || profile.email.split("@")[0];
+  $("mail").textContent = profile.email;
+  const since = dateLabel(profile.since);
+  $("since").hidden = !since;
+  $("since").textContent = since;
+}
+
+async function paintStudied() {
+  const questions = await fetch("/data/questions.json").then((r) => r.json()).catch(() => null);
+  const studied = new Set((profile.studied || []).map(Number));
+  const done = studied.size;
+  const pct = Math.round((done / TOTAL) * 100);
+  $("studied").hidden = false;
+  const body = $("studied-body");
+
+  if (!done) {
+    body.innerHTML =
+      '<div class="profile-empty">' +
+      '<p class="profile-empty-title">Nothing marked studied yet.</p>' +
+      '<p class="profile-empty-text">Open the questions and mark the first one studied. The count here follows you to any device you sign in on.</p>' +
+      '<p class="profile-actions"><a class="profile-save" href="/questions/">Open the questions</a></p>' +
+      "</div>";
+    return;
+  }
+
+  let topics = "";
+  if (questions && Array.isArray(questions.categories)) {
+    const byCat = new Map();
+    for (const q of questions.questions || []) {
+      const cat = q.cat || q.category || "";
+      if (!byCat.has(cat)) byCat.set(cat, { total: 0, done: 0 });
+      const row = byCat.get(cat);
+      row.total++;
+      if (studied.has(Number(q.n))) row.done++;
+    }
+    topics = questions.categories
+      .map((cat) => {
+        const row = byCat.get(cat.id) || { total: 0, done: 0 };
+        if (!row.total) return "";
+        return (
+          '<div class="profile-topic"><span>' +
+          cat.name +
+          '</span><b>' +
+          row.done +
+          "/" +
+          row.total +
+          "</b></div>"
+        );
+      })
+      .join("");
+  }
+
+  body.innerHTML =
+    '<div class="profile-meter">' +
+    '<p class="profile-big"><b>' + done + "</b><span>/" + TOTAL + " studied</span></p>" +
+    '<p class="profile-pct">' + pct + "% of the questions</p>" +
+    '<div class="profile-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' +
+    "</div>" +
+    (topics ? '<div class="profile-topics">' + topics + "</div>" : "");
+}
+
+function paintSaved() {
+  const files = Number(profile.files) || 0;
+  const boards = Number(profile.boards) || 0;
+  $("saved").hidden = false;
+  const body = $("saved-body");
+  if (!files && !boards) {
+    body.innerHTML =
+      '<p class="profile-note">Nothing saved yet. A playground file or a whiteboard you save while signed in appears here.</p>' +
+      '<p class="profile-actions"><a class="profile-link" href="/playground/">Playground</a><a class="profile-link" href="/whiteboard/">Whiteboard</a></p>';
+    return;
+  }
+  body.innerHTML =
+    '<div class="profile-stats">' +
+    '<div class="profile-stat"><b>' + files + "</b><span>" + (files === 1 ? "playground file" : "playground files") + "</span></div>" +
+    '<div class="profile-stat"><b>' + boards + "</b><span>" + (boards === 1 ? "board" : "boards") + "</span></div>" +
+    "</div>";
+}
+
+function wireEdit() {
+  const form = $("name-form");
+  const input = $("name-input");
+  $("edit").addEventListener("click", () => {
+    input.value = profile.name || "";
+    form.hidden = false;
+    input.focus();
+  });
+  $("name-cancel").addEventListener("click", () => {
+    form.hidden = true;
+    $("name-error").textContent = "";
+  });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const value = input.value.trim();
+    if (value.length < 2) {
+      $("name-error").textContent = "Two characters or more.";
+      return;
+    }
+    $("name-save").disabled = true;
+    try {
+      const response = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: value }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not save the name.");
+      profile.name = data.name || value;
+      paintWho();
+      form.hidden = true;
+      $("name-error").textContent = "";
+    } catch (error) {
+      $("name-error").textContent = error.message || "Could not save the name.";
+    } finally {
+      $("name-save").disabled = false;
+    }
+  });
+}
+
+try {
+  const response = await fetch("/api/profile", { headers: { "cache-control": "no-store" } });
+  if (!response.ok) {
+    $("guest").hidden = false;
+  } else {
+    profile = await response.json();
+    paintWho();
+    await paintStudied();
+    paintSaved();
+    wireEdit();
+  }
+} catch (error) {
+  $("guest").hidden = false;
+}
+</script>
+</body>
+</html>
