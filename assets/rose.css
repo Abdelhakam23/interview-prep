@@ -149,3 +149,11 @@ pre code,.prose pre code,.code pre code{background:none;border:0;padding:0;color
 [data-theme="dark"] .tok-num{color:#DCB473}
 [data-theme="dark"] .tok-fn{color:#8FC0D6}
 [data-theme="dark"] .tok-type{color:#B8AED4}
+
+/* Sidebar topic names stay on one line, as in the published original.
+   Nothing is renamed and the column keeps its width: the row trades a little
+   gap and a hair of mono size so "JavaScript & TypeScript" fits. */
+.topics .topic{gap:5px}
+.topics .topic-name{white-space:nowrap}
+.topics .topic-n{font-size:10px;letter-spacing:-.02em}
+.topics .topic-pct{font-size:10px;min-width:2.4em}
