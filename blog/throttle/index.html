@@ -52,7 +52,6 @@
       <a href="/questions/#/test">Test me</a>
       <a href="/playground/">Playground</a>
       <a href="/whiteboard/">Whiteboard</a>
-      <a class="nav-dev" href="/developers/">Developers</a>
       <a href="/blog/" aria-current="page">Blog</a>
     </nav>
 
@@ -104,7 +103,7 @@
         <li>calls that arrive during the waiting time are dropped, not queued.</li>
       </ul>
 
-      <p>The numbers in the video make the difference concrete. Eleven scroll events inside about a second: without a throttle the function runs eleven times, with a 1000&nbsp;ms throttle it runs three. Same gesture, same page, a third of the work.</p>
+      <p>The numbers in the video make the difference concrete. Eleven scroll events inside about a second: without a throttle the function runs eleven times; with a 1000&nbsp;ms throttle it runs once, and only again after a full second has passed. Same gesture, same page, a fraction of the work.</p>
 
       <div class="post-code">
         <div class="post-code-bar"><span>usage</span><span>typescript</span></div>
@@ -166,7 +165,7 @@ window.addEventListener("scroll", onScroll);</code></pre>
         <b>If <code>now - last &lt; delay</code></b>, skip the call. <b>Otherwise</b> run it, and remember <code>now</code> as <code>last</code>.
       </div>
 
-      <p>Take a 1000&nbsp;ms delay and events arriving at 0, 90, 180, 270 and so on. The first one runs. The next ten are dropped because the gap is still under a second. The first event after that second has passed runs, and the cycle starts again. Eleven events, three runs.</p>
+      <p>Take a 1000&nbsp;ms delay and events arriving at 0, 90, 180, 270 and so on. The first one runs. The next ten are dropped because the gap is still under a second. The first event after that second has passed runs, and the cycle starts again. Eleven events inside a second, one run; a gesture that lasts three seconds, three runs.</p>
 
       <h2>Why the wrapper remembers: closure</h2>
 
