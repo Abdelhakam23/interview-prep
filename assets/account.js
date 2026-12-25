@@ -5,11 +5,30 @@ export async function me() {
   return data.email || null;
 }
 
-export async function authenticate(action, email, password, token) {
+export async function profile() {
+  const response = await fetch("/api/auth", { headers: { "cache-control": "no-store" } });
+  if (!response.ok) return null;
+  const data = await response.json().catch(() => ({}));
+  if (!data.email) return null;
+  return { email: data.email, name: data.name || "", verified: !!data.verified, since: data.since || null };
+}
+
+export async function saveName(name) {
+  const response = await fetch("/api/profile", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: name })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Could not save the name.");
+  return data.name || name;
+}
+
+export async function authenticate(action, email, password, token, name) {
   const response = await fetch("/api/auth", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action: action, email: email, password: password, token: token || "" })
+    body: JSON.stringify({ action: action, email: email, password: password, token: token || "", name: name || "" })
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Something went wrong.");

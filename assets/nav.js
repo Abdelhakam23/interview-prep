@@ -1,10 +1,13 @@
 
 // The Developers page is retired: nothing on the site should link to it.
 document.querySelectorAll('.nav-dev, a[href="/developers/"], a[href^="/developers/"]').forEach((a) => a.remove());
-import { me, signOut } from "./account.js";
+import { profile as accountInfo, saveName, signOut } from "./account.js";
+import { pull as pullStudied } from "./sync.js";
 
 const tools = document.querySelector(".topbar-tools");
-const email = await me();
+const account = await accountInfo();
+const email = account ? account.email : null;
+if (email) pullStudied();
 const onAuthPage = /^\/(login|signup)\b/.test(location.pathname);
 
 if (tools && !email && !onAuthPage) {
@@ -26,6 +29,11 @@ if (tools && !email && !onAuthPage) {
 }
 
 if (tools && email) {
+  const fullName = (account.name || "").trim().replace(/\s+/g, " ");
+  const parts = fullName ? fullName.split(" ") : [];
+  const shown = fullName ? (parts.length > 1 || fullName.length > 12 ? parts[0] : fullName) : email.split("@")[0];
+  const initial = (fullName || email).trim().slice(0, 1).toUpperCase();
+
   const wrap = document.createElement("div");
   wrap.className = "acct";
 
@@ -34,15 +42,15 @@ if (tools && email) {
   button.className = "acct-btn";
   button.setAttribute("aria-expanded", "false");
   button.setAttribute("aria-haspopup", "true");
-  button.setAttribute("aria-label", "Account menu for " + email);
+  button.setAttribute("aria-label", "Account menu for " + (fullName || email));
 
   const dot = document.createElement("span");
   dot.className = "acct-dot";
-  dot.textContent = email.slice(0, 1);
+  dot.textContent = initial;
 
   const mail = document.createElement("span");
   mail.className = "acct-mail";
-  mail.textContent = email;
+  mail.textContent = shown;
 
   button.append(dot, mail);
 
@@ -52,7 +60,12 @@ if (tools && email) {
 
   const head = document.createElement("p");
   head.className = "acct-head";
-  head.textContent = email;
+  head.textContent = fullName ? fullName + " \u00b7 " + email : email;
+
+  const mine = document.createElement("a");
+  mine.className = "acct-item";
+  mine.href = "/profile/";
+  mine.textContent = "Your profile";
 
   const files = document.createElement("a");
   files.className = "acct-item";
@@ -76,7 +89,7 @@ if (tools && email) {
     location.reload();
   });
 
-  menu.append(head, files, boards, sep, out);
+  menu.append(head, mine, files, boards, sep, out);
   if (!document.getElementById("acct-delete-style")) {
     const style = document.createElement("style");
     style.id = "acct-delete-style";
@@ -90,7 +103,9 @@ if (tools && email) {
       ".acct-delete .acct-confirm{background:#B4232A;border-color:#B4232A;color:#fff}" +
       ".acct-delete .acct-confirm:disabled{opacity:.6}" +
       ".acct-delete-error{color:#C2453F!important;margin:8px 0 0!important;min-height:0}" +
-      ".acct-item-danger{color:#C2453F}";
+      ".acct-item-danger{color:#C2453F}" +
+      ".acct-primary{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}" +
+      ".acct-primary:disabled{opacity:.6}";
     document.head.append(style);
   }
 
@@ -176,6 +191,85 @@ if (tools && email) {
 
   wrap.append(button, menu);
   tools.insertBefore(wrap, tools.firstChild);
+
+  function applyName(next) {
+    const clean = String(next || "").trim().replace(/\s+/g, " ");
+    if (!clean) return;
+    const bits = clean.split(" ");
+    const label = bits.length > 1 || clean.length > 12 ? bits[0] : clean;
+    mail.textContent = label;
+    dot.textContent = clean.slice(0, 1).toUpperCase();
+    head.textContent = clean + " \u00b7 " + email;
+    button.setAttribute("aria-label", "Account menu for " + clean);
+  }
+
+  if (!fullName) {
+    let asked = false;
+    try {
+      asked = sessionStorage.getItem("ip.nameAsked") === "1";
+    } catch (error) {}
+    if (!asked) {
+      const ask = document.createElement("dialog");
+      ask.className = "acct-delete acct-name";
+      const title = document.createElement("h2");
+      title.textContent = "What should the site call you?";
+      const lede = document.createElement("p");
+      lede.textContent =
+        "Your account was made before there was a name field. Add one and it shows in the header and on your profile. You can skip this and add it later from your profile page.";
+      const field = document.createElement("input");
+      field.type = "text";
+      field.maxLength = 60;
+      field.autocomplete = "name";
+      field.placeholder = "Your name";
+      field.setAttribute("aria-label", "Your name");
+      field.style.cssText =
+        "display:block;width:100%;height:42px;margin:4px 0 0;padding:0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px";
+      const row = document.createElement("div");
+      row.className = "acct-delete-row";
+      const skip = document.createElement("button");
+      skip.type = "button";
+      skip.textContent = "Not now";
+      const keep = document.createElement("button");
+      keep.type = "button";
+      keep.className = "acct-confirm acct-primary";
+      keep.textContent = "Save name";
+      const problem = document.createElement("p");
+      problem.className = "acct-delete-error";
+      problem.setAttribute("role", "alert");
+      row.append(skip, keep);
+      ask.append(title, lede, field, row, problem);
+      document.body.append(ask);
+
+      const remember = () => {
+        try {
+          sessionStorage.setItem("ip.nameAsked", "1");
+        } catch (error) {}
+      };
+      skip.addEventListener("click", () => {
+        remember();
+        ask.close();
+      });
+      keep.addEventListener("click", async () => {
+        const value = field.value.trim();
+        if (value.length < 2) {
+          problem.textContent = "Two characters or more, or skip for now.";
+          return;
+        }
+        keep.disabled = true;
+        try {
+          const saved = await saveName(value);
+          applyName(saved);
+          remember();
+          ask.close();
+        } catch (error) {
+          problem.textContent = error.message || "Could not save the name.";
+          keep.disabled = false;
+        }
+      });
+      ask.addEventListener("cancel", remember);
+      setTimeout(() => ask.showModal(), 400);
+    }
+  }
 
   function close() {
     menu.hidden = true;

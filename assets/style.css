@@ -587,7 +587,7 @@ a.foot-name:hover{color:var(--accent);text-decoration:underline;text-underline-o
 .acct-item:hover{background:var(--rule-2);color:var(--ink)}
 .acct-sep{height:1px;margin:6px 4px;background:var(--rule-2)}
 @media (min-width:601px) and (max-width:1400px){.topbar-inner{gap:18px}.search{min-width:190px}.acct-btn{max-width:158px}}
-@media (max-width:760px){.acct-mail{display:none}.acct-btn{padding:0 4px}.acct-join{display:none}.acct-login{padding:0 9px}}
+@media (max-width:760px){.acct-mail{display:block;max-width:82px;font-size:12px}.acct-btn{padding:0 9px 0 4px;max-width:126px}.acct-join{display:none}.acct-login{padding:0 9px}}
 
 .auth-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:calc(100vh - 66px)}
 .auth-side{position:relative;display:flex;flex-direction:column;justify-content:center;gap:24px;padding:60px 52px;border-right:1px solid var(--rule-2);background:linear-gradient(158deg,#2b2822 0%,#201d18 100%);color:#e9e3d5;overflow:hidden}

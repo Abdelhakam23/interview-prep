@@ -1,3 +1,4 @@
+import { push as pushStudied, touched as studiedTouched } from "./sync.js";
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -968,6 +969,7 @@ function setStudied(n, value) {
   if (value) state.studied.add(n);
   else state.studied.delete(n);
   store.set("ip.studied", [...state.studied]);
+  studiedTouched();
   const row = $(`.item[data-id="q${n}"]`);
   if (row) {
     row.dataset.studied = String(value);
@@ -979,6 +981,7 @@ function setStudied(n, value) {
   }
   renderRail();
   renderTopicProgress();
+  pushStudied([...state.studied]);
 }
 
 function setCodingDone(n, value) {
@@ -1260,4 +1263,28 @@ async function init() {
 
 init().catch((err) => {
   $("#main").innerHTML = `<div class="empty"><p>Could not load the content (${esc(err.message)}).</p></div>`;
+});
+
+/* ---- studied marks that came back from the account ---- */
+function paintStudied() {
+  $$('.item[data-id^="q"]').forEach((row) => {
+    const n = Number(row.dataset.id.slice(1));
+    const value = state.studied.has(n);
+    row.dataset.studied = String(value);
+    const btn = $(".studied", row);
+    btn?.setAttribute("aria-pressed", String(value));
+    btn?.setAttribute("aria-label", value ? "Studied" : "Mark studied");
+    const label = $(".studied-label", row);
+    if (label) label.textContent = value ? "Studied" : "Mark studied";
+  });
+  renderRail();
+  renderTopicProgress();
+}
+
+window.addEventListener("ip:studied", (event) => {
+  for (const item of Array.isArray(event.detail) ? event.detail : []) {
+    const n = Number(item);
+    if (Number.isInteger(n)) state.studied.add(n);
+  }
+  paintStudied();
 });
