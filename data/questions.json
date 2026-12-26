@@ -58,9 +58,6 @@
    "n": 1,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "Walk me through what happens when the browser runs a piece of JavaScript: engine, call stack, event loop, queues.",
    "blocks": [
     {
@@ -127,9 +124,6 @@
    "n": 2,
    "cat": "js-ts",
    "difficulty": "e",
-   "codes": [
-    "T3"
-   ],
    "q": "What is the difference between var, let and const, and what does the temporal dead zone mean?",
    "blocks": [
     {
@@ -203,10 +197,6 @@
    "n": 3,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3",
-    "T4"
-   ],
    "q": "Explain a closure. Give one place a closure shows up in code you have written.",
    "blocks": [
     {
@@ -268,9 +258,6 @@
    "n": 4,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "How does this behave in an arrow function compared with a regular function?",
    "blocks": [
     {
@@ -336,9 +323,6 @@
    "n": 5,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "How does prototypal inheritance work when you read a property off an object?",
    "blocks": [
     {
@@ -386,9 +370,6 @@
    "n": 6,
    "cat": "js-ts",
    "difficulty": "e",
-   "codes": [
-    "T3"
-   ],
    "q": "What is the difference between == and ===, and where does coercion actually bite you?",
    "blocks": [
     {
@@ -455,9 +436,6 @@
    "n": 7,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "Promises and async/await: what really changes between them?",
    "blocks": [
     {
@@ -519,9 +497,6 @@
    "n": 8,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "Promise.all, allSettled, race and any: when do you reach for each?",
    "blocks": [
     {
@@ -578,9 +553,6 @@
    "n": 9,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "Predict the output order of a setTimeout, a promise callback and a console.log, and explain why.",
    "blocks": [
     {
@@ -637,9 +609,6 @@
    "n": 10,
    "cat": "js-ts",
    "difficulty": "e",
-   "codes": [
-    "T3"
-   ],
    "q": "Shallow copy versus deep copy. How do you copy a nested object safely today?",
    "blocks": [
     {
@@ -702,9 +671,6 @@
    "n": 11,
    "cat": "js-ts",
    "difficulty": "e",
-   "codes": [
-    "T3"
-   ],
    "q": "map, forEach and reduce: what does each one actually return, and when do you use it?",
    "blocks": [
     {
@@ -766,9 +732,6 @@
    "n": 12,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "Write a debounce function. What is the difference between debounce and throttle?",
    "blocks": [
     {
@@ -831,9 +794,6 @@
    "n": 13,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "How does event delegation work, and what are the phases of event propagation?",
    "blocks": [
     {
@@ -885,10 +845,6 @@
    "n": 14,
    "cat": "js-ts",
    "difficulty": "h",
-   "codes": [
-    "T3",
-    "T5"
-   ],
    "q": "What causes memory leaks in a single-page app, and how would you find one?",
    "blocks": [
     {
@@ -945,10 +901,6 @@
    "n": 15,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3",
-    "N3"
-   ],
    "q": "ES modules and CommonJS: how do they differ, and why does it matter in a bundler?",
    "blocks": [
     {
@@ -1015,9 +967,6 @@
    "n": 16,
    "cat": "js-ts",
    "difficulty": "e",
-   "codes": [
-    "T3"
-   ],
    "q": "interface or type: how do you choose between them?",
    "blocks": [
     {
@@ -1084,9 +1033,6 @@
    "n": 17,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "any, unknown and never: what is the difference and when does each appear?",
    "blocks": [
     {
@@ -1138,10 +1084,6 @@
    "n": 18,
    "cat": "js-ts",
    "difficulty": "h",
-   "codes": [
-    "T3",
-    "S2"
-   ],
    "q": "Write a generic wrapper type for an API response that can be a success or an error.",
    "blocks": [
     {
@@ -1188,10 +1130,6 @@
    "n": 19,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3",
-    "T5"
-   ],
    "q": "Union and intersection types. How do you use a discriminated union to model UI state?",
    "blocks": [
     {
@@ -1243,9 +1181,6 @@
    "n": 20,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "Name the utility types you actually use: Partial, Pick, Omit, Record, ReturnType. Show one each.",
    "blocks": [
     {
@@ -1260,7 +1195,7 @@
     },
     {
      "type": "code",
-     "code": "type User = { id: number; name: string; email:\n  string; role: \"admin\" | \"user\" };\n\n// every key optional\ntype UserPatch = Partial<User>;\nconst patch: UserPatch = { name: \"Mona\" };\n\n// only these keys\ntype UserCard = Pick<User, \"id\" | \"name\">;\nconst card: UserCard = { id: 1, name: \"Mona\" };\n\n// everything except id\ntype NewUser = Omit<User, \"id\">;\nconst draft: NewUser = { name: \"Ali\", email:\n  \"a@b.c\", role: \"user\" };\n\ntype RoleLabels = Record<User[\"role\"], string>;\nconst labels: RoleLabels = { admin: \"Admin\",\n  user: \"User\" };\n\nconst loadUser = async () => ({ id: 1 });\ntype Loaded =\n  Awaited<ReturnType<typeof loadUser>>; // { id:\n    number }\n\nconsole.log(patch.name, card.id,\n  labels[draft.role]); // Mona 1 User"
+     "code": "type User = { id: number; name: string; email: string; role: \"admin\" | \"user\" };\n\n// every key optional\ntype UserPatch = Partial<User>;\nconst patch: UserPatch = { name: \"Mona\" };\n\n// only these keys\ntype UserCard = Pick<User, \"id\" | \"name\">;\nconst card: UserCard = { id: 1, name: \"Mona\" };\n\n// everything except id\ntype NewUser = Omit<User, \"id\">;\nconst draft: NewUser = { name: \"Ali\", email: \"a@b.c\", role: \"user\" };\n\ntype RoleLabels = Record<User[\"role\"], string>;\nconst labels: RoleLabels = { admin: \"Admin\", user: \"User\" };\n\nconst loadUser = async () => ({ id: 1 });\n// the resolved value, not the promise\ntype Loaded = Awaited<ReturnType<typeof loadUser>>;\n\nconsole.log(patch.name, card.id, labels[draft.role]); // Mona 1 User"
     },
     {
      "type": "table",
@@ -1312,9 +1247,6 @@
    "n": 21,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "How does type narrowing work, and how do you write your own type guard?",
    "blocks": [
     {
@@ -1387,10 +1319,6 @@
    "n": 22,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3",
-    "T4"
-   ],
    "q": "How do you type React props, children, event handlers and a generic component?",
    "blocks": [
     {
@@ -1411,7 +1339,7 @@
     },
     {
      "type": "code",
-     "code": "type ListProps<T> = {\n  items: T[];\n  getKey: (item: T) => string;\n  renderItem: (item: T) => React.ReactNode;\n  onSelect?: (item: T) => void;\n  children?: React.ReactNode;\n};\n\nfunction List<T>({ items, getKey, renderItem,\n  onSelect }: ListProps<T>) {\n  return (\n    <ul>\n      {items.map((item) => (\n        <li key={getKey(item)} onClick={() =>\n          onSelect?.(item)}>\n          {renderItem(item)}\n        </li>\n      ))}\n    </ul>\n  );\n}\n\nfunction Search({ onChange }: { onChange:\n  (value: string) => void }) {\n  return <input onChange={(e:\n    React.ChangeEvent<HTMLInputElement>) =\n      > onChange(e.target.value)} />;\n}"
+     "code": "type ListProps<T> = {\n  items: T[];\n  getKey: (item: T) => string;\n  renderItem: (item: T) => React.ReactNode;\n  onSelect?: (item: T) => void;\n  children?: React.ReactNode;\n};\n\nfunction List<T>({ items, getKey, renderItem, onSelect }: ListProps<T>) {\n  return (\n    <ul>\n      {items.map((item) => (\n        <li key={getKey(item)} onClick={() => onSelect?.(item)}>\n          {renderItem(item)}\n        </li>\n      ))}\n    </ul>\n  );\n}\n\nfunction Search({ onChange }: { onChange: (value: string) => void }) {\n  return (\n    <input\n      onChange={(event: React.ChangeEvent<HTMLInputElement>) =>\n        onChange(event.target.value)\n      }\n    />\n  );\n}"
     },
     {
      "type": "table",
@@ -1458,9 +1386,6 @@
    "n": 23,
    "cat": "js-ts",
    "difficulty": "e",
-   "codes": [
-    "T3"
-   ],
    "q": "Enums or a union of string literals? What does as const give you?",
    "blocks": [
     {
@@ -1528,10 +1453,6 @@
    "n": 24,
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3",
-    "T5"
-   ],
    "q": "Types disappear at runtime. How do you validate data that comes from the API?",
    "blocks": [
     {
@@ -1593,9 +1514,6 @@
   {
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "Write a generic function with a constraint. Why constrain the parameter instead of typing it as any?",
    "blocks": [
     {
@@ -1653,9 +1571,6 @@
   {
    "cat": "js-ts",
    "difficulty": "h",
-   "codes": [
-    "T3"
-   ],
    "q": "How does a conditional type work, and when do you actually need one?",
    "blocks": [
     {
@@ -1713,9 +1628,6 @@
   {
    "cat": "js-ts",
    "difficulty": "h",
-   "codes": [
-    "T3"
-   ],
    "q": "What does infer do, and where have you used it?",
    "blocks": [
     {
@@ -1773,9 +1685,6 @@
   {
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "What does satisfies give you that a type annotation and as do not?",
    "blocks": [
     {
@@ -1833,9 +1742,6 @@
   {
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "How do you write a mapped type, and what do the modifiers do?",
    "blocks": [
     {
@@ -1897,9 +1803,6 @@
   {
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "Where are template literal types actually useful?",
    "blocks": [
     {
@@ -1930,15 +1833,15 @@
      ],
      "rows": [
       [
-       "`` `button-${Size}` ``",
+       "`button-${Size}`",
        "one member per size"
       ],
       [
-       "`` `/stories/${string}` ``",
+       "`/stories/${string}`",
        "any string with that prefix"
       ],
       [
-       "`` `${infer Id}` ``",
+       "`${infer Id}`",
        "extracts the dynamic part"
       ],
       [
@@ -1957,9 +1860,6 @@
   {
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "When do you write a declaration file, and how do you type a package that ships none?",
    "blocks": [
     {
@@ -2028,10 +1928,6 @@
   {
    "cat": "js-ts",
    "difficulty": "m",
-   "codes": [
-    "T3",
-    "T4"
-   ],
    "q": "How do you type a custom hook properly, including what it returns?",
    "blocks": [
     {
@@ -2096,9 +1992,6 @@
   {
    "cat": "web",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "What happens between typing a URL and the browser showing the page?",
    "blocks": [
     {
@@ -2191,9 +2084,6 @@
   {
    "cat": "web",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "How does the browser turn HTML and CSS into pixels, and what is the difference between reflow and repaint?",
    "blocks": [
     {
@@ -2262,10 +2152,6 @@
   {
    "cat": "web",
    "difficulty": "e",
-   "codes": [
-    "T3",
-    "D1"
-   ],
    "q": "Cookies, localStorage and sessionStorage: what is each one for?",
    "blocks": [
     {
@@ -2352,10 +2238,6 @@
   {
    "cat": "web",
    "difficulty": "m",
-   "codes": [
-    "T3",
-    "D1"
-   ],
    "q": "CORS: why does the browser block my request, what is a preflight, and who fixes it?",
    "blocks": [
     {
@@ -2424,9 +2306,6 @@
   {
    "cat": "web",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "HTTP methods, idempotency, and the status codes worth knowing cold.",
    "blocks": [
     {
@@ -2544,10 +2423,6 @@
   {
    "cat": "web",
    "difficulty": "e",
-   "codes": [
-    "T3",
-    "D1"
-   ],
    "q": "Authentication versus authorization, with an example.",
    "blocks": [
     {
@@ -2622,9 +2497,6 @@
    "n": 39,
    "cat": "react",
    "difficulty": "e",
-   "codes": [
-    "T4"
-   ],
    "q": "What is React, and what problem does it solve that plain DOM code does not?",
    "blocks": [
     {
@@ -2704,9 +2576,6 @@
    "n": 40,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4"
-   ],
    "q": "What is the virtual DOM, what does reconciliation do, and why do keys matter?",
    "blocks": [
     {
@@ -2775,9 +2644,6 @@
    "n": 41,
    "cat": "react",
    "difficulty": "h",
-   "codes": [
-    "T4"
-   ],
    "q": "Talk about React starting from Fiber. What problem did Fiber solve?",
    "blocks": [
     {
@@ -2851,9 +2717,6 @@
    "n": 42,
    "cat": "react",
    "difficulty": "e",
-   "codes": [
-    "T4"
-   ],
    "q": "Props versus state. What does lifting state up mean?",
    "blocks": [
     {
@@ -2927,9 +2790,6 @@
    "n": 43,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4"
-   ],
    "q": "useState: how does batching work, and why is the value inside a callback stale?",
    "blocks": [
     {
@@ -2997,9 +2857,6 @@
    "n": 44,
    "cat": "react",
    "difficulty": "e",
-   "codes": [
-    "T4"
-   ],
    "q": "What is useEffect for, what does the dependency array do, and what is cleanup for?",
    "blocks": [
     {
@@ -3074,10 +2931,6 @@
    "n": 45,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4",
-    "T5"
-   ],
    "q": "When should you not use an effect at all?",
    "blocks": [
     {
@@ -3153,9 +3006,6 @@
    "n": 46,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4"
-   ],
    "q": "useLayoutEffect versus useEffect: when does the difference actually matter?",
    "blocks": [
     {
@@ -3229,10 +3079,6 @@
    "n": 47,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4",
-    "T5"
-   ],
    "q": "useMemo, useCallback and React.memo: what does each one really prevent?",
    "blocks": [
     {
@@ -3302,9 +3148,6 @@
    "n": 48,
    "cat": "react",
    "difficulty": "e",
-   "codes": [
-    "T4"
-   ],
    "q": "useRef: what are the two different things you use it for?",
    "blocks": [
     {
@@ -3378,10 +3221,6 @@
    "n": 49,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4",
-    "S2"
-   ],
    "q": "How does context work, and why does a context change re-render consumers?",
    "blocks": [
     {
@@ -3408,7 +3247,7 @@
     },
     {
      "type": "code",
-     "code": "const ThemeContext = createContext(\"light\");\n\nfunction App() {\n  const [theme, setTheme] = useState(\"light\");\n  // stable identity: consumers re-render\n  // only when theme actually changes\n  const value = useMemo(\n    () => ({ theme, setTheme }), [theme]);\n\n  return (\n    <ThemeContext.Provider value={value}>\n      <Page />\n    </ThemeContext.Provider>\n  );\n}\n\nconst Button = () => {\n  const { theme } = useContext(ThemeContext);\n  return <button\n    className={theme}>Save</button>;\n};"
+     "code": "const ThemeContext = createContext({ theme: \"light\", setTheme: () => {} });\n\nfunction App() {\n  const [theme, setTheme] = useState(\"light\");\n  // stable identity: consumers re-render\n  // only when theme actually changes\n  const value = useMemo(\n    () => ({ theme, setTheme }), [theme]);\n\n  return (\n    <ThemeContext.Provider value={value}>\n      <Page />\n    </ThemeContext.Provider>\n  );\n}\n\nconst Button = () => {\n  const { theme } = useContext(ThemeContext);\n  return <button\n    className={theme}>Save</button>;\n};"
     },
     {
      "type": "table",
@@ -3450,10 +3289,6 @@
    "n": 50,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4",
-    "S2"
-   ],
    "q": "useReducer or useState: how do you decide?",
    "blocks": [
     {
@@ -3532,9 +3367,6 @@
    "n": 51,
    "cat": "react",
    "difficulty": "e",
-   "codes": [
-    "T4"
-   ],
    "q": "Controlled versus uncontrolled components. Which do you prefer for forms?",
    "blocks": [
     {
@@ -3613,9 +3445,6 @@
    "n": 52,
    "cat": "react",
    "difficulty": "e",
-   "codes": [
-    "T4"
-   ],
    "q": "Why is using the array index as a key a bug?",
    "blocks": [
     {
@@ -3689,10 +3518,6 @@
    "n": 53,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4",
-    "T5"
-   ],
    "q": "Error boundaries: how do you write one, and what do they not catch?",
    "blocks": [
     {
@@ -3768,9 +3593,6 @@
    "n": 54,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4"
-   ],
    "q": "Why does my effect run twice in development, and what is StrictMode doing?",
    "blocks": [
     {
@@ -3844,9 +3666,6 @@
    "n": 55,
    "cat": "react",
    "difficulty": "h",
-   "codes": [
-    "T4"
-   ],
    "q": "React 18 concurrency: useTransition, useDeferredValue and Suspense. What problem do they solve?",
    "blocks": [
     {
@@ -3920,9 +3739,6 @@
    "n": 56,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4"
-   ],
    "q": "What changed in React 19 that a team should care about?",
    "blocks": [
     {
@@ -3998,10 +3814,6 @@
    "n": 57,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4",
-    "T5"
-   ],
    "q": "What makes a good custom hook? Give one you wrote and the rules it follows.",
    "blocks": [
     {
@@ -4073,10 +3885,6 @@
    "n": 58,
    "cat": "react",
    "difficulty": "h",
-   "codes": [
-    "T4",
-    "S2"
-   ],
    "q": "What is useSyncExternalStore, and why do external stores need it?",
    "blocks": [
     {
@@ -4155,10 +3963,6 @@
    "n": 59,
    "cat": "react",
    "difficulty": "h",
-   "codes": [
-    "T4",
-    "T5"
-   ],
    "q": "How do compound components work, and when do you reach for them?",
    "blocks": [
     {
@@ -4232,10 +4036,6 @@
    "n": 60,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4",
-    "T5"
-   ],
    "q": "Render props, higher-order components and hooks: what replaced what, and why?",
    "blocks": [
     {
@@ -4315,9 +4115,6 @@
    "n": 61,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T5"
-   ],
    "q": "Is the container and presentational split still useful?",
    "blocks": [
     {
@@ -4391,10 +4188,6 @@
    "n": 62,
    "cat": "react",
    "difficulty": "h",
-   "codes": [
-    "T4",
-    "T5"
-   ],
    "q": "How do you model complex UI state so it cannot be in an impossible state?",
    "blocks": [
     {
@@ -4468,10 +4261,6 @@
    "n": 63,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "S2",
-    "T5"
-   ],
    "q": "How do you share state across a feature without prop drilling or a global store?",
    "blocks": [
     {
@@ -4545,10 +4334,6 @@
    "n": 64,
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T5",
-    "T4"
-   ],
    "q": "How do you split a React app into chunks, and what do you split first?",
    "blocks": [
     {
@@ -4615,9 +4400,6 @@
   {
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4"
-   ],
    "q": "What is createPortal for, and when does a modal actually need it?",
    "blocks": [
     {
@@ -4689,9 +4471,6 @@
   {
    "cat": "react",
    "difficulty": "h",
-   "codes": [
-    "T4"
-   ],
    "q": "Why does forwardRef exist, and when is useImperativeHandle the right answer?",
    "blocks": [
     {
@@ -4765,10 +4544,6 @@
   {
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4",
-    "N3"
-   ],
    "q": "What causes a hydration mismatch, and how do you fix it?",
    "blocks": [
     {
@@ -4840,9 +4615,6 @@
   {
    "cat": "react",
    "difficulty": "h",
-   "codes": [
-    "T4"
-   ],
    "q": "How does Suspense work with data in practice?",
    "blocks": [
     {
@@ -4910,9 +4682,6 @@
   {
    "cat": "react",
    "difficulty": "h",
-   "codes": [
-    "T4"
-   ],
    "q": "What is useOptimistic for, and when does it go wrong?",
    "blocks": [
     {
@@ -4980,9 +4749,6 @@
   {
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4"
-   ],
    "q": "How does useActionState work, and what does it replace?",
    "blocks": [
     {
@@ -5056,10 +4822,6 @@
   {
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4",
-    "S2"
-   ],
    "q": "How do you split a context so it does not re-render the whole tree?",
    "blocks": [
     {
@@ -5127,9 +4889,6 @@
   {
    "cat": "react",
    "difficulty": "m",
-   "codes": [
-    "T4"
-   ],
    "q": "Which React 19 changes replace patterns you used to write by hand?",
    "blocks": [
     {
@@ -5206,9 +4965,6 @@
    "n": 73,
    "cat": "state",
    "difficulty": "e",
-   "codes": [
-    "S2"
-   ],
    "q": "When is local state enough, and when does an app actually need a store?",
    "blocks": [
     {
@@ -5280,9 +5036,6 @@
    "n": 74,
    "cat": "state",
    "difficulty": "e",
-   "codes": [
-    "S2"
-   ],
    "q": "Explain Redux data flow: action, reducer, store, selector. Why immutability?",
    "blocks": [
     {
@@ -5350,9 +5103,6 @@
    "n": 75,
    "cat": "state",
    "difficulty": "e",
-   "codes": [
-    "S2"
-   ],
    "q": "Why Redux Toolkit instead of hand-written Redux?",
    "blocks": [
     {
@@ -5431,9 +5181,6 @@
    "n": 76,
    "cat": "state",
    "difficulty": "m",
-   "codes": [
-    "S2"
-   ],
    "q": "Redux, Zustand or context: how do you choose for a new project?",
    "blocks": [
     {
@@ -5505,9 +5252,6 @@
    "n": 77,
    "cat": "state",
    "difficulty": "m",
-   "codes": [
-    "S2"
-   ],
    "q": "Where does async work belong in Redux: thunks, listener middleware or RTK Query?",
    "blocks": [
     {
@@ -5575,11 +5319,7 @@
    "n": 78,
    "cat": "state",
    "difficulty": "h",
-   "codes": [
-    "S2",
-    "T5"
-   ],
-   "q": "Selectors and memoized selectors: how do you stop a component re-rendering?",
+   "q": "Selectors and memoised selectors: how do you stop a component re-rendering?",
    "blocks": [
     {
      "type": "parts",
@@ -5646,11 +5386,7 @@
    "n": 79,
    "cat": "state",
    "difficulty": "m",
-   "codes": [
-    "S2",
-    "T5"
-   ],
-   "q": "Why normalize state instead of nesting entities?",
+   "q": "Why normalise state instead of nesting entities?",
    "blocks": [
     {
      "type": "parts",
@@ -5723,10 +5459,6 @@
    "n": 80,
    "cat": "state",
    "difficulty": "h",
-   "codes": [
-    "S2",
-    "T5"
-   ],
    "q": "What belongs in a store, what belongs in the URL, and what belongs in a server cache?",
    "blocks": [
     {
@@ -5798,9 +5530,6 @@
    "n": 81,
    "cat": "state",
    "difficulty": "e",
-   "codes": [
-    "S2"
-   ],
    "q": "What do you actually use Redux DevTools for?",
    "blocks": [
     {
@@ -5868,10 +5597,6 @@
    "n": 82,
    "cat": "state",
    "difficulty": "e",
-   "codes": [
-    "S2",
-    "T4"
-   ],
    "q": "Why is fetching inside useEffect a problem?",
    "blocks": [
     {
@@ -5947,9 +5672,6 @@
    "n": 83,
    "cat": "state",
    "difficulty": "e",
-   "codes": [
-    "S2"
-   ],
    "q": "What does TanStack Query give you that a manual fetch does not?",
    "blocks": [
     {
@@ -6028,9 +5750,6 @@
    "n": 84,
    "cat": "state",
    "difficulty": "m",
-   "codes": [
-    "S2"
-   ],
    "q": "How do query keys drive caching, refetching and invalidation?",
    "blocks": [
     {
@@ -6098,9 +5817,6 @@
    "n": 85,
    "cat": "state",
    "difficulty": "m",
-   "codes": [
-    "S2"
-   ],
    "q": "staleTime, gcTime and refetchOnWindowFocus: what is the difference?",
    "blocks": [
     {
@@ -6168,10 +5884,6 @@
    "n": 86,
    "cat": "state",
    "difficulty": "h",
-   "codes": [
-    "S2",
-    "T4"
-   ],
    "q": "Walk me through an optimistic update with useMutation, including rollback.",
    "blocks": [
     {
@@ -6239,9 +5951,6 @@
    "n": 87,
    "cat": "state",
    "difficulty": "m",
-   "codes": [
-    "S2"
-   ],
    "q": "Pagination and infinite queries: how do you model each with TanStack Query?",
    "blocks": [
     {
@@ -6320,9 +6029,6 @@
    "n": 88,
    "cat": "state",
    "difficulty": "m",
-   "codes": [
-    "S2"
-   ],
    "q": "Dependent and parallel queries. What is the enabled option for?",
    "blocks": [
     {
@@ -6390,10 +6096,6 @@
    "n": 89,
    "cat": "state",
    "difficulty": "m",
-   "codes": [
-    "S2",
-    "T5"
-   ],
    "q": "How do you handle errors and retries without repeating yourself in every component?",
    "blocks": [
     {
@@ -6461,11 +6163,6 @@
    "n": 90,
    "cat": "state",
    "difficulty": "h",
-   "codes": [
-    "S2",
-    "T5",
-    "S1"
-   ],
    "q": "How do you use TanStack Query with server rendering and hydration?",
    "blocks": [
     {
@@ -6533,9 +6230,6 @@
    "n": 91,
    "cat": "state",
    "difficulty": "m",
-   "codes": [
-    "S2"
-   ],
    "q": "If TanStack Query holds the server data, do you still need Redux?",
    "blocks": [
     {
@@ -6603,9 +6297,6 @@
    "n": 92,
    "cat": "next",
    "difficulty": "m",
-   "codes": [
-    "S1"
-   ],
    "q": "App Router or Pages Router: what actually changed?",
    "blocks": [
     {
@@ -6684,9 +6375,6 @@
    "n": 93,
    "cat": "next",
    "difficulty": "m",
-   "codes": [
-    "S1"
-   ],
    "q": "Server Components and Client Components: where is the boundary and what crosses it?",
    "blocks": [
     {
@@ -6765,9 +6453,6 @@
    "n": 94,
    "cat": "next",
    "difficulty": "m",
-   "codes": [
-    "S1"
-   ],
    "q": "SSR, SSG, ISR and streaming: how do you choose per page?",
    "blocks": [
     {
@@ -6835,9 +6520,6 @@
    "n": 95,
    "cat": "next",
    "difficulty": "h",
-   "codes": [
-    "S1"
-   ],
    "q": "How does caching work in the App Router: fetch cache, revalidate, tags?",
    "blocks": [
     {
@@ -6916,9 +6598,6 @@
    "n": 96,
    "cat": "next",
    "difficulty": "m",
-   "codes": [
-    "S1"
-   ],
    "q": "Server Actions: what do they replace, and what are their limits?",
    "blocks": [
     {
@@ -6990,9 +6669,6 @@
    "n": 97,
    "cat": "next",
    "difficulty": "m",
-   "codes": [
-    "S1"
-   ],
    "q": "Route handlers and middleware: what would you put in each?",
    "blocks": [
     {
@@ -7066,9 +6742,6 @@
    "n": 98,
    "cat": "css",
    "difficulty": "e",
-   "codes": [
-    "T3"
-   ],
    "q": "Explain the box model and box-sizing. How do you work out an element's real width?",
    "blocks": [
     {
@@ -7136,9 +6809,6 @@
    "n": 99,
    "cat": "css",
    "difficulty": "e",
-   "codes": [
-    "T3"
-   ],
    "q": "Flexbox or Grid: how do you pick for a given layout?",
    "blocks": [
     {
@@ -7212,9 +6882,6 @@
    "n": 100,
    "cat": "css",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "Specificity and the cascade: how do you keep CSS in a large app from turning into a fight?",
    "blocks": [
     {
@@ -7286,9 +6953,6 @@
    "n": 101,
    "cat": "css",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "How do you approach responsive design: breakpoints, container queries, clamp()?",
    "blocks": [
     {
@@ -7356,9 +7020,6 @@
    "n": 102,
    "cat": "css",
    "difficulty": "e",
-   "codes": [
-    "T3"
-   ],
    "q": "Centring, aspect-ratio, sticky versus fixed: the small ones that come up.",
    "blocks": [
     {
@@ -7432,9 +7093,6 @@
    "n": 103,
    "cat": "css",
    "difficulty": "e",
-   "codes": [
-    "T3"
-   ],
    "q": "Why does semantic HTML matter beyond accessibility?",
    "blocks": [
     {
@@ -7506,9 +7164,6 @@
    "n": 104,
    "cat": "css",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "Tailwind, CSS modules or CSS-in-JS: what would you choose for a team and why?",
    "blocks": [
     {
@@ -7587,9 +7242,6 @@
   {
    "cat": "css",
    "difficulty": "m",
-   "codes": [
-    "T3"
-   ],
    "q": "CSS positioning, stacking context and units: how do you reason about them?",
    "blocks": [
     {
@@ -7664,9 +7316,6 @@
    "n": 106,
    "cat": "testing",
    "difficulty": "m",
-   "codes": [
-    "T6"
-   ],
    "q": "How do you decide what to test at unit, integration and end-to-end level?",
    "blocks": [
     {
@@ -7740,9 +7389,6 @@
    "n": 107,
    "cat": "testing",
    "difficulty": "m",
-   "codes": [
-    "T6"
-   ],
    "q": "React Testing Library: which queries do you prefer, and what should a test not assert?",
    "blocks": [
     {
@@ -7814,9 +7460,6 @@
    "n": 108,
    "cat": "testing",
    "difficulty": "m",
-   "codes": [
-    "T6"
-   ],
    "q": "How do you test a component that fetches data?",
    "blocks": [
     {
@@ -7885,9 +7528,6 @@
    "n": 109,
    "cat": "testing",
    "difficulty": "m",
-   "codes": [
-    "T6"
-   ],
    "q": "When do you write an end-to-end test instead of an integration test?",
    "blocks": [
     {
@@ -7959,9 +7599,6 @@
    "n": 110,
    "cat": "testing",
    "difficulty": "m",
-   "codes": [
-    "T6"
-   ],
    "q": "Playwright or Cypress: pick one and defend it.",
    "blocks": [
     {
@@ -8035,9 +7672,6 @@
    "n": 111,
    "cat": "testing",
    "difficulty": "h",
-   "codes": [
-    "T6"
-   ],
    "q": "What do you mock, and what should you never mock?",
    "blocks": [
     {
@@ -8105,10 +7739,6 @@
    "n": 112,
    "cat": "testing",
    "difficulty": "h",
-   "codes": [
-    "T6",
-    "N4"
-   ],
    "q": "A test is flaky in CI. How do you find the cause?",
    "blocks": [
     {
@@ -8176,9 +7806,6 @@
    "n": 113,
    "cat": "a11y",
    "difficulty": "m",
-   "codes": [
-    "T7"
-   ],
    "q": "What does WCAG level AA actually require from a React app?",
    "blocks": [
     {
@@ -8246,9 +7873,6 @@
    "n": 114,
    "cat": "a11y",
    "difficulty": "m",
-   "codes": [
-    "T7"
-   ],
    "q": "When does adding ARIA make accessibility worse?",
    "blocks": [
     {
@@ -8316,9 +7940,6 @@
    "n": 115,
    "cat": "a11y",
    "difficulty": "m",
-   "codes": [
-    "T7"
-   ],
    "q": "How do you make a modal keyboard accessible, including focus handling?",
    "blocks": [
     {
@@ -8394,9 +8015,6 @@
    "n": 116,
    "cat": "a11y",
    "difficulty": "m",
-   "codes": [
-    "T7"
-   ],
    "q": "Accessible forms: labels, errors and screen-reader announcements.",
    "blocks": [
     {
@@ -8468,10 +8086,6 @@
    "n": 117,
    "cat": "a11y",
    "difficulty": "h",
-   "codes": [
-    "T7",
-    "N4"
-   ],
    "q": "How do you check accessibility in a pipeline rather than by hand?",
    "blocks": [
     {
@@ -8543,10 +8157,6 @@
    "n": 118,
    "cat": "perf",
    "difficulty": "m",
-   "codes": [
-    "T5",
-    "T4"
-   ],
    "q": "A page feels slow. How do you find out why, in order?",
    "blocks": [
     {
@@ -8614,10 +8224,6 @@
    "n": 119,
    "cat": "perf",
    "difficulty": "m",
-   "codes": [
-    "T5",
-    "T4"
-   ],
    "q": "Core Web Vitals: what are they and what moves each one?",
    "blocks": [
     {
@@ -8686,10 +8292,6 @@
    "n": 120,
    "cat": "perf",
    "difficulty": "h",
-   "codes": [
-    "T5",
-    "T4"
-   ],
    "q": "How do you diagnose and fix unnecessary re-renders?",
    "blocks": [
     {
@@ -8761,9 +8363,6 @@
    "n": 121,
    "cat": "perf",
    "difficulty": "h",
-   "codes": [
-    "T5"
-   ],
    "q": "How do you cut bundle size on an app that has grown for two years?",
    "blocks": [
     {
@@ -8835,9 +8434,6 @@
    "n": 122,
    "cat": "perf",
    "difficulty": "m",
-   "codes": [
-    "T5"
-   ],
    "q": "Images and fonts: what is your loading strategy?",
    "blocks": [
     {
@@ -8909,11 +8505,7 @@
    "n": 123,
    "cat": "perf",
    "difficulty": "h",
-   "codes": [
-    "T5",
-    "T4"
-   ],
-   "q": "When is memoization premature, and what does it cost?",
+   "q": "When is memoisation premature, and what does it cost?",
    "blocks": [
     {
      "type": "parts",
@@ -8980,9 +8572,6 @@
    "n": 124,
    "cat": "arch",
    "difficulty": "m",
-   "codes": [
-    "T5"
-   ],
    "q": "How do you structure the folders of a large React app?",
    "blocks": [
     {
@@ -9050,10 +8639,6 @@
    "n": 125,
    "cat": "arch",
    "difficulty": "h",
-   "codes": [
-    "T5",
-    "N5"
-   ],
    "q": "Micro-frontends and feature flags: what problem do they solve and what do they cost?",
    "blocks": [
     {
@@ -9122,10 +8707,6 @@
    "n": 126,
    "cat": "arch",
    "difficulty": "h",
-   "codes": [
-    "T5",
-    "D1"
-   ],
    "q": "XSS in React: what is safe by default, and where can you still get burned?",
    "blocks": [
     {
@@ -9197,10 +8778,6 @@
    "n": 127,
    "cat": "arch",
    "difficulty": "h",
-   "codes": [
-    "T5",
-    "D1"
-   ],
    "q": "Where do you keep auth tokens in a browser app, and what is the real risk?",
    "blocks": [
     {
@@ -9280,9 +8857,6 @@
    "n": 128,
    "cat": "craft",
    "difficulty": "m",
-   "codes": [
-    "D3"
-   ],
    "q": "How do you estimate a feature you have never built?",
    "blocks": [
     {
@@ -9354,10 +8928,6 @@
    "n": 129,
    "cat": "craft",
    "difficulty": "m",
-   "codes": [
-    "D3",
-    "D5"
-   ],
    "q": "What do you look for in a code review, and how do you give the feedback?",
    "blocks": [
     {
@@ -9425,9 +8995,6 @@
    "n": 130,
    "cat": "craft",
    "difficulty": "e",
-   "codes": [
-    "A1"
-   ],
    "q": "How do you use an AI coding agent in your day-to-day work?",
    "blocks": [
     {
@@ -9491,9 +9058,6 @@
    "n": 131,
    "cat": "craft",
    "difficulty": "e",
-   "codes": [
-    "A2"
-   ],
    "q": "How do you write a task for an agent so that it can actually succeed?",
    "blocks": [
     {
@@ -9566,9 +9130,6 @@
    "n": 132,
    "cat": "craft",
    "difficulty": "m",
-   "codes": [
-    "A2"
-   ],
    "q": "How do you verify what an agent produced before you trust it?",
    "blocks": [
     {
@@ -9640,9 +9201,6 @@
    "n": 133,
    "cat": "craft",
    "difficulty": "m",
-   "codes": [
-    "A3"
-   ],
    "q": "What must never go into an AI tool, and how do you limit its access?",
    "blocks": [
     {
@@ -9710,9 +9268,6 @@
    "n": 134,
    "cat": "craft",
    "difficulty": "e",
-   "codes": [
-    "A3"
-   ],
    "q": "When is doing it by hand the better choice?",
    "blocks": [
     {
@@ -9785,9 +9340,6 @@
    "n": 135,
    "cat": "craft",
    "difficulty": "m",
-   "codes": [
-    "A4"
-   ],
    "q": "How do you keep project AI instructions, skills or commands current?",
    "blocks": [
     {
@@ -9855,11 +9407,6 @@
    "n": 136,
    "cat": "people",
    "difficulty": "e",
-   "codes": [
-    "T1",
-    "T2",
-    "Q2"
-   ],
    "q": "Tell me about yourself.",
    "blocks": [
     {
@@ -9928,11 +9475,6 @@
    "n": 137,
    "cat": "people",
    "difficulty": "e",
-   "codes": [
-    "T2",
-    "Q1",
-    "D5"
-   ],
    "q": "Why this company, and why this role?",
    "blocks": [
     {
@@ -9997,10 +9539,6 @@
    "n": 138,
    "cat": "people",
    "difficulty": "m",
-   "codes": [
-    "D4",
-    "Q1"
-   ],
    "q": "Tell me about the hardest technical problem you have solved.",
    "blocks": [
     {
@@ -10065,11 +9603,6 @@
    "n": 139,
    "cat": "people",
    "difficulty": "m",
-   "codes": [
-    "D5",
-    "Q1",
-    "Q2"
-   ],
    "q": "Tell me about a disagreement with a teammate about a technical decision.",
    "blocks": [
     {
@@ -10138,10 +9671,6 @@
    "n": 140,
    "cat": "people",
    "difficulty": "e",
-   "codes": [
-    "Q1",
-    "D5"
-   ],
    "q": "You realise you will miss a deadline. What do you do?",
    "blocks": [
     {
@@ -10210,9 +9739,6 @@
    "n": 141,
    "cat": "people",
    "difficulty": "e",
-   "codes": [
-    "Q2"
-   ],
    "q": "How do you get productive in a stack you have never used?",
    "blocks": [
     {
@@ -10281,10 +9807,6 @@
    "n": 142,
    "cat": "people",
    "difficulty": "e",
-   "codes": [
-    "T2",
-    "D5"
-   ],
    "q": "How do you work in an English-speaking team, and how do you handle a meeting you did not fully follow?",
    "blocks": [
     {
@@ -10349,10 +9871,6 @@
    "n": 143,
    "cat": "people",
    "difficulty": "e",
-   "codes": [
-    "Q1",
-    "D5"
-   ],
    "q": "What questions do you have for us?",
    "blocks": [
     {
@@ -10425,11 +9943,6 @@
    "n": 144,
    "cat": "scenario",
    "difficulty": "h",
-   "codes": [
-    "T3",
-    "T4",
-    "T5"
-   ],
    "q": "Build a searchable list: input, debounce, loading state, empty state, error state.",
    "blocks": [
     {
@@ -10498,10 +10011,6 @@
    "n": 145,
    "cat": "scenario",
    "difficulty": "h",
-   "codes": [
-    "S2",
-    "T4"
-   ],
    "q": "Build a paginated list with a load-more button and a cache so going back does not refetch.",
    "blocks": [
     {
@@ -10574,10 +10083,6 @@
    "n": 146,
    "cat": "scenario",
    "difficulty": "h",
-   "codes": [
-    "T4",
-    "T5"
-   ],
    "q": "Here is a component that re-renders too often and shows a stale value. Fix it and explain.",
    "blocks": [
     {
@@ -10646,10 +10151,6 @@
    "n": 147,
    "cat": "scenario",
    "difficulty": "m",
-   "codes": [
-    "T4",
-    "T3"
-   ],
    "q": "Write a custom hook: useDebounce, useLocalStorage or useFetch. Then explain its API.",
    "blocks": [
     {
@@ -10700,7 +10201,7 @@
       ],
       [
        "caller types",
-       "a generic, `as const` tuple"
+       "a generic, so the caller keeps their type"
       ],
       [
        "two tabs",
@@ -10718,10 +10219,6 @@
    "n": 148,
    "cat": "scenario",
    "difficulty": "h",
-   "codes": [
-    "T5",
-    "D3"
-   ],
    "q": "Refactor this 300-line component into something a team can maintain.",
    "blocks": [
     {
@@ -10798,10 +10295,6 @@
    "n": 149,
    "cat": "scenario",
    "difficulty": "h",
-   "codes": [
-    "T4",
-    "T7"
-   ],
    "q": "Build a form with validation, accessible errors and a submit state.",
    "blocks": [
     {
@@ -10874,10 +10367,6 @@
    "n": 150,
    "cat": "scenario",
    "difficulty": "m",
-   "codes": [
-    "D2",
-    "T5"
-   ],
    "q": "You are handed a React codebase you did not write and asked to ship a feature in it. What do you do in the first day?",
    "blocks": [
     {
@@ -10950,10 +10439,6 @@
    "n": 151,
    "cat": "scenario",
    "difficulty": "m",
-   "codes": [
-    "N1",
-    "Q1"
-   ],
    "q": "Tell me about a project you worked on at a stage other than greenfield. What was different?",
    "blocks": [
     {
@@ -11028,10 +10513,6 @@
    "n": 152,
    "cat": "scenario",
    "difficulty": "m",
-   "codes": [
-    "N2",
-    "D3"
-   ],
    "q": "How do you mentor a junior developer without slowing the team down?",
    "blocks": [
     {
@@ -11100,10 +10581,6 @@
    "n": 153,
    "cat": "scenario",
    "difficulty": "h",
-   "codes": [
-    "N6",
-    "A1"
-   ],
    "q": "How would you add an LLM feature to a React app: streaming, loading, errors, and where the API key lives?",
    "blocks": [
     {
