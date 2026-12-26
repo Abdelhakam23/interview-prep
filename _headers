@@ -13,11 +13,19 @@
   Cache-Control: public, max-age=3600
 
 /whiteboard/board.js
+  Cache-Control: public, max-age=86400
+
 /whiteboard/board.css
+  Cache-Control: public, max-age=86400
+
 /whiteboard/subset-worker.chunk.js
   Cache-Control: public, max-age=86400
 
 /playground/cm.js
+  Cache-Control: public, max-age=86400
+
 /playground/playground.js
+  Cache-Control: public, max-age=86400
+
 /playground/tsworker.js
   Cache-Control: public, max-age=86400
