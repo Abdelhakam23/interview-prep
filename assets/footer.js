@@ -1,7 +1,8 @@
 const roll = (href, label, attrs = "") =>
   `<li><a href="${href}"${attrs}><span class="rl"><span class="rl-t"><span class="rl-l">${label}</span><span class="rl-l" aria-hidden="true">${label}</span></span></span></a></li>`;
 
-document.getElementById("site-footer").innerHTML = `
+const footer = document.getElementById("site-footer");
+if (footer) footer.innerHTML = `
   <div class="foot-inner">
     <div class="foot-top">
       <div class="foot-brand">
