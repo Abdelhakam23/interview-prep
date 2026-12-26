@@ -5,7 +5,6 @@ Disallow: /login/
 Disallow: /signup/
 Disallow: /reset/
 Disallow: /welcome/
-Disallow: /root/
 Disallow: /profile/
 
 Sitemap: https://react-interview-prep.pages.dev/sitemap.xml
