@@ -751,7 +751,7 @@ body{overflow-x:clip;font-size:15.5px;line-height:1.62;letter-spacing:-.004em;ba
 /* ---------- inner pages ---------- */
 .prose p{font-family:var(--sans);font-size:16.5px;line-height:1.78;letter-spacing:-.003em;color:var(--ink-2);max-width:68ch}
 .prose .qa-q{font-family:var(--display);font-size:17.5px;font-weight:500;letter-spacing:-.012em;color:var(--ink)}
-.prose code,.answer code{background:none;border:1px solid var(--rule-2);border-radius:5px;padding:0 4px;color:var(--ink)}
+.prose code,.answer code{background:none;border:1px solid var(--rule-2);border-radius:5px;padding:0 2px;color:var(--ink);overflow-wrap:anywhere}
 .label{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--ink-3)}
 .topic-n,.topic-pct,.progress-count{font-size:11px}
 .progress-bar{height:3px;background:rgba(244,241,234,.09)}
@@ -960,4 +960,18 @@ a:hover .rl-t, a:focus-visible .rl-t { transform: translateY(-1.3em); }
 
 @media (max-width:360px){
   .brand-name{display:none}
+}
+
+/* Print: drop the site chrome and keep the answer, the code and the tables. */
+@media print {
+  .topbar, .topnav, .topbar-tools, .nav-toggle, .skip, #topics, .chat, .toast,
+  .copy, .copy-quiet, [data-copy], .item-side, .list-foot, .test-actions,
+  .v2-actions, .foot, .view-aside, .coding-progress, .whiteboard-head,
+  .playground-bar, .rail, #rail, .toolbar, .progress, select, .guide-side { display: none !important; }
+  html, body { background: #fff !important; color: #111 !important; }
+  a { color: #111 !important; text-decoration: underline; }
+  main, .prose, .study-answer, .item, .post { max-width: none !important; }
+  .code, pre, .study-table-wrap, .study-mistake, figure, table { break-inside: avoid; page-break-inside: avoid; }
+  .code code { white-space: pre-wrap !important; }
+  @page { margin: 16mm; }
 }

@@ -53,23 +53,46 @@ window.addEventListener("ip:studied", (event) => {
 const paras = (text) => {
   const t = String(text).replace(/\s+/g, " ").trim();
   if (!t) return [""];
-  const sentences = t.match(/[^.!?]+[.!?]+["')\]]?\s*|[^.!?]+$/g) || [t];
-  const out = [];
+  // Split on sentence ends that sit outside inline code, so a dot inside a
+  // span such as `React.ReactNode` cannot cut the span in half.
+  const sentences = [];
   let cur = "";
+  let inCode = false;
+  for (let i = 0; i < t.length; i += 1) {
+    const ch = t[i];
+    cur += ch;
+    if (ch === "`") {
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode || (ch !== "." && ch !== "!" && ch !== "?")) continue;
+    const after = t[i + 1];
+    if (after !== undefined && after !== " ") continue;
+    let j = i + 1;
+    while (j < t.length && (t[j] === '"' || t[j] === "'" || t[j] === ")" || t[j] === "]")) {
+      cur += t[j];
+      j += 1;
+    }
+    sentences.push(cur.trim());
+    cur = "";
+    i = j - 1;
+  }
+  if (cur.trim()) sentences.push(cur.trim());
+  const out = [];
+  let block = "";
   let count = 0;
   for (const sentence of sentences) {
-    const sentenceText = sentence.trim();
-    const next = cur ? `${cur} ${sentenceText}` : sentenceText;
-    if (cur && (count >= 2 || next.length > 200)) {
-      out.push(cur);
-      cur = sentenceText;
+    const next = block ? `${block} ${sentence}` : sentence;
+    if (block && (count >= 2 || next.length > 200)) {
+      out.push(block);
+      block = sentence;
       count = 1;
     } else {
-      cur = next;
+      block = next;
       count += 1;
     }
   }
-  if (cur) out.push(cur);
+  if (block) out.push(block);
   return out;
 };
 
@@ -267,16 +290,38 @@ function copyText(id) {
   };
 }
 
+function copyBlockText(block) {
+  const code = $("pre code", block);
+  if (code) return "```\n" + code.textContent.replace(/\s+$/, "") + "\n```";
+  const source = $("figcaption", block) || block;
+  const text = source.cloneNode(true);
+  $$("code", text).forEach((inline) => inline.replaceWith("`" + inline.textContent + "`"));
+  return text.textContent.replace(/\s+/g, " ").trim();
+}
+
 function questionAndAnswer(button) {
   const row = button.closest(".item");
-  const answer = $$(".prose > *", row).map((block) => {
-    const code = $("pre code", block);
-    if (code) return "```\n" + code.textContent + "\n```";
-    const text = ($("figcaption", block) || block).cloneNode(true);
-    for (const inline of $$("code", text)) inline.replaceWith("`" + inline.textContent + "`");
-    return text.textContent;
+  const out = [$(".item-q", row).textContent.trim()];
+  $$(".prose > *", row).forEach((block) => {
+    const children = block.classList.contains("study-answer") ? [...block.children] : [block];
+    children.forEach((child) => {
+      if (child.classList.contains("study-parts")) {
+        $$(".study-part", child).forEach((part) => {
+          const heading = $("h3", part);
+          if (heading) out.push(heading.textContent.trim());
+          $$("p", part).forEach((paragraph) => {
+            const text = copyBlockText(paragraph);
+            if (text) out.push(text);
+          });
+          $$(".answer-terms > div", part).forEach((term) => out.push(term.textContent.replace(/\s+/g, " ").trim()));
+        });
+        return;
+      }
+      const text = copyBlockText(child);
+      if (text) out.push(text);
+    });
   });
-  return [$(".item-q", row).textContent, ...answer].join("\n\n");
+  return out.join("\n\n");
 }
 
 function copyWithSelection(text) {
@@ -634,7 +679,7 @@ function resumeBar() {
   if (!q) return "";
   return `<a class="resume" href="#q${q.n}" data-resume="q${q.n}">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4.2h4.2"/></svg>
-    <span class="resume-label">Continue where I left off</span>
+    <span class="resume-label">Continue where you left off</span>
     <span class="resume-n">Q${q.n}</span>
     <span class="resume-q">${esc(q.q)}</span>
   </a>`;
@@ -802,7 +847,7 @@ function renderTest() {
       ) +
       `<div class="test">
         <div class="test-bar"><span class="test-count">Finished</span><span class="test-score">${test.right} right · ${missed.length} missed</span></div>
-        <p class="test-q">${missed.length ? "These are the ones to go back to." : "Nothing missed. All of them landed."}</p>
+        <p class="test-q">${missed.length ? "These are the ones to go back to." : test.right ? "Nothing missed. All of them landed." : "You did not mark any question yet. Start again when you are ready."}</p>
         ${missed.length ? missedList(missed) : ""}
         <div class="test-actions">
           <button class="test-btn primary" type="button" data-test-again>Start again</button>
