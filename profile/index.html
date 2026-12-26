@@ -51,6 +51,55 @@
   <p class="profile-kicker">Your account</p>
   <h1 class="profile-title">Your profile</h1>
 
+  <div class="profile-skel" id="skel" aria-hidden="true">
+    <section class="profile-card">
+      <div class="profile-head">
+        <span class="profile-avatar skel-avatar"></span>
+        <div class="profile-id">
+          <p class="profile-name"><span class="skel" style="width:34%"></span></p>
+          <p class="profile-mail"><span class="skel" style="width:44%"></span></p>
+          <p class="profile-since"><span class="skel" style="width:26%"></span></p>
+        </div>
+        <span class="profile-edit skel-edit"></span>
+      </div>
+    </section>
+
+    <section class="profile-card">
+      <div class="profile-block-head">
+        <h2><span class="skel" style="width:72px"></span></h2>
+        <p class="profile-note"><span class="skel" style="width:300px"></span><span class="skel skel-note-2" style="width:190px"></span></p>
+      </div>
+      <div class="profile-meter">
+        <p class="profile-big"><b><span class="skel" style="width:56px"></span></b><span><span class="skel" style="width:84px"></span></span></p>
+        <p class="profile-pct"><span class="skel" style="width:130px"></span></p>
+        <div class="profile-bar"><i class="skel-bar" style="width:32%"></i></div>
+      </div>
+      <div class="profile-topics">
+        <div class="profile-topic"><span class="skel"></span><b><span class="skel"></span></b></div>
+        <div class="profile-topic"><span class="skel"></span><b><span class="skel"></span></b></div>
+        <div class="profile-topic"><span class="skel"></span><b><span class="skel"></span></b></div>
+        <div class="profile-topic"><span class="skel"></span><b><span class="skel"></span></b></div>
+        <div class="profile-topic"><span class="skel"></span><b><span class="skel"></span></b></div>
+        <div class="profile-topic"><span class="skel"></span><b><span class="skel"></span></b></div>
+        <div class="profile-topic"><span class="skel"></span><b><span class="skel"></span></b></div>
+        <div class="profile-topic"><span class="skel"></span><b><span class="skel"></span></b></div>
+        <div class="profile-topic"><span class="skel"></span><b><span class="skel"></span></b></div>
+        <div class="profile-topic"><span class="skel"></span><b><span class="skel"></span></b></div>
+        <div class="profile-topic"><span class="skel"></span><b><span class="skel"></span></b></div>
+        <div class="profile-topic"><span class="skel"></span><b><span class="skel"></span></b></div>
+        <div class="profile-topic"><span class="skel"></span><b><span class="skel"></span></b></div>
+      </div>
+    </section>
+
+    <section class="profile-card">
+      <div class="profile-block-head"><h2><span class="skel" style="width:190px"></span></h2></div>
+      <div class="profile-stats">
+        <div class="profile-stat"><b><span class="skel" style="width:40px"></span></b><span><span class="skel" style="width:84px"></span></span></div>
+        <div class="profile-stat"><b><span class="skel" style="width:40px"></span></b><span><span class="skel" style="width:60px"></span></span></div>
+      </div>
+    </section>
+  </div>
+
   <section class="profile-card" id="who" hidden>
     <div class="profile-head">
       <span class="profile-avatar" id="avatar" aria-hidden="true"></span>
@@ -112,9 +161,21 @@ function dateLabel(ms) {
 }
 
 let profile = null;
+const skel = $("skel");
+
+function reveal() {
+  skel.remove();
+  $("who").hidden = false;
+  $("studied").hidden = false;
+  $("saved").hidden = false;
+}
+
+function guest() {
+  skel.remove();
+  $("guest").hidden = false;
+}
 
 function paintWho() {
-  $("who").hidden = false;
   const name = (profile.name || "").trim();
   $("avatar").textContent = (name || profile.email).slice(0, 1).toUpperCase();
   $("name").textContent = name || profile.email.split("@")[0];
@@ -129,7 +190,6 @@ async function paintStudied() {
   const studied = new Set((profile.studied || []).map(Number));
   const done = studied.size;
   const pct = Math.round((done / TOTAL) * 100);
-  $("studied").hidden = false;
   const body = $("studied-body");
 
   if (!done) {
@@ -181,7 +241,6 @@ async function paintStudied() {
 function paintSaved() {
   const files = Number(profile.files) || 0;
   const boards = Number(profile.boards) || 0;
-  $("saved").hidden = false;
   const body = $("saved-body");
   if (!files && !boards) {
     body.innerHTML =
@@ -239,16 +298,17 @@ function wireEdit() {
 try {
   const response = await fetch("/api/profile", { headers: { "cache-control": "no-store" } });
   if (!response.ok) {
-    $("guest").hidden = false;
+    guest();
   } else {
     profile = await response.json();
     paintWho();
     await paintStudied();
     paintSaved();
     wireEdit();
+    reveal();
   }
 } catch (error) {
-  $("guest").hidden = false;
+  guest();
 }
 </script>
 </body>
