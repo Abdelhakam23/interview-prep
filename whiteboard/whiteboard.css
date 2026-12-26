@@ -2,6 +2,7 @@
 .whiteboard-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:15px}
 .whiteboard-head h1{font-family:var(--display);font-size:40px;line-height:1.08;letter-spacing:-.01em;margin-bottom:5px}
 .whiteboard-head p{font-family:var(--serif);font-size:17px;line-height:1.35;color:var(--ink-2)}
+.whiteboard-tools{display:flex;align-items:center;gap:8px;flex:none}
 .whiteboard-export{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;min-height:40px;padding:0 13px;border:1px solid var(--rule);border-radius:9px;background:var(--surface);color:var(--ink);font-weight:500;font-size:13px;transition:border-color .18s,color .18s}
 .whiteboard-export svg{width:15px;height:15px;color:var(--accent)}
 .whiteboard-export:not(:disabled):hover{border-color:var(--accent);color:var(--accent)}

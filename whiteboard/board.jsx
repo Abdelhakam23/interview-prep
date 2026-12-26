@@ -6,8 +6,10 @@ import { loadBoard, saveBoard, sceneOf } from "./storage.js";
 import { getTheme, setTheme } from "./theme.js";
 import { me, setupAuth, signOut } from "../assets/account.js";
 
+const SHARE = document.body.dataset.mode === "share";
 const status = document.getElementById("board-status");
 const exportButton = document.getElementById("export-png");
+const shareBoardButton = document.getElementById("share-board");
 const mount = document.getElementById("board");
 const boardsEl = document.getElementById("boards");
 const nameInput = document.getElementById("board-name");
@@ -29,6 +31,7 @@ const mounted = new Promise((resolve) => { ready = resolve; });
 document.documentElement.dataset.theme = theme;
 
 function showStatus(text, error = false) {
+  if (!status) return;
   status.textContent = text;
   status.dataset.error = error;
 }
@@ -82,6 +85,7 @@ function paint() {
 }
 
 function updateExportButton() {
+  if (!exportButton) return;
   exportButton.disabled = !api || !hasElements || exporting;
 }
 
@@ -97,6 +101,7 @@ async function applyScene(loaded) {
 async function persist() {
   clearTimeout(timer);
   if (!account || !scene) return;
+  if (!current && !(scene.elements || []).length) return;
   const body = JSON.stringify(scene);
   if (body === saved && boardName() === savedName) return;
   showStatus("Saving…");
@@ -205,7 +210,7 @@ function guest() {
   showStatus("Saved in this browser only");
 }
 
-const auth = setupAuth((email) => enter(email, true));
+const auth = SHARE ? null : setupAuth((email) => enter(email, true));
 
 function onChange(elements, appState, files) {
   hasElements = elements.some((element) => !element.isDeleted);
@@ -229,9 +234,10 @@ function Board({ initialData, theme }) {
     <Excalidraw
       initialData={initialData}
       theme={theme}
+      viewModeEnabled={SHARE}
       name="Interview Prep Whiteboard"
       excalidrawAPI={(instance) => { api = instance; ready(); updateExportButton(); }}
-      onChange={onChange}
+      onChange={SHARE ? undefined : onChange}
       UIOptions={options}
       validateEmbeddable={false}
       aiEnabled={false}
@@ -261,21 +267,24 @@ function render() {
 
 render();
 
-nameInput.addEventListener("input", () => {
-  nameInput.style.width = "calc(" + Math.max(4, nameInput.value.length) + "ch + 20px)";
-  if (!current) return;
-  current.name = nameInput.value.replace(/[^\w -]/g, "").slice(0, 40) || "board";
-  paint();
-  schedule();
-});
+if (!SHARE) {
+  nameInput.addEventListener("input", () => {
+    nameInput.style.width = "calc(" + Math.max(4, nameInput.value.length) + "ch + 20px)";
+    if (!current) return;
+    current.name = nameInput.value.replace(/[^\w -]/g, "").slice(0, 40) || "board";
+    paint();
+    schedule();
+  });
 
-nameInput.addEventListener("blur", () => {
-  if (!nameInput.value) nameInput.value = "board";
-  if (!current) return;
-  current.name = nameInput.value;
-  schedule();
-});
+  nameInput.addEventListener("blur", () => {
+    if (!nameInput.value) nameInput.value = "board";
+    if (!current) return;
+    current.name = nameInput.value;
+    schedule();
+  });
+}
 
+if (!SHARE) {
 newButton.addEventListener("click", newBoard);
 deleteButton.addEventListener("click", removeBoard);
 saveButton.addEventListener("click", () => auth.ask());
@@ -285,6 +294,7 @@ signoutButton.addEventListener("click", async () => {
   await signOut();
   guest();
 });
+}
 
 document.getElementById("theme").addEventListener("click", () => {
   theme = theme === "light" ? "dark" : "light";
@@ -292,7 +302,33 @@ document.getElementById("theme").addEventListener("click", () => {
   render();
 });
 
-exportButton.addEventListener("click", async () => {
+if (shareBoardButton) shareBoardButton.addEventListener("click", async () => {
+  if (!scene || !(scene.elements || []).length) {
+    showStatus("Draw something first, then share it.", true);
+    return;
+  }
+  shareBoardButton.disabled = true;
+  shareBoardButton.textContent = "Sharing";
+  try {
+    const response = await fetch("/api/share", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: boardName() + ".board", code: JSON.stringify(scene), lang: "board" }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Couldn't make a link.");
+    await navigator.clipboard.writeText(location.origin + "/whiteboard/share/?id=" + data.id);
+    shareBoardButton.textContent = "Link copied";
+    setTimeout(() => { shareBoardButton.textContent = "Share"; }, 2000);
+  } catch (error) {
+    showStatus(error.message, true);
+    shareBoardButton.textContent = "Share";
+  } finally {
+    shareBoardButton.disabled = false;
+  }
+});
+
+if (exportButton) exportButton.addEventListener("click", async () => {
   exporting = true;
   updateExportButton();
   try {
@@ -316,6 +352,23 @@ exportButton.addEventListener("click", async () => {
   }
 });
 
-const email = await me();
-if (email) await enter(email, false);
-else guest();
+if (SHARE) {
+  const id = new URLSearchParams(location.search).get("id") || "";
+  const nameEl = document.getElementById("share-name");
+  const emptyEl = document.getElementById("share-empty");
+  try {
+    const response = await fetch("/api/share?id=" + encodeURIComponent(id));
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Not found");
+    nameEl.textContent = String(data.name || "Board").replace(/\.board$/, "");
+    await applyScene(JSON.parse(data.code || "{}"));
+  } catch {
+    emptyEl.hidden = false;
+    emptyEl.textContent = "This board link is not valid or has expired.";
+    nameEl.textContent = "Nothing here";
+  }
+} else {
+  const email = await me();
+  if (email) await enter(email, false);
+  else guest();
+}
