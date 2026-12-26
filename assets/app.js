@@ -395,7 +395,7 @@ function prose(blocks, query = "") {
       if (b.type === "figure") return FIGURES[b.id] || "";
       if (b.type === "lines") return `<div class="study-lines">${b.lines.flatMap((line) => paras(line)).map((line) => `<p>${mark(line, query)}</p>`).join("")}</div>`;
       if (b.type === "table") return `<div class="study-table-wrap"><table class="study-table"><thead><tr>${b.head.map((h) => `<th>${mark(h, query)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c, i) => (i === 0 ? `<th scope="row">${mark(c, query)}</th>` : `<td data-label="${esc(b.head[i] || "")}">${mark(c, query)}</td>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
-      if (b.type === "parts") return `<div class="study-parts">${b.parts.map((p) => `<section class="study-part">${p.label ? `<h4>${mark(p.label, query)}</h4>` : ""}${(p.lines || []).flatMap((line) => paras(line)).map((line) => `<p>${mark(line, query)}</p>`).join("")}${p.rows ? `<dl class="answer-terms${p.roomy ? " answer-terms-roomy" : ""}">${p.rows.map(({ term, text }) => `<div><dt><code>${mark(term, query)}</code></dt><dd>${mark(text, query)}</dd></div>`).join("")}</dl>` : ""}</section>`).join("")}</div>`;
+      if (b.type === "parts") return `<div class="study-parts">${b.parts.map((p) => `<section class="study-part">${p.label ? `<h3>${mark(p.label, query)}</h3>` : ""}${(p.lines || []).flatMap((line) => paras(line)).map((line) => `<p>${mark(line, query)}</p>`).join("")}${p.rows ? `<dl class="answer-terms${p.roomy ? " answer-terms-roomy" : ""}">${p.rows.map(({ term, text }) => `<div><dt><code>${mark(term, query)}</code></dt><dd>${mark(text, query)}</dd></div>`).join("")}</dl>` : ""}</section>`).join("")}</div>`;
       if (b.type === "example") return `<div class="study-example">${codeBlock(b.code)}<p>${mark(b.text, query)}</p></div>`;
       if (b.type === "mistake") return `<aside class="study-mistake"><p><strong>Common mistake:</strong> ${mark(b.text, query)}</p></aside>`;
       if (b.type === "terms") return `<dl class="answer-terms${b.roomy ? " answer-terms-roomy" : ""}">${b.rows.map(({ term, text }) => `<div><dt><code>${mark(term, query)}</code></dt><dd>${mark(text, query)}</dd></div>`).join("")}</dl>`;
@@ -418,12 +418,12 @@ function questionRow(q, query) {
   return `<article class="item" data-id="${id}" data-open="${open}" data-studied="${studied}">
     <div class="item-head" role="button" tabindex="0" aria-expanded="${open}" data-toggle="${id}">
       <span class="item-n">${String(q.n).padStart(2, "0")}</span>
-      <span class="item-body">
-        <span class="item-q">${mark(q.q, query)}</span>
+      <div class="item-body">
+        <h2 class="item-q">${mark(q.q, query)}</h2>
         <span class="item-meta">
           ${diffBadge(q.difficulty)}
         </span>
-      </span>
+      </div>
       <span class="item-side">
         <a class="row-link" href="/q/${q.n}-${pageSlug(q.q)}/" aria-label="Open question ${q.n} on its own page" title="Open on its own page" data-row-link>${ROW_LINK_ICON}</a>
         <button class="studied" type="button" aria-pressed="${studied}" aria-label="${studied ? "Studied" : "Mark studied"}" data-studied-btn="${q.n}">
@@ -444,13 +444,13 @@ function codingRow(c, query, badge) {
   return `<article class="item" data-id="${id}" data-open="${open}" data-studied="${done}">
     <div class="item-head" role="button" tabindex="0" aria-expanded="${open}" data-toggle="${id}">
       <span class="item-n">${String(c.n).padStart(2, "0")}</span>
-      <span class="item-body">
-        <span class="item-q">${mark(c.title, query)}</span>
+      <div class="item-body">
+        <h2 class="item-q">${mark(c.title, query)}</h2>
         <span class="item-meta">
           ${badge ? `<span class="code-chip">Coding task</span>` : ""}
           ${diffBadge(c.difficulty)}
         </span>
-      </span>
+      </div>
       <span class="item-side">
         <a class="row-link" href="/task/${c.n}-${pageSlug(c.title)}/" aria-label="Open task ${c.n} on its own page" title="Open on its own page" data-row-link>${ROW_LINK_ICON}</a>
         <button class="studied" type="button" aria-pressed="${done}" aria-label="${done ? "Done" : "Mark done"}" data-coding-done-btn="${c.n}">
@@ -640,6 +640,13 @@ function resumeBar() {
   </a>`;
 }
 
+function setMeta(title, description) {
+  document.title = title;
+  if (!description) return;
+  const tag = document.querySelector('meta[name="description"]');
+  if (tag) tag.setAttribute("content", description);
+}
+
 function renderQuestions() {
   const cat = state.categories.find((c) => c.id === state.cat);
   const list = filteredQuestions();
@@ -647,6 +654,13 @@ function renderQuestions() {
   const sub = cat
     ? CAT_DESC[cat.id] || ""
     : "Everything a React interview tends to ask, with a plain answer under each question. Open one, read it, mark it studied, move on.";
+
+  setMeta(
+    cat ? `${cat.name} interview questions — Interview Prep` : `${state.questions.length} questions, answered — Interview Prep`,
+    cat
+      ? `${list.length} ${cat.name} questions for a React or frontend interview, each with a plain answer. Read one, mark it studied, move on.`
+      : "153 interview questions and 40 coding tasks for a React or frontend role, with answers, a Redux, TanStack Query and Zustand guide, searchable and organised by topic."
+  );
 
   const meta = cat
     ? `<span><i></i>${list.length} questions</span><span><i></i><span id="cat-progress">${topicProgress()}</span></span>`
@@ -662,6 +676,10 @@ function renderQuestions() {
 }
 
 function renderCoding() {
+  setMeta(
+    `${state.coding.length} coding tasks, easy to hard — Interview Prep`,
+    "Forty coding tasks from a live round or a technical test, ordered easy to hard, each with a worked solution and the follow-up they add."
+  );
   const q = state.query.trim().toLowerCase();
   const list = state.coding.filter((c) => {
     if (state.difficulty !== "all" && c.difficulty !== state.difficulty) return false;
@@ -686,6 +704,7 @@ function renderCoding() {
 }
 
 function renderSearch() {
+  setMeta(`Search: ${state.query} — Interview Prep`, `Results for ${state.query} across the questions and coding tasks on Interview Prep.`);
   const results = searchResults(state.query) || [];
 
   $("#main").innerHTML =
@@ -701,6 +720,10 @@ function renderSearch() {
 }
 
 function renderGuide() {
+  setMeta(
+    "Redux, TanStack Query and Zustand — Interview Prep",
+    "Where each kind of state belongs: the mental model for Redux Toolkit, TanStack Query and Zustand, the code for each, and the questions that follow."
+  );
   const parts = state.guide.map((section) => {
     const h = section.level === 1 ? `<h2 id="${section.id}">${esc(section.title)}</h2>` : `<h3 id="${section.id}">${esc(section.title)}</h3>`;
     const blocks = section.blocks
@@ -767,6 +790,7 @@ function missedList(numbers) {
 }
 
 function renderTest() {
+  setMeta("Test yourself — Interview Prep", "One question at a time with the answer hidden, marked right or wrong, and the missed ones listed at the end.");
   if (!test.queue.length) startTest();
   const total = test.queue.length;
 
@@ -800,7 +824,7 @@ function renderTest() {
         <span class="spacer"></span>
         <button class="ghost" type="button" data-test-end>End test</button>
       </div>
-      <p class="test-q">${esc(q.q)}</p>
+      <h2 class="test-q">${esc(q.q)}</h2>
       <div class="test-answer"${test.revealed ? "" : " hidden"}><div class="prose">${prose(q.blocks)}</div></div>
       <div class="test-actions">
         ${

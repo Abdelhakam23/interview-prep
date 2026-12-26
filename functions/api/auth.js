@@ -1,6 +1,6 @@
 import { sendMail, confirmEmail, resetEmail, signupNotice } from "./mail.js";
 
-const ITERATIONS = 100000;
+const ITERATIONS = 600000;
 const LEGACY_ITERATIONS = 100000;
 const DAYS = 30;
 const COOKIE = "pg_session";
@@ -55,14 +55,12 @@ async function migrate(env) {
 
 export async function db(env) {
   if (!env.DB) return false;
-  if (!ready) {
-    ready = env.DB.batch(DDL.map((sql) => env.DB.prepare(sql)))
-      .then(() => migrate(env))
-      .catch((error) => {
-        ready = null;
-        throw error;
-      });
-  }
+  // The schema is created once per isolate. A cold batch can be refused by the
+  // database, and that must not fail the request behind it: the tables are
+  // already there, so a failed setup is remembered and the query still runs.
+  ready ??= env.DB.batch(DDL.map((sql) => env.DB.prepare(sql)))
+    .then(() => migrate(env))
+    .catch(() => {});
   await ready;
   return true;
 }
@@ -225,7 +223,8 @@ export async function onRequestPost({ request, env }) {
       .run();
     await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(row.id).run();
     await env.DB.prepare("DELETE FROM tokens WHERE user_id = ? AND kind = 'reset'").bind(row.id).run();
-    await clear("login:email:" + token);
+    const owner = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(row.id).first();
+    if (owner) await clear("login:email:" + owner.email);
     return json({ ok: true });
   }
 

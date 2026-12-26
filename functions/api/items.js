@@ -25,27 +25,34 @@ function newId() {
 }
 
 export async function onRequestGet({ request, env }) {
-  if (!(await db(env))) return json({ error: "Your files are not set up yet." }, 503);
-  const user = await current(request, env);
-  if (!user) return json({ error: "Not signed in" }, 401);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      if (!(await db(env))) return json({ error: "Your files are not set up yet." }, 503);
+      const user = await current(request, env);
+      if (!user) return json({ error: "Not signed in" }, 401);
 
-  const kind = new URL(request.url).searchParams.get("kind") === "board" ? "board" : "file";
-  const id = new URL(request.url).searchParams.get("id") || "";
-  if (!id) {
-    const rows = await env.DB.prepare(
-      "SELECT id, name, lang, updated_at AS updated FROM items WHERE user_id = ? AND kind = ? ORDER BY updated_at DESC"
-    )
-      .bind(user.id, kind)
-      .all();
-    return json({ files: rows.results || [] });
+      const kind = new URL(request.url).searchParams.get("kind") === "board" ? "board" : "file";
+      const id = new URL(request.url).searchParams.get("id") || "";
+      if (!id) {
+        const rows = await env.DB.prepare(
+          "SELECT id, name, lang, updated_at AS updated FROM items WHERE user_id = ? AND kind = ? ORDER BY updated_at DESC"
+        )
+          .bind(user.id, kind)
+          .all();
+        return json({ files: rows.results || [] });
+      }
+      if (!ID.test(id)) return json({ error: "Not found" }, 404);
+
+      const file = await env.DB.prepare("SELECT id, name, lang, body AS code, updated_at AS updated FROM items WHERE id = ? AND user_id = ?")
+        .bind(id, user.id)
+        .first();
+      if (!file) return json({ error: "Not found" }, 404);
+      return json(file);
+    } catch (error) {
+      if (attempt === 1) return json({ error: "Your files are busy. Try again in a moment." }, 503);
+    }
   }
-  if (!ID.test(id)) return json({ error: "Not found" }, 404);
-
-  const file = await env.DB.prepare("SELECT id, name, lang, body AS code, updated_at AS updated FROM items WHERE id = ? AND user_id = ?")
-    .bind(id, user.id)
-    .first();
-  if (!file) return json({ error: "Not found" }, 404);
-  return json(file);
+  return json({ error: "Your files are busy. Try again in a moment." }, 503);
 }
 
 export async function onRequestPost({ request, env }) {
