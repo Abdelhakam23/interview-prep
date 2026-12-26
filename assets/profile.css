@@ -81,3 +81,23 @@
   .profile-since{font-size:9px}
   .profile-topics{grid-template-columns:1fr}
 }
+
+/* placeholders while the profile is on its way */
+.skel,.skel-avatar,.skel-edit,.skel-bar,.profile-bar .skel-bar{
+  background:linear-gradient(90deg,var(--rule-2) 0%,var(--tile-1) 44%,var(--rule-2) 88%);
+  background-size:280% 100%;
+  animation:skel-sweep 1.6s ease-in-out infinite;
+}
+.skel{display:inline-block;height:.7em;max-width:100%;border-radius:4px;vertical-align:middle}
+.skel-edit{width:84px;height:38px}
+.skel-bar,.profile-bar .skel-bar{display:block;height:100%;border-radius:999px}
+.skel-note-2{display:none}
+.profile-skel .profile-topic .skel{height:1.6em;width:44%}
+.profile-skel .profile-topic b .skel{width:26px}
+@keyframes skel-sweep{from{background-position:100% 0}to{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){
+  .skel,.skel-avatar,.skel-edit,.skel-bar,.profile-bar .skel-bar{animation:none}
+}
+@media (max-width:640px){
+  .skel-note-2{display:inline-block}
+}
