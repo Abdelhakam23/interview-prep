@@ -162,3 +162,23 @@
   .pg-name{width:100%;min-width:0}
   .pg-file{flex-wrap:wrap;gap:8px}
 }
+
+/* The editor reads its colours from these, so both themes get the same layout
+   and each one gets a palette it can actually be read in. Light sits on a grey
+   card so the panel is a surface on the white page, and every token is dark
+   enough to read: ink 16.3:1, keywords 9.0:1, strings 7.5:1, numbers 6.9:1,
+   comments 6.4:1, function names 8.3:1 against the panel. */
+:root,[data-theme="light"]{
+  --pg-panel:#E9E9E9;--pg-gutter:#E2E2E2;--pg-gutter-ink:#52525B;--pg-line:rgba(114,87,255,.10);
+  --pg-comment:#52525B;--pg-keyword:#4C1D95;--pg-string:#14532D;--pg-number:#7A3E00;
+  --pg-func:#0B3D91;--pg-type:#5A4A9E;--pg-prop:#1C5F8C;--pg-op:#3B3B43;--pg-punct:#52525B;
+  --pg-name:#0A0A0A;--pg-invalid:#B3261E;
+}
+[data-theme="dark"]{
+  --pg-panel:#0B0B12;--pg-gutter:#0B0B12;--pg-gutter-ink:#8f8778;--pg-line:rgba(255,255,255,.028);
+  --pg-comment:#8A8A98;--pg-keyword:#d2a79c;--pg-string:#a9b98a;--pg-number:#c9a227;
+  --pg-func:#e0b862;--pg-type:#b9b0d8;--pg-prop:#a8c3d9;--pg-op:#bdb6a4;--pg-punct:#8f8778;
+  --pg-name:#e8e3d5;--pg-invalid:#c87a63;
+}
+[data-theme="light"] .pg-work{background:var(--pg-panel);border-color:rgba(10,10,20,.16)}
+[data-theme="light"] .pg-file{border-color:rgba(10,10,20,.10)}

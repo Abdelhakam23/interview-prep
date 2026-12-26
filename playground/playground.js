@@ -423,13 +423,13 @@ const deleteButton = document.getElementById("delete");
 const saveButton = document.getElementById("save");
 
 const editorTheme = EditorView.theme({
-  "&": { height: "100%", backgroundColor: "var(--code-bg)", color: "var(--code-ink)", fontSize: "13.5px" },
+  "&": { height: "100%", backgroundColor: "var(--pg-panel)", color: "var(--pg-name)", fontSize: "13.5px" },
   ".cm-scroller": { fontFamily: "var(--mono)", lineHeight: "1.68", overflow: "auto" },
   ".cm-content": { padding: "14px 0 26px", caretColor: "var(--accent-2)" },
   ".cm-line": { padding: "0 14px" },
-  ".cm-gutters": { backgroundColor: "var(--code-bg)", color: "#8f8778", border: "0", paddingLeft: "4px" },
-  ".cm-activeLine": { backgroundColor: "rgba(255,255,255,.028)" },
-  ".cm-activeLineGutter": { backgroundColor: "transparent", color: "#b3ab9c" },
+  ".cm-gutters": { backgroundColor: "var(--pg-gutter)", color: "var(--pg-gutter-ink)", border: "0", paddingLeft: "4px" },
+  ".cm-activeLine": { backgroundColor: "var(--pg-line)" },
+  ".cm-activeLineGutter": { backgroundColor: "transparent", color: "var(--pg-gutter-ink)" },
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--accent-2)" },
   "&.cm-focused": { outline: "none" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "rgba(214,168,80,.22)" },
@@ -437,17 +437,17 @@ const editorTheme = EditorView.theme({
 }, { dark: true });
 
 const highlight = HighlightStyle.define([
-  { tag: tags.comment, color: "#8A8A98", fontStyle: "italic" },
-  { tag: [tags.keyword, tags.modifier, tags.operatorKeyword], color: "#d2a79c" },
-  { tag: [tags.string, tags.special(tags.string), tags.regexp], color: "#a9b98a" },
-  { tag: [tags.number, tags.bool, tags.null, tags.atom], color: "#c9a227" },
-  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: "#e0b862" },
-  { tag: [tags.typeName, tags.className, tags.namespace], color: "#b9b0d8" },
-  { tag: [tags.propertyName, tags.attributeName], color: "#a8c3d9" },
-  { tag: tags.operator, color: "#bdb6a4" },
-  { tag: [tags.bracket, tags.punctuation, tags.separator], color: "#8f8778" },
-  { tag: [tags.variableName, tags.definition(tags.variableName)], color: "#e8e3d5" },
-  { tag: tags.invalid, color: "#c87a63" }
+  { tag: tags.comment, color: "var(--pg-comment)", fontStyle: "italic" },
+  { tag: [tags.keyword, tags.modifier, tags.operatorKeyword], color: "var(--pg-keyword)" },
+  { tag: [tags.string, tags.special(tags.string), tags.regexp], color: "var(--pg-string)" },
+  { tag: [tags.number, tags.bool, tags.null, tags.atom], color: "var(--pg-number)" },
+  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: "var(--pg-func)" },
+  { tag: [tags.typeName, tags.className, tags.namespace], color: "var(--pg-type)" },
+  { tag: [tags.propertyName, tags.attributeName], color: "var(--pg-prop)" },
+  { tag: tags.operator, color: "var(--pg-op)" },
+  { tag: [tags.bracket, tags.punctuation, tags.separator], color: "var(--pg-punct)" },
+  { tag: [tags.variableName, tags.definition(tags.variableName)], color: "var(--pg-name)" },
+  { tag: tags.invalid, color: "var(--pg-invalid)" }
 ]);
 
 const OPEN_KEY = "ip.pg.open";
