@@ -98,6 +98,39 @@ const TOPBAR = `<header class="topbar">
   </div>
 </header>`;
 
+const COPY_SCRIPT = `<script>
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-copy]");
+  if (!button) return;
+  const box = button.closest(".code");
+  const code = box && box.querySelector("pre code");
+  if (!code) return;
+  const text = code.textContent;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+  } catch (problem) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(area);
+    area.select();
+    try {
+      copied = document.execCommand("copy");
+    } catch (error) {}
+    area.remove();
+  }
+  if (!copied) return;
+  const original = button.innerHTML;
+  button.textContent = "Copied";
+  setTimeout(() => {
+    button.innerHTML = original;
+  }, 1400);
+});
+</script>`;
+
 const THEME_SCRIPT = `<script>
 const saved = localStorage.getItem("ip.theme");
 let theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
@@ -193,7 +226,9 @@ function tail({ scripts }) {
 </main>
 <footer class="foot" id="site-footer"></footer>
 <script src="/assets/footer.js" defer></script>
+<script src="/assets/chat.js" defer></script>
 ${THEME_SCRIPT}
+${COPY_SCRIPT}
 ${scripts}
 </body>
 </html>
@@ -358,6 +393,7 @@ ${TOPBAR}
 </main>
 <footer class="foot" id="site-footer"></footer>
 <script src="/assets/footer.js" defer></script>
+<script src="/assets/chat.js" defer></script>
 ${THEME_SCRIPT}
 </body>
 </html>

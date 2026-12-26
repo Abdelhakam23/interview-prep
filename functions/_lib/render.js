@@ -5,23 +5,46 @@
 const paras = (text) => {
   const t = String(text).replace(/\s+/g, " ").trim();
   if (!t) return [""];
-  const sentences = t.match(/[^.!?]+[.!?]+["')\]]?\s*|[^.!?]+$/g) || [t];
-  const out = [];
+  // Split on sentence ends that sit outside inline code, so a dot inside a
+  // span such as `React.ReactNode` cannot cut the span in half.
+  const sentences = [];
   let cur = "";
+  let inCode = false;
+  for (let i = 0; i < t.length; i += 1) {
+    const ch = t[i];
+    cur += ch;
+    if (ch === "`") {
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode || (ch !== "." && ch !== "!" && ch !== "?")) continue;
+    const after = t[i + 1];
+    if (after !== undefined && after !== " ") continue;
+    let j = i + 1;
+    while (j < t.length && (t[j] === '"' || t[j] === "'" || t[j] === ")" || t[j] === "]")) {
+      cur += t[j];
+      j += 1;
+    }
+    sentences.push(cur.trim());
+    cur = "";
+    i = j - 1;
+  }
+  if (cur.trim()) sentences.push(cur.trim());
+  const out = [];
+  let block = "";
   let count = 0;
   for (const sentence of sentences) {
-    const sentenceText = sentence.trim();
-    const next = cur ? `${cur} ${sentenceText}` : sentenceText;
-    if (cur && (count >= 2 || next.length > 200)) {
-      out.push(cur);
-      cur = sentenceText;
+    const next = block ? `${block} ${sentence}` : sentence;
+    if (block && (count >= 2 || next.length > 200)) {
+      out.push(block);
+      block = sentence;
       count = 1;
     } else {
-      cur = next;
+      block = next;
       count += 1;
     }
   }
-  if (cur) out.push(cur);
+  if (block) out.push(block);
   return out;
 };
 
