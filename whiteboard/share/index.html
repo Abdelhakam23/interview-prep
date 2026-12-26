@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<script src="/assets/theme.js"></script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Shared board — Interview Prep</title>
+<meta name="description" content="A whiteboard shared from the Interview Prep site." />
+<link rel="canonical" href="https://react-interview-prep.pages.dev/whiteboard/share/" />
+<meta name="robots" content="noindex" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Interview Prep" />
+<meta property="og:url" content="https://react-interview-prep.pages.dev/whiteboard/" />
+<meta property="og:title" content="Whiteboard — Interview Prep" />
+<meta property="og:description" content="Sketch diagrams and work through interview problems on a private whiteboard." />
+<meta property="og:image" content="https://react-interview-prep.pages.dev/assets/og.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Interview Prep: the ip mark and the site name" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Whiteboard — Interview Prep" />
+<meta name="twitter:description" content="Sketch diagrams and work through interview problems on a private whiteboard." />
+<meta name="twitter:image" content="https://react-interview-prep.pages.dev/assets/og.png" />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="../../assets/style.css" />
+<link rel="stylesheet" href="../board.css" />
+<link rel="stylesheet" href="../whiteboard.css" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts5/ibm-plex-sans-400-latin.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts5/ibm-plex-sans-600-latin.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts2/geist-mono-500-normal.woff2" />
+<link rel="stylesheet" href="/assets/rose.css" />
+<link rel="stylesheet" href="/assets/rose-app.css" />
+<link rel="stylesheet" href="/assets/motion.css" />
+</head>
+<body data-mode="share">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="Interview Prep, home">
+      <span class="brand-mark" aria-hidden="true">ip</span>
+      <span class="brand-name">Interview&nbsp;Prep</span>
+    </a>
+
+    <nav class="topnav" aria-label="Sections">
+      <a href="/questions/">Questions</a>
+      <a href="/questions/#/coding">Coding</a>
+      <a href="/questions/#/guide">Guide</a>
+      <a href="/questions/#/test">Test me</a>
+      <a href="/playground/">Playground</a>
+      <a href="/whiteboard/" aria-current="page">Whiteboard</a>
+      <a href="/blog/">Blog</a>
+    </nav>
+
+    <div class="topbar-tools">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch theme" title="Switch theme">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="whiteboard" id="main" tabindex="-1">
+  <div class="whiteboard-head">
+    <div>
+      <h1>Shared board</h1>
+      <p>Read only. Draw your own copy on the whiteboard.</p>
+    </div>
+  </div>
+
+  <div class="wb-bar">
+    <div class="wb-boards"><span class="wb-hint" id="share-name">Loading</span></div>
+  </div>
+  <div class="whiteboard-stage" id="board" aria-label="Shared drawing">
+    <p class="whiteboard-loading" role="status">Loading the board…</p>
+  </div>
+  <p class="whiteboard-status" id="share-empty" role="status" hidden></p>
+</main>
+
+<footer class="foot" id="site-footer"></footer>
+
+<script type="module" src="../board.js"></script>
+<script src="/assets/footer.js" defer></script>
+<script type="module" src="/assets/nav.js"></script>
+</body>
+</html>
