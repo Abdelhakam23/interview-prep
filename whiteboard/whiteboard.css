@@ -21,7 +21,7 @@
   --font-family:var(--sans);
   --color-on-surface:var(--ink);
   --color-surface-lowest:var(--surface);
-  --color-surface-low:var(--bg-2);
+  --color-surface-low:var(--surface-2);
   --color-surface-mid:var(--rule-2);
   --color-surface-high:var(--rule);
   --color-surface-primary-container:var(--accent-soft);
@@ -34,7 +34,7 @@
   --color-border-outline:var(--rule);
   --color-border-outline-variant:var(--rule-2);
   --default-bg-color:var(--surface);
-  --island-bg-color:var(--surface);
+  --island-bg-color:var(--surface-2);
   --island-padding:4px;
   --button-hover-bg:var(--rule-2);
 }
