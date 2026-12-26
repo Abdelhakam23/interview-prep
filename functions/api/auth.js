@@ -1,6 +1,9 @@
 import { sendMail, confirmEmail, resetEmail, signupNotice } from "./mail.js";
 
-const ITERATIONS = 600000;
+// The Workers runtime refuses PBKDF2 above its own iteration cap and throws a
+// NotSupportedError, which reaches the browser as a 500. Stay at the highest
+// count it accepts, the same one every existing account already uses.
+const ITERATIONS = 100000;
 const LEGACY_ITERATIONS = 100000;
 const DAYS = 30;
 const COOKIE = "pg_session";
