@@ -157,3 +157,8 @@
 .pg-signout{font-size:12.5px;color:var(--accent-2)}
 .pg-signout:hover{text-decoration:underline}
 .pg-account[hidden]{display:none}
+
+@media (max-width:520px){
+  .pg-name{width:100%;min-width:0}
+  .pg-file{flex-wrap:wrap;gap:8px}
+}
