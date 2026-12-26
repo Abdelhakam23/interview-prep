@@ -1,4 +1,4 @@
-// Writes sitemap.xml: the five standing pages plus one URL per question and
+// Writes sitemap.xml: the standing pages plus one URL per question and
 // one per coding task, using the same slugs the Pages Functions resolve.
 //   node scripts/sitemap.mjs
 import { readFileSync, writeFileSync } from "node:fs";
@@ -17,7 +17,9 @@ const pages = [
   { loc: "/questions/", priority: "0.9", changefreq: "weekly" },
   { loc: "/blog/", priority: "0.7", changefreq: "weekly" },
   { loc: "/blog/debounce/", priority: "0.7", changefreq: "monthly" },
-  { loc: "/developers/", priority: "0.5", changefreq: "monthly" },
+  { loc: "/blog/throttle/", priority: "0.7", changefreq: "monthly" },
+  { loc: "/playground/", priority: "0.5", changefreq: "monthly" },
+  { loc: "/whiteboard/", priority: "0.5", changefreq: "monthly" },
 ];
 
 const entries = [
