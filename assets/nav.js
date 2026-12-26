@@ -5,6 +5,45 @@ import { profile as accountInfo, saveName, signOut } from "./account.js";
 import { pull as pullStudied } from "./sync.js";
 
 const tools = document.querySelector(".topbar-tools");
+const topbar = document.querySelector(".topbar");
+const nav = document.querySelector(".topnav");
+
+if (tools && nav && topbar) {
+  nav.id = "site-nav";
+  const menu = document.createElement("button");
+  menu.type = "button";
+  menu.className = "nav-toggle";
+  menu.setAttribute("aria-controls", "site-nav");
+  menu.setAttribute("aria-expanded", "false");
+  menu.setAttribute("aria-label", "Menu");
+  menu.innerHTML = "<span></span><span></span><span></span>";
+
+  const setOpen = (open) => {
+    topbar.dataset.open = open ? "true" : "false";
+    menu.setAttribute("aria-expanded", open ? "true" : "false");
+  };
+
+  menu.addEventListener("click", () => setOpen(topbar.dataset.open !== "true"));
+  nav.addEventListener("click", (event) => {
+    if (event.target.closest("a")) setOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && topbar.dataset.open === "true") {
+      setOpen(false);
+      menu.focus();
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (topbar.dataset.open !== "true") return;
+    if (!topbar.contains(event.target)) setOpen(false);
+  });
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 720) setOpen(false);
+  });
+
+  tools.appendChild(menu);
+}
+
 const account = await accountInfo();
 const email = account ? account.email : null;
 if (email) pullStudied();
@@ -26,6 +65,16 @@ if (tools && !email && !onAuthPage) {
 
   wrap.append(login, join);
   tools.insertBefore(wrap, tools.firstChild);
+
+  // On a phone the bar keeps only the menu button and the sign-up pill, so
+  // both ways in also sit at the foot of the menu.
+  for (const link of [login, join]) {
+    const item = document.createElement("a");
+    item.className = "nav-auth";
+    item.href = link.href;
+    item.textContent = link.textContent;
+    nav.append(item);
+  }
 }
 
 if (tools && email) {

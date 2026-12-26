@@ -1,13 +1,3 @@
-/* ---------- fonts ---------- */
-@font-face{font-family:"Newsreader";src:url("fonts/newsreader-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"Newsreader";src:url("fonts/newsreader-500.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:"Instrument Serif";src:url("fonts/instrument-serif-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"Instrument Serif";src:url("fonts/instrument-serif-400-italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
-@font-face{font-family:"Inter Tight";src:url("fonts/inter-tight-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"Inter Tight";src:url("fonts/inter-tight-500.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:"Inter Tight";src:url("fonts/inter-tight-600.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
-@font-face{font-family:"JetBrains Mono";src:url("fonts/jetbrains-mono-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"JetBrains Mono";src:url("fonts/jetbrains-mono-500.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
 
 /* ---------- tokens ---------- */
 :root{
@@ -29,10 +19,10 @@
   --easy:#4f7a52;
   --med:#a5762a;
   --hard:#a2503f;
-  --serif:"Newsreader",Georgia,serif;
-  --display:"Instrument Serif",Georgia,serif;
-  --sans:"Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --serif:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --display:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 [data-theme="dark"]{
   --bg:#1c1b16;
@@ -170,7 +160,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .jump-n{margin-left:auto;padding-top:3px;font-family:var(--mono);font-size:11px;color:var(--ink-3)}
 
 /* ---------- toolbar ---------- */
-.toolbar{display:flex;align-items:center;gap:14px;padding:18px 0;border-bottom:1px solid var(--rule-2);position:sticky;top:66px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);z-index:20;margin-bottom:4px;flex-wrap:wrap}
+.toolbar{display:flex;align-items:center;gap:14px;padding:18px 0;border-bottom:1px solid var(--rule-2);position:sticky;top:70px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);z-index:20;margin-bottom:4px;flex-wrap:wrap}
 .seg{display:flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--rule);border-radius:9px;background:var(--surface)}
 .seg button{font-size:12.5px;padding:4px 11px;border-radius:6px;color:var(--ink-3);transition:color .18s,background-color .18s}
 .seg button:hover{color:var(--ink)}
@@ -459,7 +449,7 @@ a.foot-name:hover{color:var(--accent);text-decoration:underline;text-underline-o
   .test-q{font-size:19px}
   .test-list a{font-size:15.5px;margin:0}
   .item-q{font-size:17.5px}
-  .toolbar{top:66px}
+  .toolbar{top:70px}
   .resume-q{display:none}
   .copy{height:38px;padding:0 14px;font-size:12.5px}
   .copy svg{width:14px;height:14px}
@@ -785,29 +775,6 @@ body{overflow-x:clip;font-size:15.5px;line-height:1.62;letter-spacing:-.004em;ba
   .brand-name{font-size:18px}
 }
 
-/* ---- mobile sections menu (replaces the clipped nav strip) ---- */
-.nav-btn{display:none}
-@media(max-width:760px){
-  .topnav{display:flex!important;flex-wrap:wrap!important;row-gap:0;overflow:visible!important;mask-image:none!important;-webkit-mask-image:none!important;width:100%;order:9;justify-content:flex-start!important;gap:2px!important;padding:6px 0 8px!important}
-  .topbar-inner{height:auto!important;grid-template-rows:46px auto!important;padding-bottom:10px}
-  .nav-btn{display:none!important;align-items:center;justify-content:space-between;gap:9px;order:99;grid-area:2/1/3/-1;grid-column:1/-1;width:100%;margin:4px 0 0;height:38px;padding:0 12px;border:1px solid var(--rule);border-radius:10px;background:rgba(255,255,255,.03);cursor:pointer}
-  .nav-btn-label{font-family:var(--sans);font-size:12.5px;letter-spacing:.01em;color:var(--ink-2);white-space:nowrap}
-  .nav-btn-lines{display:flex;flex-direction:column;justify-content:center;gap:3.5px;width:16px;flex:0 0 auto}
-  .nav-btn-lines i{display:block;height:1.5px;width:100%;background:var(--ink-2);border-radius:2px;transition:background .2s ease}
-
-  .nav-btn:hover{border-color:var(--ink-3)}
-  .nav-btn:hover .nav-btn-label,.nav-btn:hover .nav-btn-lines i{color:var(--ink);background:var(--ink)}
-  .nav-btn[aria-expanded="true"] .nav-btn-lines i{background:var(--accent)}
-  .nav-sheet{position:fixed;inset:0;z-index:90;background:rgba(20,28,50,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:flex-start;justify-content:flex-end;padding:14px}
-  .nav-sheet[hidden]{display:none}
-  .nav-sheet-in{width:min(320px,92vw);max-height:calc(100vh - 28px);overflow-y:auto;background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:2px;box-shadow:0 30px 80px rgba(8,14,30,.45);animation:navIn .26s cubic-bezier(.2,.7,.3,1)}
-  .nav-sheet-label{margin:2px 6px 8px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
-  .nav-sheet-in a{display:block;padding:12px 12px;border-radius:10px;font-family:var(--sans);font-size:16px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule-2)}
-  .nav-sheet-in a:last-child{border-bottom:none}
-  .nav-sheet-in a:hover{background:var(--rule-2)}
-  html.nav-open{overflow:hidden}
-  @keyframes navIn{from{opacity:0;transform:translateY(-6px) scale(.99)}to{opacity:1;transform:none}}
-}
 
 /* theme switch: visible in both themes */
 .topbar-tools .icon-btn{width:auto;height:36px;padding:0 14px 0 11px;display:inline-flex;align-items:center;gap:8px;border-radius:999px;border:1px solid var(--rule);background:var(--surface-2);color:var(--ink)}
@@ -967,3 +934,30 @@ a:hover .rl-t, a:focus-visible .rl-t { transform: translateY(-1.3em); }
 [data-theme="light"] a.acct-join{color:#fff}
 [data-theme="light"] .post-code .post-code-bar span:last-child{color:#6B4FE0}
 [data-theme="dark"] .post-code .post-code-bar span:last-child{color:#B4A8FF}
+
+/* ---------- the menu button, below 720px ---------- */
+.nav-auth{display:none}
+.nav-toggle{display:none;width:40px;height:40px;padding:0;border:1px solid var(--rule);border-radius:10px;background:var(--surface);color:var(--ink-2);place-items:center;align-content:center;gap:4px}
+.nav-toggle span{display:block;width:15px;height:1.6px;background:currentColor;border-radius:2px;margin:2px auto}
+.topbar[data-open="true"] .nav-toggle{color:var(--accent);border-color:var(--accent)}
+@media (min-width:821px){.topbar-tools{min-width:172px;justify-content:flex-end}}
+@media (max-width:720px){
+  .topbar{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;z-index:50}
+  .topbar-inner{display:flex!important;height:60px!important;padding:0 14px!important;gap:12px!important;grid-template-columns:none;grid-template-rows:none;align-items:center}
+  .brand{grid-area:auto;order:1}
+  .brand-name{display:inline;font-size:16px}
+  .nav-toggle{display:grid}
+  .nav-auth{display:flex}
+  .acct-login{display:none}
+  .acct-mail{display:none}
+  .acct-btn{padding:0 9px 0 5px}
+  .topbar-tools{grid-area:auto;order:2;min-width:0;margin-left:auto;justify-content:flex-end;flex-wrap:nowrap;gap:8px}
+  .topnav{position:absolute;left:0;right:0;top:100%;display:none!important;mask-image:none;-webkit-mask-image:none;flex-direction:column;gap:1px;margin:0;padding:6px 10px 12px;background:var(--bg);border-bottom:1px solid var(--rule);box-shadow:0 20px 34px -26px var(--shade);overflow:visible;width:auto;order:0}
+  .topbar[data-open="true"] .topnav{display:flex!important}
+  .topnav a{display:flex;align-items:center;min-height:44px;padding:0 12px;font-size:14.5px;border-radius:9px}
+  .toolbar{top:60px}
+}
+
+@media (max-width:360px){
+  .brand-name{display:none}
+}
