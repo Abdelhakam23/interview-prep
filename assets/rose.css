@@ -145,25 +145,24 @@ pre code,.prose pre code,.code pre code{background:none;border:0;padding:0;color
   .topbar-tools{flex-wrap:nowrap}
 }
 
-/* ---------- the Nix test section ---------- */
-.nix-list{margin-top:6px}
-.nix-q{padding:26px 0 24px;border-bottom:1px solid var(--rule-2)}
-.nix-q:last-child{border-bottom:0}
-.nix-qhead{display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;align-items:start}
-.nix-n{font-family:var(--mono);font-size:12px;color:var(--ink-3);padding-top:4px;letter-spacing:.02em}
-.nix-qtext{font-family:var(--serif);font-size:17.5px;line-height:1.5;font-weight:500;color:var(--ink);margin:0}
-.nix-tag{margin:7px 0 0;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:500}
-.nix-q .code{margin:14px 0 0 48px}
-.nix-opts{list-style:none;margin:14px 0 0 48px;padding:0;display:flex;flex-direction:column;gap:6px}
-.nix-opt{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 12px;border:1px solid var(--rule-2);border-radius:8px;background:var(--tile-2)}
-.nix-key{font-family:var(--mono);font-size:12px;color:var(--ink-3);padding-top:2px}
-.nix-txt{font-family:var(--sans);font-size:15px;line-height:1.55;color:var(--ink-2)}
-.nix-sql{display:block;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--code-ink);background:var(--code-bg);border:1px solid var(--code-rule);border-radius:6px;padding:8px 10px;white-space:pre-wrap}
-.nix-opt[data-right="true"]{border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:var(--accent-soft)}
-.nix-opt[data-right="true"] .nix-key{color:var(--accent)}
-.nix-opt[data-right="true"] .nix-txt{color:var(--ink)}
-.nix-tick{display:inline-flex;align-items:center;gap:5px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:500;color:var(--accent);white-space:nowrap;padding-top:3px}
-.nix-tick svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.nix-note{margin:12px 0 0 48px;font-size:13px;line-height:1.6;color:var(--ink-3);font-family:var(--sans)}
-.nix-foot{margin:26px 0 40px;font-size:13px;line-height:1.6;color:var(--ink-3);max-width:70ch}
-@media(max-width:640px){.nix-q .code,.nix-opts,.nix-note{margin-left:0}}
+/* ---------- the mobile test section ---------- */
+.qt-list{margin-top:6px}
+.qt-q{padding:26px 0 24px;border-bottom:1px solid var(--rule-2)}
+.qt-q:last-child{border-bottom:0}
+.qt-qhead{display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;align-items:start}
+.qt-n{font-family:var(--mono);font-size:12px;color:var(--ink-3);padding-top:4px;letter-spacing:.02em}
+.qt-qtext{font-family:var(--serif);font-size:17.5px;line-height:1.5;font-weight:500;color:var(--ink);margin:0}
+.qt-tag{margin:7px 0 0;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:500}
+.qt-q .code{margin:14px 0 0 48px}
+.qt-opts{list-style:none;margin:14px 0 0 48px;padding:0;display:flex;flex-direction:column;gap:6px}
+.qt-opt{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 12px;border:1px solid var(--rule-2);border-radius:8px;background:var(--tile-2)}
+.qt-key{font-family:var(--mono);font-size:12px;color:var(--ink-3);padding-top:2px}
+.qt-txt{font-family:var(--sans);font-size:15px;line-height:1.55;color:var(--ink-2)}
+.qt-sql{display:block;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--code-ink);background:var(--code-bg);border:1px solid var(--code-rule);border-radius:6px;padding:8px 10px;white-space:pre-wrap}
+.qt-opt[data-right="true"]{border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:var(--accent-soft)}
+.qt-opt[data-right="true"] .qt-key{color:var(--accent)}
+.qt-opt[data-right="true"] .qt-txt{color:var(--ink)}
+.qt-tick{display:inline-flex;align-items:center;gap:5px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:500;color:var(--accent);white-space:nowrap;padding-top:3px}
+.qt-tick svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.qt-note{margin:12px 0 0 48px;font-size:13px;line-height:1.6;color:var(--ink-3);font-family:var(--sans)}
+@media(max-width:640px){.qt-q .code,.qt-opts{margin-left:0}}

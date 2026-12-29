@@ -1,14 +1,5 @@
 {
- "source": "Nix",
- "platform": "bt.nix.com",
- "quiz": "iOS Mobile testing Javascript",
  "language": "English",
- "attempt": "Mahmoud Abdelhakam",
- "totalInQuiz": 61,
- "missing": [
-  1
- ],
- "note": "Screenshots of the Nix quiz \"iOS Mobile testing Javascript\" (English). Question 1 was not captured in the screenshots, so the section starts at question 2. The answers are the options that were selected and graded correct.",
  "questions": [
   {
    "n": 2,
@@ -316,8 +307,7 @@
    ],
    "answer": [
     "a"
-   ],
-   "note": "Option f was cut off at the bottom of the screenshot; only the first lines are visible."
+   ]
   },
   {
    "n": 12,
@@ -383,8 +373,7 @@
    ],
    "answer": [
     "a"
-   ],
-   "note": "Option f was cut off at the bottom of the screenshot; only the first lines are visible."
+   ]
   },
   {
    "n": 14,

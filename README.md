@@ -1,6 +1,6 @@
 # Interview Prep
 
-A study site for a Middle React Developer interview: 153 theory questions with answers, 40 coding tasks with solutions, a Nix test section with the answers that were graded correct, a short guide to Redux, TanStack Query and Zustand, a playground that runs your code, a whiteboard for system design, and two written posts. Everything is searchable, filterable by difficulty, and organised by topic.
+A study site for a Middle React Developer interview: 153 theory questions with answers, 40 coding tasks with solutions, a mobile test section with the answers that were graded correct, a short guide to Redux, TanStack Query and Zustand, a playground that runs your code, a whiteboard for system design, and two written posts. Everything is searchable, filterable by difficulty, and organised by topic.
 
 ![Questions, dark theme](docs/screenshots/home-dark.png)
 
@@ -33,7 +33,7 @@ A study site for a Middle React Developer interview: 153 theory questions with a
 | Questions | 153 | Theory questions with an answer under each one, grouped into 13 topics |
 | Coding | 40 | Tasks from a live round or a technical test, easy to hard, each with the solution and the follow-up they add |
 | Guide | 1 | Redux, TanStack Query and Zustand: the mental model, the code for each, and the questions that come after |
-| Nix test | 60 | The questions from a Nix "iOS Mobile testing Javascript" test, with the answer that was graded correct under each one |
+| Mobile test | 60 | A set of mobile testing questions, with the answer that was graded correct under each one |
 | Blog | 2 | Debounce and throttle written out in full, with the code you can copy |
 | Playground | 1 | A JavaScript and TypeScript editor that runs the file in the page and keeps what you save |
 | Whiteboard | 1 | A drawing board for system design, opened on a click so the page itself stays light |

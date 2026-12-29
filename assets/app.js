@@ -24,8 +24,8 @@ const state = {
   questions: [],
   coding: [],
   guide: [],
-  nix: null,
-  nixShow: store.get("ip.nixShow", true),
+  qt: null,
+  qtShow: store.get("ip.qtShow", true),
   categories: [],
   studied: new Set(store.get("ip.studied", [])),
   codingDone: new Set(store.get("ip.codingDone", [])),
@@ -803,73 +803,70 @@ function renderGuide() {
     `<div class="guide prose" style="margin-top:8px">${parts.join("")}</div>`;
 }
 
-/* ---------- the Nix test ---------- */
-const NIX_TICK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7"/></svg>`;
+/* ---------- the Mobile test ---------- */
+const QT_TICK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7"/></svg>`;
 
-const nixInline = (text) =>
+const qtInline = (text) =>
   esc(text)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\n/g, "<br>");
 
-function nixOption(option, q, show) {
+function qtOption(option, q, show) {
   const right = q.answer.includes(option.k);
   const marked = right && show;
   const body = option.t.includes("\n")
-    ? `<code class="nix-sql">${esc(option.t).replace(/\n/g, "<br>")}</code>`
-    : nixInline(option.t);
-  return `<li class="nix-opt"${marked ? ' data-right="true"' : ""}>
-    <span class="nix-key">${esc(option.k)}</span>
-    <span class="nix-txt">${body}</span>
-    ${marked ? `<span class="nix-tick">${NIX_TICK}correct</span>` : ""}
+    ? `<code class="qt-sql">${esc(option.t).replace(/\n/g, "<br>")}</code>`
+    : qtInline(option.t);
+  return `<li class="qt-opt"${marked ? ' data-right="true"' : ""}>
+    <span class="qt-key">${esc(option.k)}</span>
+    <span class="qt-txt">${body}</span>
+    ${marked ? `<span class="qt-tick">${QT_TICK}correct</span>` : ""}
   </li>`;
 }
 
-function nixCard(q, show) {
-  return `<article class="nix-q" id="nix-${q.n}">
-    <div class="nix-qhead">
-      <span class="nix-n">${q.n}</span>
-      <div class="nix-qbody">
-        <p class="nix-qtext">${nixInline(q.q)}</p>
-        ${q.multi ? `<p class="nix-tag">select one or more</p>` : ""}
+function qtCard(q, show) {
+  return `<article class="qt-q" id="qt-${q.n}">
+    <div class="qt-qhead">
+      <span class="qt-n">${q.n}</span>
+      <div class="qt-qbody">
+        <p class="qt-qtext">${qtInline(q.q)}</p>
+        ${q.multi ? `<p class="qt-tag">select one or more</p>` : ""}
       </div>
     </div>
     ${q.code ? codeBlock(q.code) : ""}
-    <ol class="nix-opts">${q.options.map((o) => nixOption(o, q, show)).join("")}</ol>
-    ${q.note ? `<p class="nix-note">${esc(q.note)}</p>` : ""}
+    <ol class="qt-opts">${q.options.map((o) => qtOption(o, q, show)).join("")}</ol>
   </article>`;
 }
 
-function renderNix() {
-  const nix = state.nix;
-  if (!nix) {
-    $("#main").innerHTML = `<div class="empty"><p>The Nix test could not be loaded.</p></div>`;
+function renderQt() {
+  const qt = state.qt;
+  if (!qt) {
+    $("#main").innerHTML = `<div class="empty"><p>This section could not be loaded.</p></div>`;
     return;
   }
   setMeta(
-    `${nix.quiz} — Nix test — Interview Prep`,
-    `${nix.questions.length} questions from the Nix "${nix.quiz}" test, each with the option that was picked and graded correct.`
+    "Mobile test — Interview Prep",
+    `${qt.questions.length} questions, each with the option that was picked and graded correct.`
   );
-  const show = state.nixShow;
-  const gap = nix.missing && nix.missing.length ? `question ${nix.missing.join(", ")} is not in the screenshots` : "";
+  const show = state.qtShow;
   $("#main").innerHTML =
     head({
-      eyebrow: "Nix test · " + esc(nix.language),
-      title: esc(nix.quiz),
-      sub: `${nix.questions.length} questions captured from the Nix test on ${esc(nix.platform)}, with the option that was picked and graded correct under each one.`,
-      meta: `<span><i></i>${nix.questions.length} of ${nix.totalInQuiz} questions</span>${gap ? `<span>${esc(gap)}</span>` : ""}`,
+      eyebrow: "Mobile test · " + esc(qt.language),
+      title: "Mobile test",
+      sub: `${qt.questions.length} questions, with the option that was picked and graded correct under each one.`,
+      meta: `<span><i></i>${qt.questions.length} questions</span>`,
     }) +
     `<div class="toolbar">
-      <span class="result-count"><b>${nix.questions.length}</b> questions</span>
+      <span class="result-count"><b>${qt.questions.length}</b> questions</span>
       <span class="spacer"></span>
-      <button class="ghost" type="button" id="nix-toggle" aria-pressed="${show}">${show ? "Hide answers" : "Show answers"}</button>
+      <button class="ghost" type="button" id="qt-toggle" aria-pressed="${show}">${show ? "Hide answers" : "Show answers"}</button>
     </div>
-    <div class="nix-list">${nix.questions.map((q) => nixCard(q, show)).join("")}</div>
-    <p class="nix-foot">${esc(nix.note)}</p>`;
+    <div class="qt-list">${qt.questions.map((q) => qtCard(q, show)).join("")}</div>`;
 
-  $("#nix-toggle").addEventListener("click", () => {
-    state.nixShow = !state.nixShow;
-    store.set("ip.nixShow", state.nixShow);
-    renderNix();
+  $("#qt-toggle").addEventListener("click", () => {
+    state.qtShow = !state.qtShow;
+    store.set("ip.qtShow", state.qtShow);
+    renderQt();
   });
 }
 
@@ -967,7 +964,7 @@ function renderRail() {
   const extra = `<p class="group label">Practice</p>
     <a class="topic" href="#/coding" aria-current="${state.view === "coding"}"><span class="topic-name">Coding tasks</span><span class="topic-n">${codingDoneCount()}/${state.coding.length}</span></a>
     <a class="topic" href="#/guide" aria-current="${state.view === "guide"}"><span class="topic-name">Redux, Query, Zustand</span><span class="topic-n">Guide</span></a>
-    <a class="topic" href="#/nix" aria-current="${state.view === "nix"}"><span class="topic-name">Nix test</span><span class="topic-n">${state.nix ? state.nix.questions.length : 0}</span></a>
+    <a class="topic" href="#/mobiletest" aria-current="${state.view === "mobiletest"}"><span class="topic-name">Mobile test</span><span class="topic-n">${state.qt ? state.qt.questions.length : 0}</span></a>
     <a class="topic" href="#/test" aria-current="${state.view === "test"}"><span class="topic-name">Test me</span><span class="topic-n">Quiz</span></a>`;
 
   $("#rail").dataset.view = state.view;
@@ -1050,7 +1047,7 @@ function renderPicker() {
     return;
   }
   const value =
-    state.view === "coding" ? "coding" : state.view === "guide" ? "guide" : state.view === "test" ? "test" : state.view === "nix" ? "nix" : state.cat === "all" ? "all" : "c/" + state.cat;
+    state.view === "coding" ? "coding" : state.view === "guide" ? "guide" : state.view === "test" ? "test" : state.view === "mobiletest" ? "mobiletest" : state.cat === "all" ? "all" : "c/" + state.cat;
   sel.innerHTML =
     `<optgroup label="Topics">` +
     `<option value="all">All questions (${topicCount("all")}, ${topicStat("all").pct}%)</option>` +
@@ -1058,7 +1055,7 @@ function renderPicker() {
     `</optgroup><optgroup label="Practice">` +
     `<option value="coding">Coding tasks (${state.coding.length})</option>` +
     `<option value="guide">Redux, Query, Zustand guide</option>` +
-    `<option value="nix">Nix test (${state.nix ? state.nix.questions.length : 0})</option>` +
+    `<option value="mobiletest">Mobile test (${state.qt ? state.qt.questions.length : 0})</option>` +
     `<option value="test">Test me</option>` +
     `</optgroup>`;
   sel.value = value;
@@ -1078,8 +1075,8 @@ function route() {
     state.view = "guide";
   } else if (hash === "test") {
     state.view = "test";
-  } else if (hash === "nix") {
-    state.view = "nix";
+  } else if (hash === "mobiletest") {
+    state.view = "mobiletest";
   }
 
   if (state.query.trim().length > 1) {
@@ -1090,8 +1087,8 @@ function route() {
     renderGuide();
   } else if (state.view === "test") {
     renderTest();
-  } else if (state.view === "nix") {
-    renderNix();
+  } else if (state.view === "mobiletest") {
+    renderQt();
   } else {
     renderQuestions();
   }
@@ -1407,17 +1404,17 @@ async function init() {
   const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
   document.documentElement.dataset.theme = saved || (prefersLight ? "light" : "dark");
 
-  const [questions, coding, guide, nix] = await Promise.all([
+  const [questions, coding, guide, qt] = await Promise.all([
     load("/data/questions.json"),
     load("/data/coding.json"),
     load("/data/guide.json"),
-    load("/data/nix.json").catch(() => null),
+    load("/data/mobile-test.json").catch(() => null),
   ]);
   state.questions = questions.questions;
   state.categories = questions.categories;
   state.coding = coding.items;
   state.guide = guide.sections;
-  state.nix = nix;
+  state.qt = qt;
 
   buildIndex();
   bind();
