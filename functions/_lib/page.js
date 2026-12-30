@@ -212,7 +212,7 @@ ${VERIFY}
 <link rel="stylesheet" href="/assets/style.css" />
 <link rel="stylesheet" href="/assets/landing.css" />
 <script type="application/ld+json">${JSON.stringify(jsonld)}</script>
-<link rel="stylesheet" href="/assets/rose.css" />\n<link rel="stylesheet" href="/assets/motion.css" />\n<script src="/assets/theme.js"></script>\n</head>
+<link rel="stylesheet" href="/assets/rose.css?v=20261230-answers" />\n<link rel="stylesheet" href="/assets/motion.css" />\n<script src="/assets/theme.js"></script>\n</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 ${TOPBAR}
@@ -293,7 +293,7 @@ export function questionPage({ item, prev, next, total, category }) {
     </header>
 
     <div class="post-body">
-      <div class="prose">${answer}</div>
+      <details class="answer-reveal"><summary><span class="answer-show">Show answer</span><span class="answer-hide">Hide answer</span></summary><div class="prose">${answer}</div></details>
     </div>
 
     <div class="q-actions">
@@ -349,7 +349,7 @@ export function taskPage({ item, prev, next, total, category }) {
     </header>
 
     <div class="post-body">
-      <div class="prose">${answer}</div>
+      <details class="answer-reveal"><summary><span class="answer-show">Show answer</span><span class="answer-hide">Hide answer</span></summary><div class="prose">${answer}</div></details>
     </div>
 
     <div class="q-actions">
@@ -377,7 +377,7 @@ ${VERIFY}
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="/assets/style.css" />
 <link rel="stylesheet" href="/assets/landing.css" />
-<link rel="stylesheet" href="/assets/rose.css" />\n<link rel="stylesheet" href="/assets/motion.css" />\n<script src="/assets/theme.js"></script>\n</head>
+<link rel="stylesheet" href="/assets/rose.css?v=20261230-answers" />\n<link rel="stylesheet" href="/assets/motion.css" />\n<script src="/assets/theme.js"></script>\n</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 ${TOPBAR}
