@@ -25,7 +25,6 @@ const state = {
   coding: [],
   guide: [],
   qt: null,
-  qtShow: store.get("ip.qtShow", true),
   categories: [],
   studied: new Set(store.get("ip.studied", [])),
   codingDone: new Set(store.get("ip.codingDone", [])),
@@ -480,7 +479,7 @@ function questionRow(q, query) {
         <span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
       </span>
     </div>
-    <div class="answer"><div class="answer-in"><div class="answer-pad">${answerTools(id)}<div class="prose">${prose(q.blocks, query)}</div></div></div></div>
+    <div class="answer"><div class="answer-in"><div class="answer-pad">${answerTools(id)}<details class="answer-reveal"><summary><span class="answer-show">Show answer</span><span class="answer-hide">Hide answer</span></summary><div class="prose">${prose(q.blocks, query)}</div></details></div></div></div>
   </article>`;
 }
 
@@ -507,7 +506,7 @@ function codingRow(c, query, badge) {
         <span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
       </span>
     </div>
-    <div class="answer"><div class="answer-in"><div class="answer-pad">${answerTools(id)}<div class="prose">${prose(codingBlocks(c), query)}</div></div></div></div>
+    <div class="answer"><div class="answer-in"><div class="answer-pad">${answerTools(id)}<details class="answer-reveal"><summary><span class="answer-show">Show answer</span><span class="answer-hide">Hide answer</span></summary><div class="prose">${prose(codingBlocks(c), query)}</div></details></div></div></div>
   </article>`;
 }
 
@@ -824,7 +823,8 @@ function qtOption(option, q, show) {
   </li>`;
 }
 
-function qtCard(q, show) {
+function qtCard(q) {
+  const answers = q.options.filter((option) => q.answer.includes(option.k));
   return `<article class="qt-q" id="qt-${q.n}">
     <div class="qt-qhead">
       <span class="qt-n">${q.n}</span>
@@ -834,7 +834,14 @@ function qtCard(q, show) {
       </div>
     </div>
     ${q.code ? codeBlock(q.code) : ""}
-    <ol class="qt-opts">${q.options.map((o) => qtOption(o, q, show)).join("")}</ol>
+    <ol class="qt-opts">${q.options.map((option) => qtOption(option, q, false)).join("")}</ol>
+    <details class="answer-reveal qt-reveal">
+      <summary><span class="answer-show">Show answer</span><span class="answer-hide">Hide answer</span></summary>
+      <div class="qt-answer">
+        <p class="qt-answer-label">Correct answer${answers.length === 1 ? "" : "s"}</p>
+        <ol class="qt-opts">${answers.map((option) => qtOption(option, q, true)).join("")}</ol>
+      </div>
+    </details>
   </article>`;
 }
 
@@ -848,7 +855,6 @@ function renderQt() {
     "Mobile test — Interview Prep",
     `${qt.questions.length} questions, each with the option that was picked and graded correct.`
   );
-  const show = state.qtShow;
   $("#main").innerHTML =
     head({
       eyebrow: "Mobile test · " + esc(qt.language),
@@ -856,18 +862,8 @@ function renderQt() {
       sub: `${qt.questions.length} questions, with the option that was picked and graded correct under each one.`,
       meta: `<span><i></i>${qt.questions.length} questions</span>`,
     }) +
-    `<div class="toolbar">
-      <span class="result-count"><b>${qt.questions.length}</b> questions</span>
-      <span class="spacer"></span>
-      <button class="ghost" type="button" id="qt-toggle" aria-pressed="${show}">${show ? "Hide answers" : "Show answers"}</button>
-    </div>
-    <div class="qt-list">${qt.questions.map((q) => qtCard(q, show)).join("")}</div>`;
-
-  $("#qt-toggle").addEventListener("click", () => {
-    state.qtShow = !state.qtShow;
-    store.set("ip.qtShow", state.qtShow);
-    renderQt();
-  });
+    `<div class="toolbar"><span class="result-count"><b>${qt.questions.length}</b> questions</span></div>
+    <div class="qt-list">${qt.questions.map((q) => qtCard(q)).join("")}</div>`;
 }
 
 const test = { queue: [], i: 0, revealed: false, right: 0, wrong: [] };

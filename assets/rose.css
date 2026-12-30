@@ -145,6 +145,19 @@ pre code,.prose pre code,.code pre code{background:none;border:0;padding:0;color
   .topbar-tools{flex-wrap:nowrap}
 }
 
+.answer-reveal{margin-top:12px}
+.answer-reveal>summary{display:inline-flex;align-items:center;padding:5px 10px;border:1px solid var(--rule);border-radius:7px;background:var(--surface);color:var(--ink-2);font-size:12px;cursor:pointer;list-style:none}
+.answer-reveal>summary::-webkit-details-marker{display:none}
+.answer-reveal>summary::marker{content:""}
+.answer-reveal>summary:hover{border-color:var(--accent);color:var(--ink)}
+.answer-reveal>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.answer-reveal[open]>.prose{margin-top:14px}
+.answer-reveal[open] .answer-show,.answer-reveal:not([open]) .answer-hide{display:none}
+.qt-reveal{margin-left:48px}
+.qt-answer{margin-top:12px}
+.qt-answer-label{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.qt-answer .qt-opts{margin:0}
+
 /* ---------- the mobile test section ---------- */
 .qt-list{margin-top:6px}
 .qt-q{padding:26px 0 24px;border-bottom:1px solid var(--rule-2)}
@@ -165,4 +178,4 @@ pre code,.prose pre code,.code pre code{background:none;border:0;padding:0;color
 .qt-tick{display:inline-flex;align-items:center;gap:5px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:500;color:var(--accent);white-space:nowrap;padding-top:3px}
 .qt-tick svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .qt-note{margin:12px 0 0 48px;font-size:13px;line-height:1.6;color:var(--ink-3);font-family:var(--sans)}
-@media(max-width:640px){.qt-q .code,.qt-opts{margin-left:0}}
+@media(max-width:640px){.qt-q .code,.qt-opts,.qt-reveal{margin-left:0}}
